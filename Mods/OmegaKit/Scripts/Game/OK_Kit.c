@@ -41,6 +41,8 @@ class OK_Kit
  bool ammo = true;
  bool stamina;
  bool infinite, ghost, enemies, guide;
+ bool headLock;
+ ref OK_HeadLock lockOn = new OK_HeadLock();
  bool meter = true;
  bool route = true;
  bool open;
@@ -69,7 +71,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length() != 3 && line.Length() != 9) return;
+  if (line.Length() != 3 && line.Length() != 9 && line.Length() != 10) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -80,6 +82,7 @@ class OK_Kit
   guide = line.Substring(6,1) == "1";
   meter = line.Substring(7,1) == "1";
   route = line.Substring(8,1) == "1";
+  if (line.Length()==10) headLock = line.Substring(9,1) == "1";
  }
 
  void Save()
@@ -94,6 +97,7 @@ class OK_Kit
   if (guide) flags += "1"; else flags += "0";
   if (meter) flags += "1"; else flags += "0";
   if (route) flags += "1"; else flags += "0";
+  if (headLock) flags += "1"; else flags += "0";
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -111,6 +115,7 @@ class OK_Kit
   if (player && protectedByKit && player.GetDamageManager())
    player.GetDamageManager().EnableDamageHandling(true);
   protectedByKit = false;
+  lockOn.Reset();
   hud.Clear();
   field.Restore();
   field.ClearSupply();
@@ -132,6 +137,7 @@ class OK_Kit
    stock = new OK_Stock();
    stock.Load();
   }
+  lockOn.Reset();
   hud.Hide();
   open = true;
   keys.Reset();
@@ -173,10 +179,12 @@ class OK_Kit
   else if (mapFrames<8) mapFrames++;
   if (!input || (!onMap && GetGame().GetMenuManager().IsAnyMenuOpen()) || GetGame().GetMenuManager().IsAnyDialogOpen() || input.IsContextActive("CutsceneContext"))
   {
+   lockOn.Reset();
    hud.Hide();
    if (open || messageTime > 0) Close();
    return;
   }
+  if (onMap) lockOn.Reset();
   if (onMap && open) Close();
   bool toggle = keys.Toggle();
   if (toggle && onMap && kitMap)
@@ -209,6 +217,8 @@ class OK_Kit
    hud.Update(this,dt,mapUI);
    return;
   }
+  if (!open && !toggle && headLock) lockOn.Update(this,dt);
+  else lockOn.Reset();
   hud.Update(this,dt,null);
   if (welcome > 0)
   {
@@ -259,6 +269,7 @@ class OK_Kit
  void OpenMap()
  {
   if (!Local() || !SCR_MapEntity.GetMapInstance()) {Notice("No map available here");return;}
+  lockOn.Reset();
   Close();
   kitMap=true;
   GetGame().GetMenuManager().OpenMenu(ChimeraMenuPreset.MapMenu);
@@ -312,6 +323,7 @@ class OK_Kit
    case 7: ghost = !ghost; field.Cloak(player,ghost); break;
    case 8: enemies = !enemies; break;
    case 9: guide = !guide; break;
+   case 15: headLock = !headLock; lockOn.Reset(); break;
    case 10: meter = !meter; break;
    case 11: route = !route; break;
    case 14: OpenMap(); return;

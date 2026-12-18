@@ -21,9 +21,12 @@ The launcher uses the same separate local profile as Omega Kit 1. Use the normal
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
+| Lock onto a head | Enable **Head lock** in F8, close the menu and hold the right mouse button. Release to aim freely. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
 
-The head guide displays aiming brackets. The detection bar estimates awareness from nearby AI. The objective guide follows tasks published by the mission. Inventory replenishment remembers carried supplies and requires free space. Save before spawning large objects or skipping mission triggers. See [the full guide](Read%20me.txt) for details and known limits.
+**Head lock** starts off. It follows the nearest conscious hostile with a clear line of sight within 650 m, including enemies behind you. The same target stays selected until you release the button or it becomes unavailable. Keeping the button down lets the kit pick another target. You control firing. The lock pauses in menus, on the map, while free-looking, in vehicles and during cutscenes. Your setting persists across sessions.
+
+**Head guide** works independently and displays aiming brackets. The detection bar estimates awareness from nearby AI. The objective guide follows tasks published by the mission. Inventory replenishment remembers carried supplies and requires free space. Save before spawning large objects or skipping mission triggers. See [the full guide](Read%20me.txt) for details and known limits.
 
 ## Development
 
@@ -37,6 +40,6 @@ python tools/build.py --zip Omega-Kit-2.zip
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
 
-The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). The controller and offline checks live in `OK_Kit.c`. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The two catalog files reference original resources by name. Each of the 1,663 world entries has a thumbnail. Some variants share a picture and 37 crates use a similar model as their preview. The 503 inventory entries use the game's item preview renderer.
+The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles distance selection, visibility checks and aiming while the mouse button is held. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The two catalog files reference original resources by name. Each of the 1,663 world entries has a thumbnail. Some variants share a picture and 37 crates use a similar model as their preview. The 503 inventory entries use the game's item preview renderer.
 
 See [the test checklist](TESTING.md) for a campaign smoke test.

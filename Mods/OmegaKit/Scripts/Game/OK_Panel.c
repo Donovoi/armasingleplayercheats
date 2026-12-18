@@ -98,8 +98,12 @@ class OK_Panel
 
  protected void Control(int index, string title, string key, int value = -1)
  {
-  int y = 142 + (index-1)*45;
-  Tile(1078,y,308,41,index,TILE);
+  // Keep the action IDs stable when placing Head lock next to Head guide.
+  int row=index;
+  if (index==15) row=10;
+  else if (index>=10) row++;
+  int y = 142 + (row-1)*42;
+  Tile(1078,y,308,39,index,TILE);
   Line(title,1090,y+2,186,21,PAPER,true);
   string status = key;
   int color = ACCENT;
@@ -226,6 +230,7 @@ class OK_Panel
   Control(7,"Invisible to AI","",kit.ghost);
   Control(8,"Enemy markers","",kit.enemies);
   Control(9,"Head guide","",kit.guide);
+  Control(15,"Head lock","RMB",kit.headLock);
   Control(10,"Detection bar","",kit.meter);
   Control(11,"Objective guide","",kit.route);
   Control(12,"Save position","F6");

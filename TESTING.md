@@ -12,4 +12,11 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 8. Wait for the first mission task. Compare the displayed objective with the briefing, turn towards it and check that the indicated turn and distance decrease. Verify the overlay gets out of the way in cutscenes and menus.
 9. Restart using the same isolated profile. Check settings and the pin. Confirm the pin is unavailable on a different world. Keep test profiles, game captures and test-only scripts outside the distribution.
 
+## Head lock
+
+- With Head lock off, hold the right mouse button and verify normal aiming. Enable Head lock with Head guide and Enemy markers off. Close the kit.
+- Place a friendly closer than two hostiles at different distances. Face the farther hostile. Hold the right mouse button and check that the nearer hostile gets the green bracket. The weapon should follow its head while the button is held. Check the on-screen distance and release to aim freely.
+- Hold again and break the line of sight with cover. Confirm the lock switches or clears. Check that the kit never fires. Open the map or F8 menu and verify that aim control stops. Toggle off and check that the selection persists across a restart.
+- Start from an older three- or nine-flag settings file. The original settings should survive and Head lock should start off.
+
 The catalog checks verify resource references. Use in-game sampling for appearance, collision clearance, inventory behaviour and mission-specific AI.

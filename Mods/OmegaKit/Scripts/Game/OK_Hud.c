@@ -9,7 +9,7 @@ class OK_Hud
  protected static const int DARK = 0xDF051012;
  protected static const int MAX_LABELS = 24;
  protected Widget root, bar, track, noticeBox, objectiveBox;
- protected TextWidget status, objective, direction, destination, here, saved, notice, sight;
+ protected TextWidget status, objective, direction, destination, here, saved, notice, sight, lockStatus;
  protected ref array<TextWidget> labels = {};
  protected ref array<SCR_ChimeraCharacter> hostiles = {};
  protected ref array<float> distances = {};
@@ -86,6 +86,7 @@ class OK_Hud
   here=Text(170,30,GREEN);
   saved=Text(130,22,WHITE);
   sight=Text(80,29,ORANGE);
+  lockStatus=Text(240,17,GREEN);
   noticeBox=Rect(width/2-335,height-155,670,42,DARK);
   notice=Text(650,21,WHITE);
   for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
@@ -243,16 +244,7 @@ class OK_Hud
    {
     if (!unit || !unit.GetCharacterController() || unit.GetCharacterController().IsDead()) continue;
     vector point=unit.EyePosition();
-    if (kit.guide && !mapUI && unit.GetAnimation())
-    {
-     int bone=unit.GetAnimation().GetBoneIndex("Head");
-     if (bone>=0)
-     {
-      vector head[4];
-      unit.GetAnimation().GetBoneMatrix(bone,head);
-      point=unit.CoordToParent(head[3]) + "0 0.07 0";
-     }
-    }
+    if (kit.guide && !mapUI) point=OK_HeadLock.Head(unit);
     vector screen=Project(point,mapUI);
     if (!InView(screen)) continue;
     if (kit.enemies)
@@ -277,7 +269,7 @@ class OK_Hud
       used++;
      }
     }
-    if (mapUI || !kit.guide) continue;
+    if (mapUI || !kit.guide || kit.lockOn.held) continue;
     float dx=screen[0]-width*0.5;
     float dy=screen[1]-height*0.5;
     float gap=Math.Sqrt(dx*dx+dy*dy);
@@ -288,7 +280,19 @@ class OK_Hud
   }
   for (int n=used; n<labels.Count(); n++) labels[n].SetVisible(false);
   sight.SetVisible(false);
-  if (focus!=vector.Zero)
+  lockStatus.SetVisible(false);
+  if (!mapUI && kit.lockOn.held)
+  {
+   if (kit.lockOn.target)
+   {
+    vector locked=Project(OK_HeadLock.Head(kit.lockOn.target),null);
+    if (InView(locked)) At(sight,locked[0],locked[1],"[  ]",GREEN);
+    int range=Math.Round(vector.Distance(kit.player.GetOrigin(),kit.lockOn.target.GetOrigin()));
+    At(lockStatus,width/2,height/2+49,"LOCKED    /    "+range.ToString()+" m",GREEN);
+   }
+   else At(lockStatus,width/2,height/2+49,"NO CLEAR TARGET",ORANGE);
+  }
+  else if (focus!=vector.Zero)
   {
    int color=ORANGE;
    if (closest<8) color=GREEN;
@@ -298,7 +302,7 @@ class OK_Hud
 
  void Update(OK_Kit kit,float dt,SCR_MapEntity mapUI)
  {
-  if (kit.open || (!mapUI && !kit.enemies && !kit.guide && !kit.route && !kit.meter && kit.messageTime<=0))
+  if (kit.open || (!mapUI && !kit.enemies && !kit.guide && !kit.lockOn.held && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;
