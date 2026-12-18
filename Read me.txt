@@ -1,74 +1,113 @@
-OMEGA KIT   /   Arma Reforger for Windows
-Operation Omega and offline solo scenarios
+OMEGA KIT 2    /    Arma Reforger for Windows
+Operation Omega and other offline solo scenarios
 
 START PLAYING
 
-1. Close any running instance of Reforger. Keep the Mods folder beside
-   Play Omega Kit.cmd. If using the ZIP, extract the whole folder first.
-2. Double-click Play Omega Kit.cmd. The launcher starts Steam if needed.
-   It uses the game installed in the main Steam library on this PC.
-3. Choose Operation Omega under Campaign. If the game warns that add-ons
-   are enabled, continue with the add-on enabled.
-4. After you take control of your soldier, look for the Omega Kit banner.
-   God mode and magazine refill start on. Stamina starts off.
+1. Exit Reforger when you finish your current session. Extract the entire
+   folder if you downloaded a ZIP. Keep Mods beside Play Omega Kit.cmd.
+2. Double-click Play Omega Kit.cmd. It starts Steam if needed. If your
+   library is elsewhere, set GAME near the top of the launcher.
+3. Select Campaign and play Operation Omega with the add-on enabled.
+   Wait until you control your soldier. Open the kit with F8 or Insert.
+   Laptop keyboards may need Fn. The mission keeps running.
 
-Press F8 or Insert to open or close the kit. If your function keys control
-the laptop, use Fn with the function key. The mission keeps running.
+The first launch enables god mode, ammo refill, detection and objectives.
+Previous settings from Omega Kit are read automatically. Use the same
+launcher for each session. Your regular Steam profile remains separate.
 
-WHEN THE KIT IS OPEN
+BROWSING AND SPAWNING
 
-  F1                 Toggle damage protection for your soldier
-  F2                 Toggle automatic refill of your current magazine
-  F3                 Toggle unlimited stamina
-  F4                 Fully heal your soldier
-  F5                 Add a spare matching the currently loaded magazine
-  Letters / numbers  Search all 503 entries. Try M16, M21, AK74 or bandage.
-  Backspace          Remove one character
-  Delete             Clear the search
-  Left / Right       Switch category and clear the search
-  Up / Down          Select an item
-  Page Up / Down     Move eight rows at a time
-  Enter              Add one item to inventory, or drop it if it cannot fit
-  Tab                Place one item in front of you
-  F8 / Insert / Esc  Close the kit
+Click a category, click a card and click the orange button at the bottom.
+Scroll with the wheel or drag the orange scrollbar. Previous and Next
+move the selection one page. Type a name to search the entire catalog.
+Try M151, bandage, BTR70, US Fire Team (type USFIRETEAM), or helicopter.
+Click Clear to reset the search. Click any field control to use it.
 
-Stand on foot in a clear area when dropping equipment. Close the kit
-before using the game's inventory. To get a spare, draw a weapon with
-a magazine already fitted. Refill works on the active weapon magazine.
-Grenades, loose ammunition and disposable launchers can be spawned again.
-Protection applies to your soldier. Squadmates, vehicles and scripted
-mission failures are still part of the campaign. If a scripted sequence
-requires injury, switch F1 off before that sequence.
+  Letters / numbers   Search across all categories
+  Backspace / Delete  Remove one letter / clear the search
+  Left / Right        Switch categories
+  Up / Down           Select the previous / next entry
+  Page Up / Down      Move the selection nine entries
+  Enter               Add gear to your bag or place a world object
+  Tab                 Drop gear in front of you or place a world object
+  Esc / Insert / F8   Close the kit
+
+If gear cannot fit, it drops nearby on foot. Face open, level ground when
+placing a vehicle, person, team, crate or building. Large objects require
+extra space. Leave the vehicle first. Some crates are scenery, others are
+functional. Units retain their original faction and may attack you.
+The game supplies all pictures. Related variants and some crates share a representative preview.
+
+FIELD CONTROLS
+
+  F1   Toggle damage protection for your soldier
+  F2   Refill the magazine in your active weapon
+  F3   Toggle unlimited stamina
+  F4   Fully heal your soldier
+  F5   Give yourself a spare matching the loaded magazine
+
+Infinite items remembers the highest number of each carried consumable
+since you enabled it. It refills spare magazines and replaces missing
+items such as dressings and grenades when space allows. Dropping one also
+counts. Turn it off before reorganizing your loadout. Turn it back on to
+capture the new supplies. Storage space and weight limits still apply.
+
+TRAVEL
+
+  F6   Save your current position, replacing your last pin
+  F7   Return to that pin on the same mission map
+  F9   Open the map. Point at your destination and press F9 again.
+  F8   Close a map opened from the kit
+
+Travel on foot. The landing search can adjust a destination slightly or
+reject blocked spots. Stay inside the mission area. Water, scripted
+boundaries and mission triggers still apply. Save before experimenting.
+Teleporting past a trigger can interrupt a mission. If a scene needs you
+to take damage or be spotted, switch off protection or concealment first.
+
+HUD AND AI
+
+The map centres on you. Look for the green + and the amber return pin. The F8
+menu lets you enable or disable each overlay separately.
+
+  Invisible to AI   Masks your character through AI perception. Your
+                    soldier remains visible in third person. In worlds with
+                    no neutral faction, enemies can see you as one of
+                    their own and allies may react to that disguise.
+                    Existing fire and mission triggers still apply.
+  Enemy markers     Shows nearby hostile AI on screen and on the map.
+                    Tracks up to 24 of the closest soldiers within 650 m.
+  Head guide        A bracket follows the enemy head closest to the
+                    screen centre. Green means aligned. You aim and fire.
+                    Cover, range and bullet drop still matter.
+  Detection bar     Estimates nearby AI awareness from their perception
+                    records. It can lag behind an enemy or a scripted alert.
+  Objective guide   Shows the assigned task or an active visible task.
+                    Follow the turn, distance and compass heading. During
+                    scripted segments there may be no waypoint yet.
 
 SAVES AND NORMAL PLAY
 
-Use the same launcher each time to resume the modded campaign. It uses a
-separate local game profile under your Windows user folder.
+The launcher uses a separate local game profile.
 
   Documents\My Games\ArmaReforger-OmegaKit
 
-Your normal saves and preferences are separate. The game can show first-run
-prompts here. Your three toggle choices persist in profile\OmegaKit.txt.
-The normal Steam launch does not use this launcher. Exit the game and
-start it normally from Steam for multiplayer. The kit has no online mode.
+Settings are in profile\OmegaKit.txt. Your return position is in
+profile\OmegaKitPin.txt. It works on the world where it was saved.
+Use a normal Steam launch for multiplayer. The kit has no online mode.
 
-OPTIONAL EXTRA ITEMS
+OPTIONAL EXTRA INVENTORY ITEMS
 
-You can add inventory prefabs from content already loaded by the game.
-Create profile\OmegaKitItems.txt in the Omega Kit profile above. Use one
-full Enfusion resource name per line. For example, the built-in M16A2 uses
+For extra gear already available in your local game, put one full prefab
+resource name per line in profile\OmegaKitItems.txt. Existing entries are
+skipped. New items appear in My items on restart. For example, the base
+game M16A2 uses the following resource name.
 
   {3E413771E1834D2F}Prefabs/Weapons/Rifles/M16/Rifle_M16A2.et
 
-Existing entries are skipped. New ones appear in My items after a restart.
-Use only known inventory items. A reference cannot download or enable a
-mod. Incorrect or incompatible prefabs can cause errors. Removing the
-extra items file restores the built-in catalog on the next launch.
+Use only valid inventory items. A reference cannot download or enable a
+mod. To restore the standard list, remove the extra items file and restart.
 
-BUILD NOTES
-
-Tested with the Windows Steam build 1.9.0.37. The Scripts folder contains
-the editable source. No Workbench install or changes to Steam launch
-options are needed. If a game update causes a script error, close the
-game and use a normal Steam launch until the add-on is updated.
-
+Tested against Windows Steam build 1.9.0.37. No Workbench installation or
+changes to Steam launch options are required. If a game update causes a
+script error, launch normally through Steam until the add-on is updated.

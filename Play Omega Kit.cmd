@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit - Arma Reforger
+title Omega Kit 2 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -37,7 +37,7 @@ goto waitForSteam
 :launch
 if not exist "%SAVES%\" mkdir "%SAVES%"
 if not exist "%SAVES%\" goto problem
-echo Choose Campaign and open Operation Omega. Press F8 after the intro.
+echo Choose Campaign and open Operation Omega. Press F8 for the kit and F9 for the map.
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons 72EF9596CA7BD813
 if errorlevel 1 goto problem
 exit /b 0

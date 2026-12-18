@@ -26,6 +26,9 @@ class OK_Keys
   hasBindings = GetGame().GetInputManager().GetActionKeybinding("OK_F8",keyStack,filters);
   if (hasBindings) Print("[Omega Kit] Native key bindings loaded.");
   else Print("[Omega Kit] Fallback key controls enabled.");
+  bindings.Insert(KeyCode.KC_F6, "OK_F6");
+  bindings.Insert(KeyCode.KC_F7, "OK_F7");
+  bindings.Insert(KeyCode.KC_F9, "OK_F9");
   bindings.Insert(KeyCode.KC_A, "OK_A");
   bindings.Insert(KeyCode.KC_B, "OK_B");
   bindings.Insert(KeyCode.KC_C, "OK_C");
@@ -105,7 +108,7 @@ class OK_Keys
   return primary || secondary;
  }
 
- protected bool Press(KeyCode key)
+ bool Press(KeyCode key)
  {
   if (hasBindings)
   {
@@ -148,8 +151,8 @@ class OK_Keys
   else if (Press(KeyCode.KC_RIGHT)) list.Switch(1);
   else if (Press(KeyCode.KC_UP)) list.Move(-1);
   else if (Press(KeyCode.KC_DOWN)) list.Move(1);
-  else if (Press(KeyCode.KC_PRIOR)) list.Move(-8);
-  else if (Press(KeyCode.KC_NEXT)) list.Move(8);
+  else if (Press(KeyCode.KC_PRIOR)) list.Move(-9);
+  else if (Press(KeyCode.KC_NEXT)) list.Move(9);
   else if (Press(KeyCode.KC_DELETE))
   {
    list.query = "";
@@ -175,6 +178,8 @@ class OK_Keys
    kit.messageTime = 0;
    kit.panel.Draw(kit);
   }
+  kit.panel.Pointer(kit);
+  if (!kit.open) return;
   if (Press(KeyCode.KC_RETURN) || Press(KeyCode.KC_NUMPADENTER)) kit.Spawn(false);
   else if (Press(KeyCode.KC_TAB)) kit.Spawn(true);
  }

@@ -1,0 +1,373 @@
+// Overlay widgets persist between frames. Sample perception and tasks independently of rendering.
+class OK_Hud
+{
+ protected static const int FLAGS = WidgetFlags.VISIBLE | WidgetFlags.IGNORE_CURSOR | WidgetFlags.NOFOCUS;
+ protected static const int WHITE = 0xFFF3FAF6;
+ protected static const int ORANGE = 0xFFFFB34C;
+ protected static const int RED = 0xFFFF604A;
+ protected static const int GREEN = 0xFF56F2BE;
+ protected static const int DARK = 0xDF051012;
+ protected static const int MAX_LABELS = 24;
+ protected Widget root, bar, track, noticeBox, objectiveBox;
+ protected TextWidget status, objective, direction, destination, here, saved, notice, sight;
+ protected ref array<TextWidget> labels = {};
+ protected ref array<SCR_ChimeraCharacter> hostiles = {};
+ protected ref array<float> distances = {};
+ protected ref array<vector> placed = {};
+ protected WorkspaceWidget space;
+ protected SCR_Task goal;
+ protected float width,height,scanTimer,goalTimer;
+ protected float risk;
+ protected bool seen;
+ protected string orders;
+
+ void Clear()
+ {
+  if (root) root.RemoveFromHierarchy();
+  root = null;
+  labels.Clear();
+  hostiles.Clear();
+  distances.Clear();
+  scanTimer=0;
+  goalTimer=0;
+  goal=null;
+  risk=0;
+ }
+
+ void Hide()
+ {
+  if (root) root.SetVisible(false);
+ }
+
+ protected Widget Rect(float x,float y,float w,float h,int color)
+ {
+  Widget r=space.CreateWidget(WidgetType.ImageWidgetTypeID,FLAGS | WidgetFlags.STRETCH | WidgetFlags.BLEND,Color.FromInt(color),1,root);
+  FrameSlot.SetPos(r,x,y);
+  FrameSlot.SetSize(r,w,h);
+  return r;
+ }
+
+ protected TextWidget Text(int w,int size,int color)
+ {
+  int style=FLAGS | WidgetFlags.VCENTER | WidgetFlags.CENTER | WidgetFlags.NO_LOCALIZATION;
+  TextWidget t=TextWidget.Cast(space.CreateWidget(WidgetType.TextWidgetTypeID,style,Color.FromInt(color),3,root));
+  t.SetFont("{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt");
+  t.SetDesiredFontSize(size);
+  t.SetShadow(2,0xFF000000,1,1,1);
+  t.SetMinFontSize(13);
+  t.SetTextWrapping(false);
+  FrameSlot.SetAlignment(t,0.5,0.5);
+  FrameSlot.SetSize(t,w,38);
+  t.SetVisible(false);
+  return t;
+ }
+
+ protected void At(TextWidget t,float x,float y,string caption,int color)
+ {
+  t.SetText(caption);
+  t.SetColor(Color.FromInt(color));
+  FrameSlot.SetPos(t,x,y);
+  t.SetVisible(true);
+ }
+
+ protected void Build()
+ {
+  root=space.CreateWidget(WidgetType.FrameWidgetTypeID,FLAGS,Color.White,10020);
+  FrameSlot.SetPos(root,0,0);
+  FrameSlot.SetSize(root,width,height);
+  track=Rect(width/2-145,25,290,36,DARK);
+  bar=Rect(width/2-145,57,290,4,GREEN);
+  bar.SetZOrder(2);
+  status=Text(278,18,WHITE);
+  objectiveBox=Rect(width-458,95,424,70,DARK);
+  objective=Text(406,21,WHITE);
+  direction=Text(406,19,ORANGE);
+  destination=Text(190,22,ORANGE);
+  here=Text(170,30,GREEN);
+  saved=Text(130,22,WHITE);
+  sight=Text(80,29,ORANGE);
+  noticeBox=Rect(width/2-335,height-155,670,42,DARK);
+  notice=Text(650,21,WHITE);
+  for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
+ }
+
+ protected void Scan(ChimeraCharacter player)
+ {
+  hostiles.Clear();
+  distances.Clear();
+  risk=0;
+  seen=false;
+  SCR_ChimeraCharacter local=SCR_ChimeraCharacter.Cast(player);
+  if (!local || !local.GetFaction() || !GetGame().GetAIWorld()) return;
+  Faction side=local.GetFaction();
+  array<AIAgent> agents={};
+  GetGame().GetAIWorld().GetAIAgents(agents);
+  foreach (AIAgent agent : agents)
+  {
+   if (!agent) continue;
+   SCR_ChimeraCharacter unit=SCR_ChimeraCharacter.Cast(agent.GetControlledEntity());
+   if (!unit || unit==player || !unit.GetCharacterController() || unit.GetCharacterController().IsDead()) continue;
+   float d=vector.Distance(player.GetOrigin(),unit.GetOrigin());
+   if (d>650 || !unit.GetFaction() || !side.IsFactionEnemy(unit.GetFaction())) continue;
+
+   PerceptionComponent senses=PerceptionComponent.Cast(unit.FindComponent(PerceptionComponent));
+   if (senses)
+   {
+    BaseTarget report=senses.FindTargetPerceptionObject(player);
+    if (report && report.GetTargetCategory()!=ETargetCategory.FRIENDLY)
+    {
+     float detect,identify;
+     report.GetAccumulatedRecognition(detect,identify);
+     float age=report.GetTimeSinceSeen();
+     if (age>=0 && age<1.2) {seen=true; risk=1;}
+     else if (!seen)
+     {
+      float probability=Math.Max(detect,identify);
+      float since=report.GetTimeSinceDetected();
+      if (since>=0 && since<4) probability=Math.Max(probability,0.9-0.2*since);
+      risk=Math.Max(risk,Math.Clamp(probability,0,0.98));
+     }
+    }
+   }
+   int slot=0;
+   while (slot<distances.Count() && distances[slot]<d) slot++;
+   if (slot>=MAX_LABELS) continue;
+   hostiles.InsertAt(unit,slot);
+   distances.InsertAt(d,slot);
+   if (hostiles.Count()>MAX_LABELS)
+   {
+    hostiles.RemoveOrdered(MAX_LABELS);
+    distances.RemoveOrdered(MAX_LABELS);
+   }
+  }
+ }
+
+ protected bool Active(SCR_Task task)
+ {
+  return task && (task.GetTaskState() & (SCR_ETaskState.ASSIGNED | SCR_ETaskState.PROGRESSED | SCR_ETaskState.CREATED)) != 0;
+ }
+
+ protected void SelectGoal(ChimeraCharacter player)
+ {
+  goal=null;
+  orders="";
+  SCR_TaskSystem tasks=SCR_TaskSystem.GetInstance();
+  if (!tasks) return;
+  SCR_TaskExecutor actor=SCR_TaskExecutor.FromLocalPlayer();
+  if (!actor) return;
+  SCR_Task assigned=tasks.GetTaskAssignedTo(actor);
+  if (Active(assigned)) goal=assigned;
+  else
+  {
+   array<SCR_Task> available={};
+   tasks.GetTasksVisibleFor(available,actor);
+   float best=float.MAX;
+   foreach (SCR_Task task : available)
+   {
+    if (!Active(task)) continue;
+    vector p=task.GetTaskPosition();
+    float cost=vector.Distance(p,player.GetOrigin());
+    if (p==vector.Zero) cost+=100000;
+    if (task.GetTaskState()==SCR_ETaskState.CREATED) cost+=10000;
+    if (cost>=best) continue;
+    best=cost;
+    goal=task;
+   }
+  }
+  if (goal && goal.GetTaskUIInfo()) orders=WidgetManager.Translate(goal.GetTaskUIInfo().GetName());
+  if (goal && orders.IsEmpty()) orders="Current objective";
+ }
+
+ protected vector Project(vector pos,SCR_MapEntity mapUI)
+ {
+  if (!mapUI) return space.ProjWorldToScreen(pos,GetGame().GetWorld());
+  int x,y;
+  mapUI.WorldToScreen(pos[0],pos[2],x,y,true);
+  return Vector(space.DPIUnscale(x),space.DPIUnscale(y),1);
+ }
+
+ protected bool InView(vector p)
+ {
+  return p[2]>0 && p[0]>=0 && p[1]>=0 && p[0]<width && p[1]<height;
+ }
+
+ protected void Navigate(OK_Kit kit,SCR_MapEntity mapUI)
+ {
+  objectiveBox.SetVisible(kit.route && !mapUI);
+  direction.SetVisible(false);
+  objective.SetVisible(false);
+  destination.SetVisible(false);
+  if (!kit.route) return;
+  string bearing="Awaiting mission orders";
+  string heading="OBJECTIVE";
+  if (goal)
+  {
+   heading=orders;
+   vector point=goal.GetTaskPosition();
+   bearing="Follow the mission briefing";
+   if (point!=vector.Zero)
+   {
+    vector offset=point-kit.player.GetOrigin();
+    int metres=Math.Round(offset.Length());
+    vector forward=kit.player.GetTransformAxis(2);
+    float az=offset.VectorToAngles()[0];
+    if (az<0) az+=360;
+    float delta=az-forward.VectorToAngles()[0];
+    while (delta>180) delta-=360;
+    while (delta< -180) delta+=360;
+    string turn="Straight ahead";
+    if (delta>8) turn="Right  " + Math.Round(delta).ToString() + " deg";
+    if (delta< -8) turn="Left  " + Math.Round(-delta).ToString() + " deg";
+    if (metres<10) turn="At objective";
+    bearing=string.Format("%1     /     %2 m     /     HDG %3",turn,metres,Math.Round(az));
+    vector screen=Project(point,mapUI);
+    if (InView(screen)) At(destination,screen[0],screen[1]-20,"[ " + metres.ToString() + " m ]",ORANGE);
+   }
+  }
+  if (!mapUI)
+  {
+   At(objective,width-246,116,heading,WHITE);
+   At(direction,width-246,145,bearing,ORANGE);
+  }
+ }
+
+ protected void Targets(OK_Kit kit,SCR_MapEntity mapUI)
+ {
+  placed.Clear();
+  int used=0;
+  float closest=Math.Min(height,width)*0.30;
+  vector focus;
+  if (kit.enemies || (kit.guide && !mapUI))
+  {
+   foreach (int i,SCR_ChimeraCharacter unit : hostiles)
+   {
+    if (!unit || !unit.GetCharacterController() || unit.GetCharacterController().IsDead()) continue;
+    vector point=unit.EyePosition();
+    if (kit.guide && !mapUI && unit.GetAnimation())
+    {
+     int bone=unit.GetAnimation().GetBoneIndex("Head");
+     if (bone>=0)
+     {
+      vector head[4];
+      unit.GetAnimation().GetBoneMatrix(bone,head);
+      point=unit.CoordToParent(head[3]) + "0 0.07 0";
+     }
+    }
+    vector screen=Project(point,mapUI);
+    if (!InView(screen)) continue;
+    if (kit.enemies)
+    {
+     string tag="v  " + Math.Round(distances[i]).ToString()+" m";
+     if (mapUI) tag="x";
+     float y=screen[1]-27;
+     if (mapUI) y=screen[1];
+     bool overlaps=false;
+     foreach (vector other : placed)
+     {
+      if (Math.AbsFloat(screen[0]-other[0])<84 && Math.AbsFloat(y-other[1])<24)
+      {
+       overlaps=true;
+       break;
+      }
+     }
+     if (!overlaps || mapUI)
+     {
+      At(labels[used],screen[0],y,tag,RED);
+      placed.Insert(Vector(screen[0],y,0));
+      used++;
+     }
+    }
+    if (mapUI || !kit.guide) continue;
+    float dx=screen[0]-width*0.5;
+    float dy=screen[1]-height*0.5;
+    float gap=Math.Sqrt(dx*dx+dy*dy);
+    if (gap>=closest) continue;
+    closest=gap;
+    focus=screen;
+   }
+  }
+  for (int n=used; n<labels.Count(); n++) labels[n].SetVisible(false);
+  sight.SetVisible(false);
+  if (focus!=vector.Zero)
+  {
+   int color=ORANGE;
+   if (closest<8) color=GREEN;
+   At(sight,focus[0],focus[1],"[  ]",color);
+  }
+ }
+
+ void Update(OK_Kit kit,float dt,SCR_MapEntity mapUI)
+ {
+  if (kit.open || (!mapUI && !kit.enemies && !kit.guide && !kit.route && !kit.meter && kit.messageTime<=0))
+  {
+   Hide();
+   return;
+  }
+  space=GetGame().GetWorkspace();
+  if (!space) return;
+  float w,h;
+  space.GetScreenSize(w,h);
+  w=space.DPIUnscale(w);
+  h=space.DPIUnscale(h);
+  if (w<1 || h<1) return;
+  if (w!=width || h!=height) Clear();
+  width=w;
+  height=h;
+  if (!root) Build();
+  root.SetVisible(true);
+  scanTimer-=dt;
+  goalTimer-=dt;
+  if (scanTimer<=0 && (kit.meter || kit.enemies || kit.guide))
+  {
+   Scan(kit.player);
+   scanTimer=0.32;
+  }
+  if (goalTimer<=0 && kit.route)
+  {
+   SelectGoal(kit.player);
+   goalTimer=0.75;
+  }
+  Targets(kit,mapUI);
+  Navigate(kit,mapUI);
+  here.SetVisible(false);
+  saved.SetVisible(false);
+  string note;
+  if (mapUI)
+  {
+   vector pos=kit.player.GetOrigin();
+   vector at=Project(pos,mapUI);
+   if (InView(at)) At(here,at[0],at[1],"+",GREEN);
+   if (kit.field.hasPin)
+   {
+    vector pinPos=Project(kit.field.pin,mapUI);
+    if (InView(pinPos)) At(saved,pinPos[0],pinPos[1]+14,"^ PIN",ORANGE);
+   }
+   note=string.Format("YOU    E %1    N %2    /    F6  Save    F7  Return    F9  Travel",Math.Round(pos[0]),Math.Round(pos[2]));
+   if (kit.kitMap) note+="    F8  Close";
+  }
+  bool showMeter=kit.meter && !mapUI;
+  track.SetVisible(showMeter);
+  bar.SetVisible(showMeter);
+  status.SetVisible(false);
+  if (showMeter)
+  {
+   string state="UNSEEN";
+   int tint=GREEN;
+   if (risk>0.01) {state="ALERT"; tint=ORANGE;}
+   if (seen) {state="SPOTTED"; tint=RED;}
+   if (kit.ghost) state+="    /    CLOAK";
+   At(status,width/2,41,state,tint);
+   bar.SetColor(Color.FromInt(tint));
+   FrameSlot.SetSize(bar,Math.Max(3,risk*290),4);
+  }
+  if (kit.messageTime>0 && !kit.message.IsEmpty()) note=kit.message;
+  noticeBox.SetVisible(!note.IsEmpty());
+  notice.SetVisible(false);
+  if (!note.IsEmpty()) At(notice,width/2,height-134,note,WHITE);
+ }
+
+ void ~OK_Hud()
+ {
+  if (root) root.RemoveFromHierarchy();
+ }
+}

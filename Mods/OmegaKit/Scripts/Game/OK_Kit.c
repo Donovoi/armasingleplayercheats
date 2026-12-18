@@ -40,16 +40,23 @@ class OK_Kit
  bool god = true;
  bool ammo = true;
  bool stamina;
+ bool infinite, ghost, enemies, guide;
+ bool meter = true;
+ bool route = true;
  bool open;
  bool protectedByKit;
  ChimeraCharacter player;
  ref OK_Stock stock;
  ref OK_Panel panel;
  ref OK_Keys keys;
+ ref OK_Hud hud = new OK_Hud();
+ ref OK_Field field = new OK_Field();
  float messageTime;
  float welcome;
  string message;
  float spawnDelay;
+ int mapFrames;
+ bool kitMap;
 
  void OK_Kit()
  {
@@ -62,10 +69,17 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length() != 3) return;
+  if (line.Length() != 3 && line.Length() != 9) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
+  if (line.Length()==3) return;
+  infinite = line.Substring(3,1) == "1";
+  ghost = line.Substring(4,1) == "1";
+  enemies = line.Substring(5,1) == "1";
+  guide = line.Substring(6,1) == "1";
+  meter = line.Substring(7,1) == "1";
+  route = line.Substring(8,1) == "1";
  }
 
  void Save()
@@ -74,10 +88,22 @@ class OK_Kit
   if (god) flags += "1"; else flags += "0";
   if (ammo) flags += "1"; else flags += "0";
   if (stamina) flags += "1"; else flags += "0";
+  if (infinite) flags += "1"; else flags += "0";
+  if (ghost) flags += "1"; else flags += "0";
+  if (enemies) flags += "1"; else flags += "0";
+  if (guide) flags += "1"; else flags += "0";
+  if (meter) flags += "1"; else flags += "0";
+  if (route) flags += "1"; else flags += "0";
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
   f.Close();
+ }
+
+ bool Local()
+ {
+  PlayerController pc = GetGame().GetPlayerController();
+  return player && pc && player == pc.GetControlledEntity() && RplSession.Mode() == RplMode.None && !Replication.IsRunning();
  }
 
  void Release()
@@ -85,6 +111,9 @@ class OK_Kit
   if (player && protectedByKit && player.GetDamageManager())
    player.GetDamageManager().EnableDamageHandling(true);
   protectedByKit = false;
+  hud.Clear();
+  field.Restore();
+  field.ClearSupply();
   player = null;
   Close();
  }
@@ -103,8 +132,10 @@ class OK_Kit
    stock = new OK_Stock();
    stock.Load();
   }
+  hud.Hide();
   open = true;
   keys.Reset();
+  panel.ResetMouse();
   welcome = 0;
   messageTime = 0;
   panel.Draw(this);
@@ -116,10 +147,13 @@ class OK_Kit
   {
    Release();
    player = ch;
+   field.LoadPin();
    welcome = 1.25;
    Print("[Omega Kit] Offline character ready. F8 opens the kit.");
   }
   Protect();
+  field.Cloak(ch,ghost);
+  if (infinite) field.Supply(ch,dt);
   if (ammo) Refill(player.GetWeaponManager());
   if (stamina)
   {
@@ -129,16 +163,62 @@ class OK_Kit
 
   if (spawnDelay > 0) spawnDelay -= dt;
   InputManager input = GetGame().GetInputManager();
-  if (!input || GetGame().GetMenuManager().IsAnyMenuOpen() || GetGame().GetMenuManager().IsAnyDialogOpen() || input.IsContextActive("CutsceneContext"))
+  SCR_MapEntity mapUI = SCR_MapEntity.GetMapInstance();
+  bool onMap = mapUI && mapUI.IsOpen();
+  if (!onMap)
   {
+   mapFrames=0;
+   kitMap=false;
+  }
+  else if (mapFrames<8)
+  {
+   mapFrames++;
+   if (mapFrames==8)
+   {
+    vector center=player.GetOrigin();
+    mapUI.ZoomPanSmooth(0.9,center[0],center[2],0.18);
+   }
+  }
+  if (!input || (!onMap && GetGame().GetMenuManager().IsAnyMenuOpen()) || GetGame().GetMenuManager().IsAnyDialogOpen() || input.IsContextActive("CutsceneContext"))
+  {
+   hud.Hide();
    if (open || messageTime > 0) Close();
    return;
   }
+  if (onMap && open) Close();
+  bool toggle = keys.Toggle();
+  if (toggle && onMap && kitMap)
+  {
+   GetGame().GetMenuManager().CloseMenuByPreset(ChimeraMenuPreset.MapMenu);
+   kitMap=false;
+   return;
+  }
+  if (keys.Press(KeyCode.KC_F6)) field.Mark(this);
+  if (keys.Press(KeyCode.KC_F7)) field.ReturnToPin(this);
+  if (keys.Press(KeyCode.KC_F9))
+  {
+   if (onMap)
+   {
+    float east, north;
+    mapUI.GetMapCursorWorldPosition(east,north);
+    field.Travel(this,Vector(east,0,north));
+   }
+   else {OpenMap(); return;}
+  }
+  if (onMap)
+  {
+   panel.Clear();
+   if (messageTime>0) messageTime-=dt;
+   hud.Update(this,dt,mapUI);
+   return;
+  }
+  hud.Update(this,dt,null);
   if (welcome > 0)
   {
    welcome -= dt;
    if (welcome <= 0)
    {
+    message="";
     panel.Toast(this);
     messageTime = 7;
    }
@@ -152,7 +232,7 @@ class OK_Kit
     else panel.Clear();
    }
   }
-  if (keys.Toggle())
+  if (toggle)
   {
    if (open) Close();
    else
@@ -166,6 +246,14 @@ class OK_Kit
   if (!open) return;
   input.ActivateContext("BlockInputContext");
   keys.Handle(this);
+ }
+
+ void OpenMap()
+ {
+  if (!Local() || !SCR_MapEntity.GetMapInstance()) {Notice("No map available here");return;}
+  Close();
+  kitMap=true;
+  GetGame().GetMenuManager().OpenMenu(ChimeraMenuPreset.MapMenu);
  }
 
  void Protect()
@@ -212,6 +300,15 @@ class OK_Kit
    case 3:
     stamina = !stamina;
     break;
+   case 6: infinite = !infinite; field.ClearSupply(); break;
+   case 7: ghost = !ghost; field.Cloak(player,ghost); break;
+   case 8: enemies = !enemies; break;
+   case 9: guide = !guide; break;
+   case 10: meter = !meter; break;
+   case 11: route = !route; break;
+   case 14: OpenMap(); return;
+   case 12: field.Mark(this); return;
+   case 13: field.ReturnToPin(this); return;
    case 4:
     if (player.GetDamageManager())
     {
@@ -234,6 +331,7 @@ class OK_Kit
   messageTime = 3.5;
   Print("[Omega Kit] " + text);
   if (open) panel.Draw(this);
+  else panel.Clear();
  }
 
  void Spare()
@@ -259,6 +357,11 @@ class OK_Kit
  {
   if (stock.matches.IsEmpty()) return;
   int entry = stock.matches[stock.selected];
+  if (stock.kinds[entry] > 0)
+  {
+   field.Place(this,entry);
+   return;
+  }
   Give(stock.items[entry], stock.labels[entry], floor);
  }
 

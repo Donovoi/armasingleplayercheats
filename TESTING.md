@@ -1,0 +1,15 @@
+# Checking an update
+
+Use a disposable local campaign profile for these checks. The launcher normally reuses the player's Omega Kit profile. Keep that profile separate from your test.
+
+1. Run `python tools/build.py --check`. With an installed game, add `--validate-game` followed by its folder path. Each catalog entry needs a unique name and prefab. Every world entry needs a thumbnail. The checks also verify the binding names, pinned cards and local index.
+2. Load the first Operation Omega mission. Confirm the log shows a local character and native bindings. Wait for character control, then press F8. The All page should mix an M16, UH1H, arsenal, individual soldier, team, BTR70, M249, pack and dressing.
+3. Select Vehicles, drag the scrollbar to the bottom, roll up one row, and try Page Up and Page Down. Search for a bandage, clear the query, then select a category again. Confirm hover and click positions match the grid at your display scale. Close the panel and confirm normal movement and aiming.
+4. Add a dressing and enable Infinite items. Give it a second to register. Use or drop the dressing. Confirm the carried count recovers when storage has space. Turn the option off, drop a dressing and check the count stays lower.
+5. Save with F6, open the map with F9, point at clear terrain, press F9 again, and close with F8. Verify the change in coordinates and the green position marker. Use F7 and compare with the original position. Repeat across a change in elevation.
+6. On open ground, place a jeep, an arsenal, a rifleman and a group with room between them. Confirm the vehicle is present and group members appear. Check that an obstructed placement reports the issue.
+7. Enable enemy markers and the head guide. Check a hostile and an ally. The bracket should follow the hostile's head and turn green at screen centre. Check the detection bar during exposure and after breaking contact. Toggle concealment off after testing and confirm normal reactions return.
+8. Wait for the first mission task. Compare the displayed objective with the briefing, turn towards it and check that the indicated turn and distance decrease. Verify the overlay gets out of the way in cutscenes and menus.
+9. Restart using the same isolated profile. Check settings and the pin. Confirm the pin is unavailable on a different world. Keep test profiles, game captures and test-only scripts outside the distribution.
+
+The catalog checks verify resource references. Use in-game sampling for appearance, collision clearance, inventory behaviour and mission-specific AI.
