@@ -1,0 +1,74 @@
+OMEGA KIT   /   Arma Reforger for Windows
+Operation Omega and offline solo scenarios
+
+START PLAYING
+
+1. Close any running instance of Reforger. Keep the Mods folder beside
+   Play Omega Kit.cmd. If using the ZIP, extract the whole folder first.
+2. Double-click Play Omega Kit.cmd. The launcher starts Steam if needed.
+   It uses the game installed in the main Steam library on this PC.
+3. Choose Operation Omega under Campaign. If the game warns that add-ons
+   are enabled, continue with the add-on enabled.
+4. After you take control of your soldier, look for the Omega Kit banner.
+   God mode and magazine refill start on. Stamina starts off.
+
+Press F8 or Insert to open or close the kit. If your function keys control
+the laptop, use Fn with the function key. The mission keeps running.
+
+WHEN THE KIT IS OPEN
+
+  F1                 Toggle damage protection for your soldier
+  F2                 Toggle automatic refill of your current magazine
+  F3                 Toggle unlimited stamina
+  F4                 Fully heal your soldier
+  F5                 Add a spare matching the currently loaded magazine
+  Letters / numbers  Search all 503 entries. Try M16, M21, AK74 or bandage.
+  Backspace          Remove one character
+  Delete             Clear the search
+  Left / Right       Switch category and clear the search
+  Up / Down          Select an item
+  Page Up / Down     Move eight rows at a time
+  Enter              Add one item to inventory, or drop it if it cannot fit
+  Tab                Place one item in front of you
+  F8 / Insert / Esc  Close the kit
+
+Stand on foot in a clear area when dropping equipment. Close the kit
+before using the game's inventory. To get a spare, draw a weapon with
+a magazine already fitted. Refill works on the active weapon magazine.
+Grenades, loose ammunition and disposable launchers can be spawned again.
+Protection applies to your soldier. Squadmates, vehicles and scripted
+mission failures are still part of the campaign. If a scripted sequence
+requires injury, switch F1 off before that sequence.
+
+SAVES AND NORMAL PLAY
+
+Use the same launcher each time to resume the modded campaign. It uses a
+separate local game profile under your Windows user folder.
+
+  Documents\My Games\ArmaReforger-OmegaKit
+
+Your normal saves and preferences are separate. The game can show first-run
+prompts here. Your three toggle choices persist in profile\OmegaKit.txt.
+The normal Steam launch does not use this launcher. Exit the game and
+start it normally from Steam for multiplayer. The kit has no online mode.
+
+OPTIONAL EXTRA ITEMS
+
+You can add inventory prefabs from content already loaded by the game.
+Create profile\OmegaKitItems.txt in the Omega Kit profile above. Use one
+full Enfusion resource name per line. For example, the built-in M16A2 uses
+
+  {3E413771E1834D2F}Prefabs/Weapons/Rifles/M16/Rifle_M16A2.et
+
+Existing entries are skipped. New ones appear in My items after a restart.
+Use only known inventory items. A reference cannot download or enable a
+mod. Incorrect or incompatible prefabs can cause errors. Removing the
+extra items file restores the built-in catalog on the next launch.
+
+BUILD NOTES
+
+Tested with the Windows Steam build 1.9.0.37. The Scripts folder contains
+the editable source. No Workbench install or changes to Steam launch
+options are needed. If a game update causes a script error, close the
+game and use a normal Steam launch until the add-on is updated.
+

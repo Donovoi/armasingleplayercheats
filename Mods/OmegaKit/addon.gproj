@@ -1,0 +1,12 @@
+GameProject {
+ ID "OmegaKit"
+ GUID "72EF9596CA7BD813"
+ TITLE "Omega Kit"
+ Dependencies {
+  "58D0FB3206B6F859"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+ }
+}
