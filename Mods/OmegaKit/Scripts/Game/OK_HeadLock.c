@@ -4,6 +4,12 @@ class OK_HeadLock
  static const float RANGE = 650;
  SCR_ChimeraCharacter target;
  bool held;
+ // Saved button indices. Older settings default to the back thumb button.
+ static const int MOUSE4=0;
+ static const int MOUSE5=1;
+ static const int RIGHT=2;
+ static const int MIDDLE=3;
+ int button=MOUSE4;
  protected float retry;
  protected ref TraceParam line = new TraceParam();
 
@@ -81,10 +87,29 @@ class OK_HeadLock
   }
  }
 
+ // Read the two standard buttons through the game's existing actions.
+ // Only the selected thumb button needs an additional input context.
+ protected bool ButtonHeld()
+ {
+  InputManager input=GetGame().GetInputManager();
+  switch (button)
+  {
+   case MOUSE4:
+    input.ActivateContext("OK_Side4Context");
+    return input.GetActionTriggered("OK_Mouse4");
+   case MOUSE5:
+    input.ActivateContext("OK_Side5Context");
+    return input.GetActionTriggered("OK_Mouse5");
+   case RIGHT: return input.GetActionTriggered("MouseRight");
+   case MIDDLE: return input.GetActionTriggered("MouseMiddle");
+  }
+  return false;
+ }
+
  void Update(OK_Kit kit,float dt)
  {
   SCR_ChimeraCharacter player=SCR_ChimeraCharacter.Cast(kit.player);
-  if (!kit.headLock || !kit.Local() || !player || !player.GetFaction() || player.IsInVehicle() || !GetGame().GetInputManager().GetActionTriggered("MouseRight"))
+  if (!kit.headLock || !kit.Local() || !player || !player.GetFaction() || player.IsInVehicle() || !ButtonHeld())
   {
    Reset();
    return;

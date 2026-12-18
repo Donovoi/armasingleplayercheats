@@ -14,9 +14,11 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 
 ## Head lock
 
-- With Head lock off, hold the right mouse button and verify normal aiming. Enable Head lock with Head guide and Enemy markers off. Close the kit.
-- Place a friendly closer than two hostiles at different distances. Face the farther hostile. Hold the right mouse button and check that the nearer hostile gets the green bracket. The weapon should follow its head while the button is held. Check the on-screen distance and release to aim freely.
+- With Head lock off, hold the right mouse button and verify normal aiming. Enable Head lock with Head guide and Enemy markers off. Select Mouse 4 and close the kit.
+- Check that right-click alone allows normal aiming. Hold Mouse 4 while aiming and check that the lock engages. Release Mouse 4 with right-click still down and verify it releases. Mouse 5 alone should have no effect. Repeat with Mouse 5 selected and Mouse 4 as the inactive button.
+- Change the binding with the toggle off, then save and reload. Check that the orange choice persists independently from the toggle. Repeat with RMB and MMB.
+- Place a friendly closer than two hostiles at different distances. Face the farther hostile. Hold the selected button and check that the nearer hostile gets the green bracket. The weapon should follow its head while the button is held. Check the on-screen distance and release to aim freely.
 - Hold again and break the line of sight with cover. Confirm the lock switches or clears. Check that the kit never fires. Open the map or F8 menu and verify that aim control stops. Toggle off and check that the selection persists across a restart.
-- Start from an older three- or nine-flag settings file. The original settings should survive and Head lock should start off.
+- Start from an older three-, nine- or ten-flag settings file. Previous toggles should survive, including Head lock when present. Verify Mouse 4 is selected by default.
 
 The catalog checks verify resource references. Use in-game sampling for appearance, collision clearance, inventory behaviour and mission-specific AI.

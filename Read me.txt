@@ -82,16 +82,25 @@ to centre the map again. Toggle the other overlays from the F8 menu.
   Head guide        A bracket follows the enemy head closest to the
                     screen centre. Green means aligned. You aim and fire.
                     Cover, range and bullet drop still matter.
-  Head lock         Enable this in the F8 menu, then close the menu.
-                    Hold the right mouse button (RMB) to follow the
-                    nearest hostile soldier with a clear line of sight
-                    within 650 m. Distance is measured from your soldier,
-                    so you can turn to an enemy behind you.
-                    Release to aim freely. Hold again to pick a new target.
-                    If you lose sight of a target, the lock looks for
-                    another while you hold RMB. You control firing.
-                    Head lock works on foot with Head guide on or off.
-                    It starts off and your selection is saved.
+  Head lock         In F8, enable Head lock. Click one button directly
+                    below it. The orange choice is saved automatically.
+
+                    Mouse 4   Back thumb button (default)
+                    Mouse 5   Forward thumb button
+                    RMB       Right mouse button
+                    MMB       Middle mouse button (wheel click)
+
+                    Choose Mouse 4 or Mouse 5 to keep right-click for
+                    normal aiming. Close F8 and hold the chosen button
+                    to lock. Release to aim freely. If the mouse software
+                    remaps those buttons, use its standard Back and Forward
+                    functions. MMB can also trigger the game's melee action.
+
+                    On foot, the lock tracks the nearest conscious hostile
+                    with a clear line of sight within 650 m, even behind you.
+                    It looks for another target if the first is lost.
+                    You control firing. Head guide is optional.
+                    The lock starts off. Your toggle and button both save.
   Detection bar     Estimates nearby AI awareness from their perception
                     records. It can lag behind an enemy or a scripted alert.
   Objective guide   Shows the assigned task or an active visible task.

@@ -39,10 +39,11 @@ class OK_Panel
   FrameSlot.SetSize(rect,w,h);
  }
 
- protected void Line(string value,int x,int y,int width,int size,int tint, bool strong = false, bool right = false)
+ protected void Line(string value,int x,int y,int width,int size,int tint, bool strong = false, bool right = false, bool center = false)
  {
   int flags = FLAGS | WidgetFlags.VCENTER | WidgetFlags.NO_LOCALIZATION;
   if (right) flags = flags | WidgetFlags.RALIGN;
+  if (center) flags = flags | WidgetFlags.CENTER;
   TextWidget label = TextWidget.Cast(GetGame().GetWorkspace().CreateWidget(WidgetType.TextWidgetTypeID,flags,Color.FromInt(tint),3,root));
   if (strong) label.SetFont("{EABA4FE9D014CCEF}UI/Fonts/RobotoCondensed/RobotoCondensed_Bold.fnt");
   else label.SetFont("{3E7733BAC8C831F6}UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.fnt");
@@ -96,15 +97,28 @@ class OK_Panel
   actions.Insert(action);
  }
 
+ protected void LockButton(OK_Kit kit,int id,string caption,int x,int width)
+ {
+  int tint=HOT;
+  int color=PAPER;
+  if (kit.lockOn.button==id)
+  {
+   tint=ACCENT;
+   color=INK;
+  }
+  Tile(x,532,width,36,16+id,tint);
+  Line(caption,x,532,width,18,color,true,false,true);
+ }
+
  protected void Control(int index, string title, string key, int value = -1)
  {
-  // Keep the action IDs stable when placing Head lock next to Head guide.
+  // Reserve rows 10 and 11 for Head lock and its four button choices.
   int row=index;
   if (index==15) row=10;
-  else if (index>=10) row++;
-  int y = 142 + (row-1)*42;
-  Tile(1078,y,308,39,index,TILE);
-  Line(title,1090,y+2,186,21,PAPER,true);
+  else if (index>=10) row+=2;
+  int y = 142 + (row-1)*39;
+  Tile(1078,y,308,36,index,TILE);
+  Line(title,1090,y,186,21,PAPER,true);
   string status = key;
   int color = ACCENT;
   if (value >= 0)
@@ -117,7 +131,7 @@ class OK_Panel
     status = key + "   ON";
    }
   }
-  Line(status,1272,y+2,103,18,color,true,true);
+  Line(status,1272,y,103,18,color,true,true);
  }
 
  protected void Picture(OK_Stock list, int entry, int x, int y)
@@ -230,7 +244,11 @@ class OK_Panel
   Control(7,"Invisible to AI","",kit.ghost);
   Control(8,"Enemy markers","",kit.enemies);
   Control(9,"Head guide","",kit.guide);
-  Control(15,"Head lock","RMB",kit.headLock);
+  Control(15,"Head lock","",kit.headLock);
+  LockButton(kit,OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
+  LockButton(kit,OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
+  LockButton(kit,OK_HeadLock.RIGHT,"RMB",1264,59);
+  LockButton(kit,OK_HeadLock.MIDDLE,"MMB",1326,60);
   Control(10,"Detection bar","",kit.meter);
   Control(11,"Objective guide","",kit.route);
   Control(12,"Save position","F6");

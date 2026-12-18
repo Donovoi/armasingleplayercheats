@@ -71,7 +71,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length() != 3 && line.Length() != 9 && line.Length() != 10) return;
+  if (line.Length() != 3 && line.Length() != 9 && line.Length() != 10 && line.Length() != 11) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -82,7 +82,13 @@ class OK_Kit
   guide = line.Substring(6,1) == "1";
   meter = line.Substring(7,1) == "1";
   route = line.Substring(8,1) == "1";
-  if (line.Length()==10) headLock = line.Substring(9,1) == "1";
+  if (line.Length()>=10) headLock = line.Substring(9,1) == "1";
+  if (line.Length()==11)
+  {
+   int savedButton=line.Substring(10,1).ToInt();
+   if (savedButton>=OK_HeadLock.MOUSE4 && savedButton<=OK_HeadLock.MIDDLE)
+    lockOn.button=savedButton;
+  }
  }
 
  void Save()
@@ -98,6 +104,7 @@ class OK_Kit
   if (meter) flags += "1"; else flags += "0";
   if (route) flags += "1"; else flags += "0";
   if (headLock) flags += "1"; else flags += "0";
+  flags += lockOn.button.ToString();
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -324,6 +331,13 @@ class OK_Kit
    case 8: enemies = !enemies; break;
    case 9: guide = !guide; break;
    case 15: headLock = !headLock; lockOn.Reset(); break;
+   case 16:
+   case 17:
+   case 18:
+   case 19:
+    lockOn.Reset();
+    lockOn.button=action-16;
+    break;
    case 10: meter = !meter; break;
    case 11: route = !route; break;
    case 14: OpenMap(); return;

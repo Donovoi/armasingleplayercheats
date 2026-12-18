@@ -52,7 +52,13 @@ if '--validate-game' in sys.argv:
     print(f'Game index matches {len(items)} prefab references and {len(art)} preview references.')
 conf=(mod/'Configs/System/chimeraInputCommon.conf').read_text()
 bindings=set(re.findall(r'Action (OK_\w+) \{',conf))
-assert bindings==set(re.findall(r'bindings.Insert\(KeyCode\.\w+, "(OK_\w+)"',allcode))
+mouse_actions=set(re.findall(r'GetActionTriggered\("(OK_Mouse\d+)"\)',allcode))
+assert mouse_actions=={'OK_Mouse4','OK_Mouse5'}
+for number in (4,5):
+    block=conf.split(f'ActionContext OK_Side{number}Context {{',1)[1].split('ActionContext ',1)[0]
+    assert f'Action OK_Mouse{number} {{' in block and f'Input "mouse:button{number-1}"' in block
+    assert f'ActivateContext("OK_Side{number}Context")' in allcode
+assert bindings==mouse_actions | set(re.findall(r'bindings.Insert\(KeyCode\.\w+, "(OK_\w+)"',allcode))
 print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes in index.')
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])

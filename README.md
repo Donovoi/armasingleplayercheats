@@ -21,8 +21,10 @@ The launcher uses the same separate local profile as Omega Kit 1. Use the normal
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
-| Lock onto a head | Enable **Head lock** in F8, close the menu and hold the right mouse button. Release to aim freely. |
+| Lock onto a head | Enable **Head lock** in F8 and click a mouse button option directly below it. Close the menu and hold the selected button. Release to aim freely. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
+
+**Mouse 4** (Back) is the default, including when upgrading from an older version. **Mouse 5** (Forward) selects the other thumb button. Either keeps right-click available for normal aiming. The orange button shows your saved choice. **RMB** selects right-click and **MMB** selects wheel click. Middle-click can also activate the game’s melee action.
 
 **Head lock** starts off. It follows the nearest conscious hostile with a clear line of sight within 650 m, including enemies behind you. The same target stays selected until you release the button or it becomes unavailable. Keeping the button down lets the kit pick another target. You control firing. The lock pauses in menus, on the map, while free-looking, in vehicles and during cutscenes. Your setting persists across sessions.
 
