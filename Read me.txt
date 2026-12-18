@@ -58,6 +58,7 @@ TRAVEL
   F7   Return to that pin on the same mission map
   F9   Open the map. Point at your destination and press F9 again.
   F8   Close a map opened from the kit
+  Home Recenter the map on your soldier at the current zoom level
 
 Travel on foot. The landing search can adjust a destination slightly or
 reject blocked spots. Stay inside the mission area. Water, scripted
@@ -67,8 +68,9 @@ to take damage or be spotted, switch off protection or concealment first.
 
 HUD AND AI
 
-The map centres on you. Look for the green + and the amber return pin. The F8
-menu lets you enable or disable each overlay separately.
+The map centres on you. Look for the green + and the amber return pin.
+When you pan away, a green indicator shows which way to look. Press Home
+to centre the map again. Toggle the other overlays from the F8 menu.
 
   Invisible to AI   Masks your character through AI perception. Your
                     soldier remains visible in third person. In worlds with

@@ -26,6 +26,7 @@ class OK_Keys
   hasBindings = GetGame().GetInputManager().GetActionKeybinding("OK_F8",keyStack,filters);
   if (hasBindings) Print("[Omega Kit] Native key bindings loaded.");
   else Print("[Omega Kit] Fallback key controls enabled.");
+  bindings.Insert(KeyCode.KC_HOME, "OK_HOME");
   bindings.Insert(KeyCode.KC_F6, "OK_F6");
   bindings.Insert(KeyCode.KC_F7, "OK_F7");
   bindings.Insert(KeyCode.KC_F9, "OK_F9");

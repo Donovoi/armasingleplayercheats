@@ -170,15 +170,7 @@ class OK_Kit
    mapFrames=0;
    kitMap=false;
   }
-  else if (mapFrames<8)
-  {
-   mapFrames++;
-   if (mapFrames==8)
-   {
-    vector center=player.GetOrigin();
-    mapUI.ZoomPanSmooth(0.9,center[0],center[2],0.18);
-   }
-  }
+  else if (mapFrames<8) mapFrames++;
   if (!input || (!onMap && GetGame().GetMenuManager().IsAnyMenuOpen()) || GetGame().GetMenuManager().IsAnyDialogOpen() || input.IsContextActive("CutsceneContext"))
   {
    hud.Hide();
@@ -192,6 +184,11 @@ class OK_Kit
    GetGame().GetMenuManager().CloseMenuByPreset(ChimeraMenuPreset.MapMenu);
    kitMap=false;
    return;
+  }
+  if (onMap && (mapFrames==8 || keys.Press(KeyCode.KC_HOME)))
+  {
+   CenterMap(mapUI,mapFrames==8);
+   mapFrames=9;
   }
   if (keys.Press(KeyCode.KC_F6)) field.Mark(this);
   if (keys.Press(KeyCode.KC_F7)) field.ReturnToPin(this);
@@ -246,6 +243,17 @@ class OK_Kit
   if (!open) return;
   input.ActivateContext("BlockInputContext");
   keys.Handle(this);
+ }
+
+ void CenterMap(SCR_MapEntity mapUI,bool resetZoom)
+ {
+  // SetPan takes reference measurements. WorldToScreen returns physical pixels.
+  vector center=player.GetOrigin();
+  if (resetZoom) mapUI.SetZoom(0.9,true);
+  int mapX,mapY;
+  mapUI.WorldToScreen(center[0],center[2],mapX,mapY,false);
+  WorkspaceWidget ws=GetGame().GetWorkspace();
+  mapUI.SetPan(ws.DPIUnscale(mapX),ws.DPIUnscale(mapY));
  }
 
  void OpenMap()

@@ -337,12 +337,21 @@ class OK_Hud
    vector pos=kit.player.GetOrigin();
    vector at=Project(pos,mapUI);
    if (InView(at)) At(here,at[0],at[1],"+",GREEN);
+   else
+   {
+    string edge="YOU";
+    if (at[0]<0) edge="< YOU";
+    else if (at[0]>=width) edge="YOU >";
+    else if (at[1]<0) edge="^ YOU";
+    else edge="v YOU";
+    At(here,Math.Clamp(at[0],88,width-88),Math.Clamp(at[1],58,height-58),edge,GREEN);
+   }
    if (kit.field.hasPin)
    {
     vector pinPos=Project(kit.field.pin,mapUI);
     if (InView(pinPos)) At(saved,pinPos[0],pinPos[1]+14,"^ PIN",ORANGE);
    }
-   note=string.Format("YOU    E %1    N %2    /    F6  Save    F7  Return    F9  Travel",Math.Round(pos[0]),Math.Round(pos[2]));
+   note=string.Format("E %1   N %2    /    Home  Center    F6  Save    F7  Return    F9  Travel",Math.Round(pos[0]),Math.Round(pos[2]));
    if (kit.kitMap) note+="    F8  Close";
   }
   bool showMeter=kit.meter && !mapUI;

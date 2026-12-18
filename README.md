@@ -20,7 +20,7 @@ The launcher uses the same separate local profile as Omega Kit 1. Use the normal
 | Protect, refill ammunition, restore stamina | F1, F2 and F3 in the kit |
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
-| Travel on foot | Press F9 to open the map, point at your destination and press F9 again. F8 closes this map. |
+| Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
 
 The head guide displays aiming brackets. The detection bar estimates awareness from nearby AI. The objective guide follows tasks published by the mission. Inventory replenishment remembers carried supplies and requires free space. Save before spawning large objects or skipping mission triggers. See [the full guide](Read%20me.txt) for details and known limits.
