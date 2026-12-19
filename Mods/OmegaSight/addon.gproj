@@ -1,0 +1,13 @@
+GameProject {
+ ID "OmegaSight"
+ GUID "72EF9596CA7BD816"
+ TITLE "Omega Kit - WCS launcher"
+ Dependencies {
+  "629B2BA37EFFD577"
+  "72EF9596CA7BD813"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+ }
+}

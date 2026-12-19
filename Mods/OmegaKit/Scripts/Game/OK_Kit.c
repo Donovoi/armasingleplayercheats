@@ -48,6 +48,8 @@ class OK_Kit
  bool stamina;
  bool infinite, ghost, enemies, guide;
  bool headLock;
+ ref OK_Placement placement=new OK_Placement();
+ ref OK_Skill skill=new OK_Skill();
  ref OK_Pace pace=new OK_Pace();
  ref OK_Carry carry=new OK_Carry();
  ref OK_Support team = new OK_Support();
@@ -180,6 +182,7 @@ class OK_Kit
   lockOn.Reset();
   handling.Release();
   pace.Release();
+  skill.Release();
   carry.Release();
   team.Release();
   orders.Clear();
@@ -192,6 +195,7 @@ class OK_Kit
 
  void Close()
  {
+  placement.Cancel();
   open = false;
   assigning=false;
   tab=0;
@@ -217,6 +221,13 @@ class OK_Kit
   panel.Draw(this);
  }
 
+ string LauncherInfo()
+ {
+  return "";
+ }
+
+ string launcherNote;
+
  void Tick(ChimeraCharacter ch, float dt)
  {
   if (ch != player)
@@ -232,6 +243,7 @@ class OK_Kit
   handling.Equip(player);
   if (GetGame().GetInputManager() && !GetGame().GetInputManager().IsContextActive("CutsceneContext")) pace.Update(player,dt);
   else pace.Release();
+  skill.Update(player,dt);
   carry.Update(player,dt);
   if (infinite) field.Supply(ch,dt);
   team.Update(player,dt);
@@ -269,12 +281,18 @@ class OK_Kit
    lockOn.Reset();
    handling.RestoreAim();
    hud.Hide();
-   if (open || messageTime > 0) Close();
+   if (open || placement.site || messageTime > 0) Close();
    return;
   }
   if (onMap) {lockOn.Reset(); handling.RestoreAim();}
-  if (onMap && open) Close();
+  if (onMap && (open || placement.site)) Close();
   bool toggle = keys.Toggle();
+  if (placement.site)
+  {
+   bool placing=placement.overhead;
+   placement.Tick(this,dt,toggle);
+   if (placing) return;
+  }
   if (toggle && onMap && kitMap)
   {
    GetGame().GetMenuManager().CloseMenuByPreset(ChimeraMenuPreset.MapMenu);
@@ -305,7 +323,8 @@ class OK_Kit
    hud.Update(this,dt,mapUI);
    return;
   }
-  if (!open && !toggle && headLock) lockOn.Update(this,dt);
+  launcherNote=LauncherInfo();
+  if (!open && !toggle && headLock && launcherNote.IsEmpty()) lockOn.Update(this,dt);
   else lockOn.Reset();
   if (!open && !toggle) handling.Stabilize(lockOn.target!=null);
   hud.Update(this,dt,null);
@@ -389,7 +408,10 @@ class OK_Kit
 
  static bool UnsafeLoadout(string name)
  {
-  return IsJavelin(name) || name.Contains("_AT_Javelin.et");
+  if (!IsJavelin(name) && !name.Contains("_AT_Javelin.et")) return false;
+  array<string> loaded={};
+  GameProject.GetLoadedAddons(loaded);
+  return !loaded.Contains("72EF9596CA7BD816");
  }
 
  static bool SpecialWeapon(BaseWeaponComponent gun)
@@ -489,6 +511,7 @@ class OK_Kit
     Spare();
     return;
   }
+  if (action>=81 && action<=85) skill.Adjust(player,action);
   if (action>=90 && action<=92) handling.Equip(player);
   if (action>=60 && action<=66)
   {
@@ -533,10 +556,10 @@ class OK_Kit
  {
   if (stock.matches.IsEmpty()) return;
   int entry = stock.matches[stock.selected];
-  if (UnsafeLoadout(stock.items[entry])) {Notice("Disabled   /   WCS Javelin can crash on pickup");return;}
-  if (stock.kinds[entry] > 0)
+  if (UnsafeLoadout(stock.items[entry])) {Notice("Load Omega Sight before using the Javelin");return;}
+  if (floor || stock.kinds[entry] > 0)
   {
-   field.Place(this,entry);
+   placement.Begin(this,entry,false);
    return;
   }
   Give(stock.items[entry], stock.labels[entry], floor);
@@ -546,7 +569,7 @@ class OK_Kit
  {
   if (spawnDelay > 0 || RplSession.Mode() != RplMode.None || Replication.IsRunning()) return;
   if (!player || player != GetGame().GetPlayerController().GetControlledEntity()) return;
-  if (UnsafeLoadout(name)) {Notice("Disabled   /   WCS Javelin can crash on pickup");return;}
+  if (UnsafeLoadout(name)) {Notice("Load Omega Sight before using the Javelin");return;}
   spawnDelay = 0.25;
   Resource resource = Resource.Load(name);
   if (!resource || !resource.IsValid())
@@ -563,22 +586,16 @@ class OK_Kit
     return;
    }
   }
-  if (player.IsInVehicle())
-  {
-   Notice("Step out of the vehicle to drop gear");
-   return;
-  }
-  EntitySpawnParams params = new EntitySpawnParams();
-  params.TransformMode = ETransformMode.WORLD;
-  vector pos = player.GetOrigin() + player.GetTransformAxis(2) * 0.70;
-  params.Transform[3] = pos + "0 0.38 0";
-  IEntity item = GetGame().SpawnEntityPrefab(resource, GetGame().GetWorld(), params);
-  if (!item) Notice("Could not place this item");
-  else Notice("On ground   /   " + label);
+  int entry=-1;
+  if (stock) entry=stock.items.Find(name);
+  if (entry<0) {Notice("No room in inventory");return;}
+  spawnDelay=0;
+  placement.Begin(this,entry,false);
  }
 
  void ~OK_Kit()
  {
+  if (placement && placement.site) placement.Cancel();
   if (panel) panel.Clear();
  }
 }

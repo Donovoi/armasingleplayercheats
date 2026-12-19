@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{09D1A9DFB1455DEA}Prefabs/Weapons/Launchers/FGM148_Javelin/Optic_Javelin/Optic_Javelin_base.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

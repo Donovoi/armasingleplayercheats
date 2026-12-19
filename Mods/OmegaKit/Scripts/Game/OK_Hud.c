@@ -309,7 +309,7 @@ class OK_Hud
       used++;
      }
     }
-    if (mapUI || !kit.guide || kit.lockOn.active) continue;
+    if (!kit.launcherNote.IsEmpty() || mapUI || !kit.guide || kit.lockOn.active) continue;
     float dx=screen[0]-width*0.5;
     float dy=screen[1]-height*0.5;
     float gap=Math.Sqrt(dx*dx+dy*dy);
@@ -369,8 +369,8 @@ class OK_Hud
 
  void Update(OK_Kit kit,float dt,SCR_MapEntity mapUI)
  {
-  bool showRadius=!mapUI && kit.headLock && kit.lockOn.crosshair && kit.lockOn.showRing && kit.lockOn.radiusPercent>0 && !kit.player.IsInVehicle();
-  if (kit.open || (!showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
+  bool showRadius=kit.launcherNote.IsEmpty() && !mapUI && kit.headLock && kit.lockOn.crosshair && kit.lockOn.showRing && kit.lockOn.radiusPercent>0 && !kit.player.IsInVehicle();
+  if (kit.open || (kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;
@@ -404,7 +404,7 @@ class OK_Hud
   Navigate(kit,mapUI);
   here.SetVisible(false);
   saved.SetVisible(false);
-  string note;
+  string note=kit.launcherNote;
   if (mapUI)
   {
    vector pos=kit.player.GetOrigin();

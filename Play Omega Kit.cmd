@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.1 - Arma Reforger
+title Omega Kit 3.2 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -39,6 +39,7 @@ if not exist "%SAVES%\" mkdir "%SAVES%"
 if not exist "%SAVES%\" goto problem
 set "PACKS=%USERPROFILE%\Documents\My Games\ArmaReforger-OmegaKit-Packs\addons"
 set "LOAD=72EF9596CA7BD813"
+set "SIGHT="
 if exist "%PACKS%\" set "MODS=%MODS%,%PACKS%"
 set "CHOICES=%SAVES%\profile\OmegaKitMods.txt"
 if exist "%CHOICES%" (
@@ -46,6 +47,7 @@ if exist "%CHOICES%" (
     findstr /L /X /C:"%%G" "%CHOICES%" >nul && call :enable %%G
   )
 )
+if defined SIGHT if exist "%~dp0Mods\OmegaSight\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD816"
 echo Choose Campaign and open Operation Omega. Press F8 for the kit and F9 for the map.
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD%
 if errorlevel 1 goto problem
@@ -54,6 +56,7 @@ exit /b 0
 :enable
 for /d %%P in ("%PACKS%\*_%1" "%SAVES%\addons\*_%1") do if exist "%%~fP\*.gproj" (
   set "LOAD=%LOAD%,%1"
+  if /I "%1"=="629B2BA37EFFD577" set "SIGHT=1"
   exit /b 0
 )
 echo Skipping unavailable pack %1

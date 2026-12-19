@@ -1,4 +1,4 @@
-# Omega Kit 3.1
+# Omega Kit 3.2
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -16,7 +16,7 @@ The launcher reuses the separate local profile from previous versions of Omega K
 | --- | --- |
 | Browse 2,209 base entries | Click a category, then a picture. Up to 2,442 entries with the optional content. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
 | Find something | Type words in any order, including spaces. Try `team fire US` or `M-16 4x20`. Backspace edits and Delete clears. |
-| Give or place | Click the orange button or press Enter. Tab drops gear. |
+| Give or place | Enter adds gear to inventory or automatically places a world object. Tab places the selection on the ground. Click **Overhead view** to pick a location. |
 | Protect, refill ammunition, restore stamina | F1, F2 and F3 in the kit |
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
@@ -24,6 +24,12 @@ The launcher reuses the separate local profile from previous versions of Omega K
 | Weapon controls | Open **Aim** for No recoil, No weapon sway, No bullet spread and Crosshair radius. |
 | Lock onto a head | Enable **Head lock** under Player in F8. Choose **Toggle** to tap once to lock and again to release, or **Hold** to lock only while pressed. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
+
+### Placing objects
+
+The search starts at the chosen point and works outwards. It checks terrain, water, slope, clearance and nearby vehicles using a footprint for each category. Larger searches continue over several frames. The kit shows the resulting distance and coordinates. It can still decline unsafe terrain or a missing prefab. Irregular structures and groups may need extra clearance.
+
+For a top-down view, select an entry and click **Overhead view**. Pan with **WASD** or the arrow keys, zoom with the wheel or Page Up and Page Down, and turn the object with **Q / E**. The green circle shows the proposed spot. The arrow shows the facing direction. Move the mouse to change the requested location. Left click or press Enter to place. Right click or press Esc to cancel. Both actions return you to the catalog. The game continues running.
 
 ### Team
 
@@ -34,6 +40,8 @@ The launcher reuses the separate local profile from previous versions of Omega K
 **Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Each item must fit individually. Reorganize before switching it off if the pack is over capacity.
 
 **Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts extend each ground step, subject to collision checks. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
+
+**AI combat skill** uses the game’s combat skill setting for each faction. In **F8 → Team**, use the arrows to choose a faction, then adjust it with minus and plus. The six levels are Beginner, Rookie, Regular, Veteran, Expert and Maximum. **Mission** restores the soldiers’ original ratings. **Reset all AI skills** clears all overrides, including other saved faction choices. The settings follow faction keys across sessions and also apply to newly spawned soldiers. The player is excluded. This setting does not replace mission orders or AI pathfinding.
 
 ### AI orders
 
@@ -61,7 +69,9 @@ If a pack shows **Missing**, install it and its dependencies from the in-game Wo
 
 The WCS vehicles also require [WCS SpaceCore](https://reforger.armaplatform.com/workshop/5E389BB9F58B79A6). The repository holds resource references. The original authors distribute the add-ons through the [Reforger Workshop](https://reforger.armaplatform.com/workshop). The list is curated for spawning and excludes effects, internal templates, mission logic and many component parts. Add other loaded inventory prefabs using the instructions in [Read me.txt](Read%20me.txt).
 
-**WCS FGM148 Javelin** can crash Reforger 1.9.0.42 when the portable launcher enters inventory. The catalog still shows this launcher and the three AT Javelin soldiers, but disables spawning all four. Mounted variants are unchanged. Avoid picking up the portable launcher from the world or a crate. If a save already crashes on load, try a save from before the pickup.
+**WCS FGM148 Javelin** uses the optional Omega Sight add-on. The launcher loads it when WCS Armaments is enabled. Keep both add-ons active for saves using the Javelin. On 1.9.0.42, the stock WCS optic caused an access violation in standalone campaign tests with WCS Armaments 9.1.2. Omega Sight replaces that optic component with Reforger’s full-screen 2D sight and uses the existing WCS reticle. The WCS picture-in-picture display, electronic vision modes and dynamic reticle indicators are unavailable. Read the live lock status at the bottom of the screen and the attack mode on the game HUD. Workshop files are unchanged.
+
+Select **FGM148 Javelin** and press Enter. Equip it, raise it and aim. With the default WCS binding, hold **Left Ctrl** while aiming at a vehicle. Wait for **TARGET LOCKED** and fire. The kit suspends infantry head lock for the launcher and leaves its ammunition, seeker and flight controls to WCS. Without Omega Sight, the kit blocks this launcher and its three infantry loadouts. Avoid picking up the portable launcher if you started the game without the compatibility add-on.
 
 ### Aim
 
@@ -102,11 +112,11 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.1.zip
+python tools/build.py --zip Omega-Kit-3.2.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
 
-The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles target selection, visibility and Hold or Toggle input. `OK_WeaponOptions.c` applies reversible weapon settings. `OK_HeadPrediction.c` calculates the aiming marker. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The base catalog uses 1,663 world previews and 546 inventory items rendered by the game. Variants can share a representative image. `OK_Orders.c`, `OK_Support.c`, `OK_Carry.c` and `OK_Pace.c` handle squad orders, faction support, supplies and movement. To verify optional references as well, add `--validate-packs` followed by the path to the folder containing the Workshop add-ons to the game check.
+The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). Camera controls and ground searches are in `OK_Placement.c`. Per-faction overrides live in `OK_Skill.c`. The optional `Mods/OmegaSight` project supplies the Javelin sight and lock status. The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles target selection, visibility and Hold or Toggle input. `OK_WeaponOptions.c` applies reversible weapon settings. `OK_HeadPrediction.c` calculates the aiming marker. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The base catalog uses 1,663 world previews and 546 inventory items rendered by the game. Variants can share a representative image. `OK_Orders.c`, `OK_Support.c`, `OK_Carry.c` and `OK_Pace.c` handle squad orders, faction support, supplies and movement. To verify optional references as well, add `--validate-packs` followed by the path to the folder containing the Workshop add-ons to the game check.
 
 See [the test checklist](TESTING.md) for a campaign smoke test.

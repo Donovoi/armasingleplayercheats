@@ -16,23 +16,36 @@ ids={'':0,'Scripts':0x5BE22D4A02273A1F,'Scripts/Game':0xB92491157EA3E4AD,
      'Prefabs/Weapons/Rifles/M14/Rifle_M21_base.et':0x3FB5275A6505B323,
      'Configs':0xD4880364FF9B45A2,'Configs/System':0x0B6E41B384604038,
      'Configs/System/chimeraInputCommon.conf':0x795184CF9AD764DB}
-names=['']+sorted((p.relative_to(mod).as_posix() for p in mod.rglob('*') if p.is_dir() or p.suffix in ('.conf','.c','.et')),key=str.lower)
-binary=bytearray(struct.pack('<II',0,len(names)))
-for n in names:
-    path=(n+'\0').encode()
-    mode=5 if (mod/n).is_dir() else 4 if n.endswith('.c') else 6
-    binary+=struct.pack('<I',len(path))+path+struct.pack('<IHQ',mode,0,0 if mode==4 else ids[n])
-    if mode==6:
-        meta=(mod/(n+'.meta')).read_bytes()
-        assert ('{%016X}'%ids[n]).encode() in meta
-        binary+=struct.pack('<II',1797552000,len(meta))
-size=len(binary)+24
-rdb=b'FORM'+struct.pack('>I',size-8)+b'RDBC'+struct.pack('<IQ',7,size)+binary
-if '--check' in sys.argv:
-    assert (mod/'resourceDatabase.rdb').read_bytes()==rdb, 'Rebuild resourceDatabase.rdb'
-else:
-    (mod/'resourceDatabase.rdb').write_bytes(rdb)
-allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted(src.glob('*.c')))
+sight=root/'Mods/OmegaSight'
+optic_path='Prefabs/Weapons/Launchers/FGM148_Javelin/Optic_Javelin/Optic_Javelin_base.et'
+sight_ids={'':0,'Scripts':ids['Scripts'],'Scripts/Game':ids['Scripts/Game'],'Prefabs':ids['Prefabs'],'Prefabs/Weapons':ids['Prefabs/Weapons'],
+    'Prefabs/Weapons/Launchers':0x711526B816BB401A,
+    'Prefabs/Weapons/Launchers/FGM148_Javelin':0x711526B816BB402B,
+    'Prefabs/Weapons/Launchers/FGM148_Javelin/Optic_Javelin':0x711526B816BB402C,
+    optic_path:0x09D1A9DFB1455DEA}
+
+def build_index(mod, ids):
+    names=['']+sorted((p.relative_to(mod).as_posix() for p in mod.rglob('*') if p.is_dir() or p.suffix in ('.conf','.c','.et')),key=str.lower)
+    binary=bytearray(struct.pack('<II',0,len(names)))
+    for n in names:
+        path=(n+'\0').encode()
+        mode=5 if (mod/n).is_dir() else 4 if n.endswith('.c') else 6
+        binary+=struct.pack('<I',len(path))+path+struct.pack('<IHQ',mode,0,0 if mode==4 else ids[n])
+        if mode==6:
+            meta=(mod/(n+'.meta')).read_bytes()
+            assert ('{%016X}'%ids[n]).encode() in meta
+            binary+=struct.pack('<II',1797552000,len(meta))
+    size=len(binary)+24
+    rdb=b'FORM'+struct.pack('>I',size-8)+b'RDBC'+struct.pack('<IQ',7,size)+binary
+    if '--check' in sys.argv:
+        assert (mod/'resourceDatabase.rdb').read_bytes()==rdb, 'Rebuild resourceDatabase.rdb'
+    else:
+        (mod/'resourceDatabase.rdb').write_bytes(rdb)
+    return rdb
+
+rdb=build_index(mod,ids)
+build_index(sight,sight_ids)
+allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted((root/'Mods').glob('*/Scripts/Game/*.c')))
 assert not any(t in allcode for t in ('OKTest','RequestClose(', 'SetActionValue(', 'Rpc(', 'RplRpc('))
 assert 'Replication.IsRunning()' in allcode and 'RplMode.None' in allcode
 optional=(src/'OK_PackCatalog.c').read_text(encoding='utf-8')
@@ -58,6 +71,8 @@ ids_enabled=re.findall(r'"([A-F0-9]{16})"',packs.split('ids={')[1].split('}')[0]
 assert len(ids_enabled)==len(set(ids_enabled))==optional.count('if (packs.Visible(')
 assert all(f'if (packs.Visible({i})) Pack{i}(stock);' in optional for i in range(len(ids_enabled)))
 launcher=(root/'Play Omega Kit.cmd').read_text()
+assert '72EF9596CA7BD816' in launcher and '629B2BA37EFFD577' in (sight/'addon.gproj').read_text()
+assert '72EF9596CA7BD816' in allcode
 assert 'for %%G in ('+' '.join(ids_enabled[:-1])+')' in launcher
 assert ids_enabled[-1]=='6566A2D70498DA6B'  # Rally content is supplied by the scenario.
 assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()>=19)' in allcode
@@ -90,6 +105,8 @@ if '--validate-packs' in sys.argv:
         chunk=optional.split(' static void Pack'+str(i)+'(OK_Stock stock)')[1].split('\n }')[0]
         expected=re.findall(r'"\{([A-F0-9]{16})\}([^"]+\.(?:edds|et))"',chunk)
         assert expected
+        if code=='629B2BA37EFFD577':
+            expected.append((f'{sight_ids[optic_path]:016X}',optic_path))
         for guid,path in expected:
             token=path.encode()+b'\0'
             pos=db.find(struct.pack('<I',len(token))+token)
@@ -108,6 +125,6 @@ print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes 
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
-        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.1/'+f.relative_to(root).as_posix())
+        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*'))]:
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.2/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive: assert archive.testzip() is None

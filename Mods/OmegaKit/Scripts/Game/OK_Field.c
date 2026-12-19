@@ -81,55 +81,6 @@ class OK_Field
   else kit.Notice("Travel unavailable here");
  }
 
- void Place(OK_Kit kit, int entry)
- {
-  if (!kit.Local() || kit.spawnDelay > 0) return;
-  if (kit.player.IsInVehicle()) {kit.Notice("Step out to place objects"); return;}
-  OK_Stock catalog = kit.stock;
-  int kind = catalog.kinds[entry];
-  float radius = 1.1;
-  float distance = 4;
-  float height = 2.4;
-  switch (kind)
-  {
-   case 1: radius = 3.6; distance = 13; height = 4; break;
-   case 2: radius = 9; distance = 32; height = 7; break;
-   case 4: radius = 0.6; distance = 7; break;
-   case 5: radius = 2.0; distance = 20; break;
-   case 6: radius = 1.5; distance = 6; break;
-   case 7: radius = 2.8; distance = 10; break;
-   case 8: radius = 1.7; distance = 7; break;
-   case 9:
-   case 10: radius = 7; distance = 26; height = 8; break;
-  }
-  vector forward = kit.player.GetTransformAxis(2);
-  forward[1]=0;
-  forward.Normalize();
-  vector trial = kit.player.GetOrigin() + forward*distance;
-  if (!InBounds(trial)) {kit.Notice("Face back into the map");return;}
-  trial[1] = GetGame().GetWorld().GetSurfaceY(trial[0],trial[2]) + 1.3;
-  vector pos;
-  if (!SCR_WorldTools.FindEmptyTerrainPosition(pos,trial,radius*2.9,radius,height) || pos[1]<GetGame().GetWorld().GetOceanBaseHeight()-0.2)
-  {
-   kit.Notice("No clear area ahead. Face open, level ground.");
-   return;
-  }
-  Resource res = Resource.Load(catalog.items[entry]);
-  if (!res || !res.IsValid()) {kit.Notice("Unavailable on this build");return;}
-  EntitySpawnParams params = new EntitySpawnParams();
-  params.TransformMode = ETransformMode.WORLD;
-  Math3D.DirectionAndUpMatrix(forward,vector.Up,params.Transform);
-  params.Transform[3] = pos;
-  if (kind==1 || kind==2) params.Transform[3] = pos + "0 0.35 0";
-  IEntity obj = GetGame().SpawnEntityPrefab(res,GetGame().GetWorld(),params);
-  if (!obj) {kit.Notice("Could not spawn this entry");return;}
-  kit.spawnDelay = 0.55;
-  ChimeraCharacter unit = ChimeraCharacter.Cast(obj);
-  if (unit && unit.GetAIControlComponent() && !unit.GetAIControlComponent().IsAIActivated())
-   unit.GetAIControlComponent().ActivateAI();
-  kit.Notice(string.Format("Placed %1 m ahead    /    %2",Math.Round(vector.Distance(kit.player.GetOrigin(),pos)),catalog.labels[entry]));
- }
-
  void Restore()
  {
   if (masked && hidden && subject && GetGame())

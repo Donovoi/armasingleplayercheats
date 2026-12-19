@@ -1,4 +1,4 @@
-OMEGA KIT 3.1    /    Arma Reforger for Windows
+OMEGA KIT 3.2    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -33,10 +33,23 @@ Click Clear to reset the search. Click any field control to use it.
   Tab                 Drop gear in front of you or place a world object
   Esc / Insert / F8   Close the kit
 
-If gear cannot fit, it drops nearby on foot. Face open, level ground when
-placing a vehicle, person, team, crate or building. Large objects require
-extra space. Leave the vehicle first. Some crates are scenery, others are
-functional. Units retain their original faction and may attack you.
+If gear cannot fit, the kit looks for a clear spot nearby. Auto place
+starts ahead and searches outward. The result shows grid coordinates.
+Some crates are scenery. Units keep their original faction.
+
+OVERHEAD VIEW
+
+Select an entry and click Overhead view. The game keeps running.
+  WASD or arrows      Pan across the terrain
+  Wheel or PgUp/Dn    Change altitude
+  Mouse               Choose a point. Green shows the proposed spot.
+  Q / E               Rotate the orange facing arrow
+  Left click / Enter  Place and return to the catalog
+  Right click / Esc   Cancel and return to the catalog
+
+The search checks approximate size, water, slope, obstacles and nearby
+vehicles. Large and irregular objects may need more clearance. Check the
+circle before placing. It can move away from the cursor if space is tight.
 The game supplies all pictures. Related variants and some crates share a representative preview.
 
 FIELD CONTROLS
@@ -78,6 +91,11 @@ TEAM
                      ground and low frame rates can limit actual speed.
                      Save first. At 16x you may skip a mission trigger.
 
+  AI combat skill    Use the arrows to choose a faction. Minus and plus
+                     select Mission, Beginner, Rookie, Regular, Veteran,
+                     Expert or Maximum. Mission restores original values.
+                     Reset all AI skills removes every saved override.
+
 Protection and ammo switches overlap. Turn off both the personal and
 faction switches for ordinary damage or ammunition use. Scripted damage,
 required mission deaths and faction changes may affect campaign progress.
@@ -90,9 +108,13 @@ Open F8 and select Aim. The three switches work independently on foot.
   No bullet spread    Remove random dispersion. Wind and drop still apply.
 
 The switches start off. Custom weapons may lack the required components.
-The portable WCS Javelin can crash the game when it enters inventory.
-The kit blocks it and its three infantry loadouts. Avoid picking it up
-in the world. If needed, load a save from before the pickup.
+The kit launcher adds Omega Sight when WCS Armaments is enabled.
+Equip the FGM148, aim and hold Left Ctrl with the default WCS bindings.
+Wait for TARGET LOCKED before firing. The portable launcher uses a
+full-screen 2D sight. Picture-in-picture and electronic vision modes
+are unavailable. The reticle is static. Use the kit status for lock
+and the game's HUD for attack mode. Head lock pauses for the launcher.
+Without Omega Sight, avoid picking up the portable Javelin.
 
 In Crosshair mode, adjust the circle with minus and plus. The radius
 ranges from 2% to 50% of the shorter side of your screen. Default is 10%.
@@ -235,6 +257,7 @@ The launcher uses a separate local game profile.
 
   Documents\My Games\ArmaReforger-OmegaKit
 
+AI settings are in profile\OmegaKitAI.txt.
 Settings are in profile\OmegaKit.txt. Your return position is in
 profile\OmegaKitPin.txt. It works on the world where it was saved.
 Use a normal Steam launch for multiplayer. The kit has no online mode.

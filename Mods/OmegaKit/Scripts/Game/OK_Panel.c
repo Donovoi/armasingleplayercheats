@@ -80,7 +80,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.1",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.2",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -217,21 +217,29 @@ class OK_Panel
   Control(23,"Faction god mode","",kit.team.shield);
   Control(24,"Faction ammo","",kit.team.supply);
   Control(26,"Bottomless pack","",kit.carry.enabled);
-  Line("My vehicle protects your current ride.",1078,ControlY(5),308,18,MUTED);
-  Line("Faction includes soldiers and vehicles.",1078,ControlY(6)-8,308,18,MUTED);
-  Line("MOVEMENT SPEED",1078,ControlY(8),308,19,GREEN,true);
+
+  Line("MOVEMENT SPEED    /    ON FOOT",1078,ControlY(6),308,19,GREEN,true);
   array<string> sides={"Me","My faction","Enemies"};
   foreach (int idx,string side : sides)
   {
-   int row=idx+9;
+   int row=idx+7;
    Line(side,1078,ControlY(row),112,20,PAPER,true);
    Choice(row,60+2*idx,false,"-",1190,48);
    Line(kit.pace.Display(idx),1240,ControlY(row),96,18,ACCENT,true,false,true);
    Choice(row,61+2*idx,false,"+",1338,48);
   }
-  Choice(13,66,false,"Reset all speeds",1078,308);
-  Line("On foot only. Boosts up to 16x.",1078,ControlY(14),308,18,MUTED);
-  Line("Walls and drops limit extra travel.",1078,ControlY(15)-8,308,18,MUTED);
+  Choice(10,66,false,"Reset all speeds",1078,308);
+  kit.skill.ListSides(kit.player);
+  Line("AI COMBAT SKILL",1078,ControlY(12),308,19,GREEN,true);
+  Choice(13,81,false,"<",1078,48);
+  Line(kit.skill.Side(),1128,ControlY(13),208,21,PAPER,true,false,true);
+  Choice(13,82,false,">",1338,48);
+  Choice(14,83,false,"-",1078,48);
+  Line(kit.skill.Label(),1128,ControlY(14),208,20,ACCENT,true,false,true);
+  Choice(14,84,false,"+",1338,48);
+  Choice(15,85,false,"Reset all AI skills",1078,308);
+  Line("Select a faction, then its skill.",1078,ControlY(17),308,18,MUTED);
+  Line("Mission restores original skills.",1078,ControlY(18)-8,308,18,MUTED);
  }
 
  protected void ModPage(OK_Kit kit)
@@ -329,7 +337,7 @@ class OK_Panel
   if (!Start(1420,928,0.5,0)) return;
   OK_Stock list = kit.stock;
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.1     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.2     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
   else
@@ -409,22 +417,25 @@ class OK_Panel
    if (OK_Kit.UnsafeLoadout(list.items[item]))
    {
     Line(caption,33,872,610,24,PAPER,true);
-    Line("Disabled   /   WCS Javelin can crash on pickup",675,872,715,23,ACCENT,true,true);
+    Line("Requires Omega Sight   /   Restart with the kit launcher",675,872,715,23,ACCENT,true,true);
     return;
    }
    gear = list.kinds[item] == 0;
+   Tile(613,865,201,49,76,HOT);
+   Line("Overhead view",618,871,191,22,GREEN,true,false,true);
    if (gear)
    {
     Tile(824,865,264,49,74,HOT);
     Line("TAB    Drop nearby",852,871,224,22,PAPER,true);
    }
-   string action = "ENTER    Spawn ahead";
+   else Line("Nearest clear spot",828,871,255,21,MUTED,true,false,true);
+   string action = "ENTER    Auto place";
    if (gear) action = "ENTER    Add to bag";
    Tile(1098,865,287,49,75,ACCENT);
    Line(action,1124,871,248,23,INK,true);
   }
-  if (kit.messageTime>0) Line(kit.message,33,872,763,23,GREEN,true);
-  else Line(caption,33,872,763,24,PAPER,true);
+  if (kit.messageTime>0) Line(kit.message,33,872,566,23,GREEN,true);
+  else Line(caption,33,872,566,24,PAPER,true);
  }
 
  void Pointer(OK_Kit kit)
@@ -477,8 +488,9 @@ class OK_Panel
   }
   if (!click || action<=0) return;
   if (action==70) {kit.Close(); return;}
+  if (action==76 && !list.matches.IsEmpty()) {kit.placement.Begin(kit,list.matches[list.selected],true);return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if (action<=28 || (action>=60 && action<=66) || (action>=90 && action<=97)) {kit.Command(action); return;}
+  if ((action>=81 && action<=85) || action<=28 || (action>=60 && action<=66) || (action>=90 && action<=97)) {kit.Command(action); return;}
   if ((action>=30 && action<=33) || action==46)
   {
    kit.tab=action-30;
