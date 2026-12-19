@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{246737687711A367}Prefabs/Weapons/Launchers/FGM148_Javelin/Launcher_FGM148_Javelin.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

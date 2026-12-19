@@ -1,0 +1,8 @@
+Projectile {
+ components {
+  MagazineComponent "{62EB07A083C4310E}" {
+   MagazineWell OK_JavelinWell "{72EF9596CA7BD832}" {
+   }
+  }
+ }
+}

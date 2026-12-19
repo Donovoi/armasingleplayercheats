@@ -1,0 +1,12 @@
+GenericEntity {
+ components {
+  WeaponComponent "{CFBAA4B706BA66E8}" {
+   components {
+    SCR_MuzzleInMagComponent "{50F65D04F21F7633}" {
+     MagazineWell OK_JavelinWell "{72EF9596CA7BD831}" {
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{550AEC277DBCCB33}Prefabs/Weapons/Ammo/WCS/Ammo_Missile_FGM148.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

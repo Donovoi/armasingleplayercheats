@@ -1,4 +1,4 @@
-# Omega Kit 3.2
+# Omega Kit 3.3
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -22,8 +22,8 @@ The launcher reuses the separate local profile from previous versions of Omega K
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
 | Weapon controls | Open **Aim** for No recoil, No weapon sway, No bullet spread and Crosshair radius. |
-| Lock onto a head | Enable **Head lock** under Player in F8. Choose **Toggle** to tap once to lock and again to release, or **Hold** to lock only while pressed. |
-| Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
+| Select an aim point | Choose **F8 → Aim**, select a body part and enable **Aim lock**. Choose **Toggle** to tap once to lock and again to release, or **Hold** to lock only while pressed. |
+| Other field controls | Click infinite items, AI concealment, enemy markers, aim guide, detection or objectives. |
 
 ### Placing objects
 
@@ -35,7 +35,7 @@ For a top-down view, select an entry and click **Overhead view**. Pan with **WAS
 
 **My vehicle** protects the vehicle you occupy, including a borrowed one. **Faction god mode** includes you, your faction’s soldiers, and its vehicles across the map. A vehicle’s current side takes precedence over its default side. A parked vehicle with no current side uses its default faction. Neutral or unassigned vehicles without a matching side are excluded. These options overlap. Turning one off leaves the other active.
 
-**Faction ammo** includes you, friendly infantry and vehicle magazines. Compatible rocket pods receive their default rockets. **Ammo** under Player also maintains two default reserve rounds for each reloadable launcher, including underbarrel grenade launchers. Allow room for ammunition. An empty active launcher requests a normal reload. A single-use tube still needs replacement.
+**Faction ammo** includes you, friendly infantry and vehicle magazines. Compatible rocket pods receive their default rockets. **Ammo** under Player also maintains two default reserve rounds for each reloadable launcher, including underbarrel grenade launchers. Allow room for ammunition. An empty active launcher requests a normal reload. Other disposable tubes still need replacing. The WCS Javelin has its own refill support below.
 
 **Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Each item must fit individually. Reorganize before switching it off if the pack is over capacity.
 
@@ -71,7 +71,9 @@ The WCS vehicles also require [WCS SpaceCore](https://reforger.armaplatform.com/
 
 **WCS FGM148 Javelin** uses the optional Omega Sight add-on. The launcher loads it when WCS Armaments is enabled. Keep both add-ons active for saves using the Javelin. On 1.9.0.42, the stock WCS optic caused an access violation in standalone campaign tests with WCS Armaments 9.1.2. Omega Sight replaces that optic component with Reforger’s full-screen 2D sight and uses the existing WCS reticle. The WCS picture-in-picture display, electronic vision modes and dynamic reticle indicators are unavailable. Read the live lock status at the bottom of the screen and the attack mode on the game HUD. Workshop files are unchanged.
 
-Select **FGM148 Javelin** and press Enter. Equip it, raise it and aim. With the default WCS binding, hold **Left Ctrl** while aiming at a vehicle. Wait for **TARGET LOCKED** and fire. The kit suspends infantry head lock for the launcher and leaves its ammunition, seeker and flight controls to WCS. Without Omega Sight, the kit blocks this launcher and its three infantry loadouts. Avoid picking up the portable launcher if you started the game without the compatibility add-on.
+Select **FGM148 Javelin** and press Enter. Equip it, raise it and aim. With the default WCS binding, hold **Left Ctrl** while aiming at a vehicle. Wait for **TARGET LOCKED** and fire. With **Ammo** (F2) or **Faction ammo** on, a new missile loads directly into the empty tube. Keep the sight up, release Left Ctrl, aim at the next vehicle and hold Left Ctrl again. Wait for the new lock, then press fire again. The kit also refills an empty equipped tube when you turn Ammo back on. Turn both switches off for normal single use.
+
+The kit suspends infantry aim lock while you use the launcher. WCS still controls target acquisition, guidance and flight. Without Omega Sight, the kit blocks this launcher and its three infantry loadouts. Avoid picking up the portable launcher if you started the game without the compatibility add-on.
 
 ### Aim
 
@@ -83,23 +85,25 @@ In **F8 → Aim**, the independent weapon switches start off. They follow your e
 
 Recoil and dispersion require a compatible weapon stats component. The add-on supplies this component for stock weapon families that lack it. Custom weapon scripts and mounted weapons may behave differently.
 
-**Crosshair radius** limits which heads can be acquired and tracked in Crosshair mode. Use **- / +** to adjust the radius from 2% to 50% of the shorter screen dimension, in 2% steps. **Default** restores 10%. **Full screen** removes the radius limit. **Show radius** hides or shows the circle independently of the limit. Nearest to me ignores this setting.
+**Crosshair radius** limits which aim points can be acquired and tracked in Crosshair mode. Use **- / +** to adjust the radius from 2% to 50% of the shorter screen dimension, in 2% steps. **Default** restores 10%. **Full screen** removes the radius limit. **Show radius** hides or shows the circle independently of the limit. Nearest to me ignores this setting.
 
-### Head lock and aiming guide
+### Aim lock and aiming guide
 
-Open **F8 → Player**. Enable **Head lock**, choose **Toggle**, then close F8. Tap **Mouse 5** (the forward thumb button) to start tracking. Tap again to release. **Hold** tracks only while the button is down. New profiles start with Head lock off and Toggle selected. Existing profiles keep Hold until you change it.
+Open **F8 → Aim**. Enable **Aim lock**, choose **Toggle**, then close F8. Tap **Mouse 5** (the forward thumb button) to start tracking. Tap again to release. **Hold** tracks only while the button is down. New profiles start with Aim lock off and Toggle selected. Existing profiles keep Hold until you change it.
 
-- **Crosshair** picks the visible enemy head closest to screen centre. It skips enemies behind you or off screen.
-- **Nearest to me** picks the closest eligible hostile in any direction and can turn you around.
+Select **Head** (default), **Body**, **Arm**, **Hand**, **Leg** or **Foot** under **Aim point**. The guide and lock share the selection. Body aims at the chest. Arm considers upper arms and forearms, and Leg considers thighs and calves. For paired parts the kit checks both sides each frame. A hidden or missing part can prevent a lock. Gear or another part of the same soldier can still intercept a shot.
+
+- **Crosshair** picks the requested point closest to screen centre. It skips enemies behind you or off screen.
+- **Nearest to me** picks the closest eligible hostile and the side nearest you. It can turn you around.
 - Both modes require a conscious enemy within 650 m and a clear line of sight. The lock keeps its target while eligible, then looks again until released. Opening a menu or map, entering a vehicle, losing consciousness, free look and cutscenes cancel tracking. The kit saves your preferences. You must engage the lock again after an interruption.
 
 **Mouse 4** (Back) and **Mouse 5** (Forward) leave right-click free for aiming. To rebind, click **Assign**, release the click, and press a standard mouse button. Esc cancels. The normal game actions still work, including fire on left click and melee on middle click. The kit never fires for you.
 
 #### Reading the marker
 
-Enable **Head guide** to see the marker while aiming manually. The lock also shows it while active. Amber brackets follow the current head. Aim at the **+**. It turns green near screen centre. The line below shows range, estimated flight time and wind speed when available.
+Enable **Aim guide** to see the marker while aiming manually. The lock also shows it while active. Amber brackets track the selected body part. Aim at the **+**. It turns green near screen centre. The line below shows range, estimated flight time and wind speed when available.
 
-The guide and lock use the same estimate from the current muzzle's Reforger flight table, sight zero, relative movement and mission wind. Wind drift is approximate. Targets can turn, and sway, recoil, obstructions and custom ammunition can change where the round lands. **HEAD ONLY** means no usable prediction is available. The lock follows the head directly and the plus disappears.
+The guide and lock account for the offset between the sight and the raised barrel. They use the same estimate from the current muzzle's Reforger flight table, sight zero, relative movement and mission wind. Wind drift is approximate. Targets can turn, and sway, recoil, obstructions and custom ammunition can change where the round lands. **NO LEAD** means no usable prediction is available. The lock follows the selected part directly and the plus disappears.
 
 ### Other field controls
 
@@ -112,11 +116,11 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.2.zip
+python tools/build.py --zip Omega-Kit-3.3.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
 
-The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). Camera controls and ground searches are in `OK_Placement.c`. Per-faction overrides live in `OK_Skill.c`. The optional `Mods/OmegaSight` project supplies the Javelin sight and lock status. The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles target selection, visibility and Hold or Toggle input. `OK_WeaponOptions.c` applies reversible weapon settings. `OK_HeadPrediction.c` calculates the aiming marker. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The base catalog uses 1,663 world previews and 546 inventory items rendered by the game. Variants can share a representative image. `OK_Orders.c`, `OK_Support.c`, `OK_Carry.c` and `OK_Pace.c` handle squad orders, faction support, supplies and movement. To verify optional references as well, add `--validate-packs` followed by the path to the folder containing the Workshop add-ons to the game check.
+The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). Camera controls and ground searches are in `OK_Placement.c`. Per-faction overrides live in `OK_Skill.c`. The optional `Mods/OmegaSight` project supplies the Javelin sight, lock status and matching ammunition slots. The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles target selection, visibility and Hold or Toggle input. `OK_WeaponOptions.c` applies reversible weapon settings. `OK_HeadPrediction.c` calculates the aiming marker. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The base catalog uses 1,663 world previews and 546 inventory items rendered by the game. Variants can share a representative image. `OK_Orders.c`, `OK_Support.c`, `OK_Carry.c` and `OK_Pace.c` handle squad orders, faction support, supplies and movement. To verify optional references as well, add `--validate-packs` followed by the path to the folder containing the Workshop add-ons to the game check.
 
 See [the test checklist](TESTING.md) for a campaign smoke test.

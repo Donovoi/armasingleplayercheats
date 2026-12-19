@@ -65,10 +65,36 @@ class OK_Carry
  }
 }
 
-// Single rounds have no persistent magazine to top up. Keep the correct
-// projectile in deposit storage so the engine can perform a normal reload.
+// Omega Sight assigns this unique magazine well to the portable WCS launcher
+// and its missile only. No WCS asset is loaded by a vanilla session.
+class OK_JavelinWell : BaseMagazineWell
+{
+}
+
 class OK_Launchers
 {
+ // A fired missile leaves the launcher as a complete entity. Only replenish
+ // the empty, compatible slot. Leave the sight and in-flight missile alone.
+ static void RearmGuided(ChimeraCharacter unit,BaseWeaponComponent weapon)
+ {
+  if (!unit || !unit.GetCharacterController() || unit.IsInVehicle()) return;
+  BaseMuzzleComponent muzzle=weapon.GetCurrentMuzzle();
+  if (!muzzle || muzzle.GetAmmoCount()!=0 || muzzle.IsCurrentBarrelChambered() || muzzle.GetMagazine()) return;
+  if (!OK_JavelinWell.Cast(muzzle.GetMagazineWell())) return;
+  InventoryStorageManagerComponent bag=unit.GetCharacterController().GetInventoryStorageManager();
+  BaseInventoryStorageComponent slots=BaseInventoryStorageComponent.Cast(weapon.GetOwner().FindComponent(BaseInventoryStorageComponent));
+  if (!bag || !slots || slots.GetHierarchyManager()!=bag) return;
+  ResourceName missile=muzzle.GetDefaultMagazineOrProjectileName();
+  if (!missile.Contains("Ammo_Missile_FGM148.et")) return;
+  for (int i=0;i<slots.GetSlotsCount();i++)
+  {
+   if (slots.GetItem(i) || !bag.CanInsertResourceInStorage(missile,slots,i)) continue;
+   bag.TrySpawnPrefabToStorage(missile,slots,i);
+   return;
+  }
+ }
+
+ // Other single rounds go into deposit storage for the usual reload.
  static void Supply(ChimeraCharacter unit,bool autoReload)
  {
   if (!unit || !unit.GetWeaponManager() || !unit.GetCharacterController()) return;

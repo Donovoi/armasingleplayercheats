@@ -80,7 +80,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.2",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.3",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -118,7 +118,7 @@ class OK_Panel
 
  protected void Control(int index, string title, string key, int value = -1, int atRow = 0)
  {
-  // Rows 10-13 hold Head lock, its button and its targeting mode.
+  // Rows 10-13 hold Aim lock, its button and its targeting mode.
   int row=index;
   if (index>=10) row+=4;
   if (index>=22 && index<=24) row=index-21;
@@ -152,7 +152,7 @@ class OK_Panel
   Control(6,"Infinite items","",kit.infinite);
   Control(7,"Invisible to AI","",kit.ghost);
   Control(8,"Enemy markers","",kit.enemies);
-  Control(9,"Head guide","",kit.guide);
+  Control(9,"Aim guide","",kit.guide);
   LockChoices(kit,10);
   Control(10,"Detection bar","",kit.meter);
   Control(11,"Objective guide","",kit.route);
@@ -163,8 +163,8 @@ class OK_Panel
 
  protected void LockChoices(OK_Kit kit,int row)
  {
-  string master="Head lock  OFF";
-  if (kit.headLock) master="Head lock  ON";
+  string master="Aim lock  OFF";
+  if (kit.headLock) master="Aim lock  ON";
   Choice(row,15,kit.headLock,master,1078,144);
   Choice(row,27,!kit.lockOn.toggleMode,"Hold",1225,70);
   Choice(row,28,kit.lockOn.toggleMode,"Toggle",1298,88);
@@ -185,11 +185,14 @@ class OK_Panel
   Control(91,"No weapon sway","",kit.handling.noSway,2);
   Control(92,"No bullet spread","",kit.handling.noSpread,3);
   Line("Applies to your equipped weapon.",1078,ControlY(4),308,18,MUTED);
-  Line("HEAD LOCK",1078,ControlY(5),308,19,GREEN,true);
+  Line("AIM LOCK",1078,ControlY(5),308,19,GREEN,true);
   LockChoices(kit,6);
-  Control(9,"Head guide","",kit.guide,10);
+  Control(9,"Aim guide","",kit.guide,10);
 
   OK_HeadLock lock=kit.lockOn;
+  string rule=lock.Label(lock.part)+"   /   Closest to crosshair";
+  if (!lock.crosshair) rule=lock.Label(lock.part)+"   /   No radius limit";
+  Line(rule,1078,ControlY(11),308,18,MUTED);
   Line("CROSSHAIR RADIUS",1078,ControlY(12),308,19,GREEN,true);
   string radius=lock.radiusPercent.ToString()+"%";
   if (!lock.radiusPercent) radius="Full screen";
@@ -199,16 +202,10 @@ class OK_Panel
   Choice(14,97,lock.radiusPercent==OK_HeadLock.DEFAULT_RADIUS,"Default   10%",1078,152);
   Choice(14,96,lock.radiusPercent==0,"Full screen",1233,153);
   Control(93,"Show radius","",lock.showRing,15);
-  if (!lock.crosshair)
-  {
-   Line("Nearest to me ignores the radius.",1078,ControlY(17),308,18,ACCENT);
-   Line("Select Crosshair to use it.",1078,ControlY(18)-8,308,18,MUTED);
-  }
-  else
-  {
-   Line("Smaller circles keep the lock closer",1078,ControlY(17),308,18,MUTED);
-   Line("to the centre of your screen.",1078,ControlY(18)-8,308,18,MUTED);
-  }
+  Line("AIM POINT",1078,ControlY(16),125,19,GREEN,true);
+
+  for (int part=0;part<OK_HeadLock.PARTS;part++)
+   Choice(17+part/3,OK_HeadLock.CHOOSE+part,lock.part==part,lock.Label(part),1078+104*(part%3),100);
  }
 
  protected void TeamPage(OK_Kit kit)
@@ -337,7 +334,7 @@ class OK_Panel
   if (!Start(1420,928,0.5,0)) return;
   OK_Stock list = kit.stock;
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.2     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.3     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
   else
@@ -490,7 +487,7 @@ class OK_Panel
   if (action==70) {kit.Close(); return;}
   if (action==76 && !list.matches.IsEmpty()) {kit.placement.Begin(kit,list.matches[list.selected],true);return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if ((action>=81 && action<=85) || action<=28 || (action>=60 && action<=66) || (action>=90 && action<=97)) {kit.Command(action); return;}
+  if (OK_HeadLock.IsChoice(action) || (action>=81 && action<=85) || action<=28 || (action>=60 && action<=66) || (action>=90 && action<=97)) {kit.Command(action); return;}
   if ((action>=30 && action<=33) || action==46)
   {
    kit.tab=action-30;

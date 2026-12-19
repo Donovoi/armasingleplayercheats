@@ -21,6 +21,35 @@ class OK_HeadLock
  int radiusPercent=DEFAULT_RADIUS;
  bool showRing=true;
 
+ // Saved values are stable across releases. F8 uses a separate range from the catalog.
+ static const int CHOOSE=630;
+ static const int PARTS=6;
+ static const int HEAD=0;
+ static const int BODY=1;
+ static const int ARM=2;
+ static const int HAND=3;
+ static const int LEG=4;
+ static const int FOOT=5;
+ int part=HEAD;
+
+ static bool IsChoice(int action)
+ {
+  return action>=CHOOSE && action<CHOOSE+PARTS;
+ }
+
+ string Label(int index)
+ {
+  switch (index)
+  {
+   case BODY: return "Body";
+   case ARM: return "Arm";
+   case HAND: return "Hand";
+   case LEG: return "Leg";
+   case FOOT: return "Foot";
+  }
+  return "Head";
+ }
+
  float Radius(float w,float h)
  {
   return Math.Min(w,h)*radiusPercent*0.01;
@@ -44,7 +73,7 @@ class OK_HeadLock
  }
 
  protected float width,height;
- protected vector forward;
+ protected vector forward,previousAxis;
  protected float retry;
  protected ref TraceParam line = new TraceParam();
 
@@ -57,24 +86,83 @@ class OK_HeadLock
 
  protected void Stop()
  {
+  if (active) prediction.ClearAlignment();
   active=false;
+  previousAxis=vector.Zero;
   target=null;
   retry=0;
  }
 
+ // TryGetColliderDescription returns the animated pivot in character space.
+ // Pivots sit at joints. Interpolate along each segment to aim inside it.
+ static bool Joint(ChimeraCharacter unit,string name,out vector p)
+ {
+  if (!unit.GetDamageManager()) return false;
+  HitZone zone=unit.GetDamageManager().GetHitZoneByName(name);
+  if (!zone || zone.GetNumColliderDescriptors()<1) return false;
+  vector local[4];
+  int index,node;
+  if (!zone.TryGetColliderDescription(unit,0,local,index,node)) return false;
+  p=unit.CoordToParent(local[3]);
+  return true;
+ }
+
  static vector Head(ChimeraCharacter unit)
  {
-  if (unit.GetAnimation())
+  vector pivot,neck;
+  if (!Joint(unit,"Head",pivot)) return unit.EyePosition();
+  if (!Joint(unit,"Neck",neck)) return pivot;
+  vector dir=pivot-neck;
+  if (dir.Length()<0.01) return pivot;
+  return pivot+dir.Normalized()*0.065;
+ }
+
+ protected bool Segment(ChimeraCharacter unit,string from,string to,float fraction,out vector p)
+ {
+  vector a,b;
+  if (!Joint(unit,from,a) || !Joint(unit,to,b)) return false;
+  p=a+(b-a)*fraction;
+  return true;
+ }
+
+ // Aim inside a palm or boot, away from the wrist and ankle joints.
+ protected bool Extremity(ChimeraCharacter unit,string jointName,string tip,out vector p)
+ {
+  if (!Joint(unit,jointName,p)) return false;
+  if (!unit.GetAnimation()) return true;
+  int id=unit.GetAnimation().GetBoneIndex(tip);
+  vector bone[4];
+  if (id!=-1 && unit.GetAnimation().GetBoneMatrix(id,bone))
   {
-   int bone=unit.GetAnimation().GetBoneIndex("Head");
-   if (bone>=0)
-   {
-    vector head[4];
-    unit.GetAnimation().GetBoneMatrix(bone,head);
-    return unit.CoordToParent(head[3]) + "0 0.07 0";
-   }
+   vector delta=unit.CoordToParent(bone[3])-p;
+   if (delta.Length()<0.32) p+=delta*0.53;
   }
-  return unit.EyePosition();
+  return true;
+ }
+
+ bool Resolve(ChimeraCharacter unit,int candidate,out vector p)
+ {
+  if (part==HEAD)
+  {
+   p=Head(unit);
+   return true;
+  }
+  if (part==BODY) return Segment(unit,"Chest","Neck",0.46,p);
+  string side="L";
+  string limb="Left";
+  if (candidate%2==1) {side="R"; limb="Right";}
+  switch (part)
+  {
+   case ARM:
+    if (candidate<2) return Segment(unit,side+"Arm",side+"Forearm",0.5,p);
+    return Segment(unit,side+"Forearm",side+"Hand",0.5,p);
+   case HAND: return Extremity(unit,side+"Hand",limb+"HandMiddle1",p);
+   case LEG:
+    if (candidate<2) return Segment(unit,side+"Thigh",side+"Calf",0.5,p);
+    return Segment(unit,side+"Calf",side+"Foot",0.5,p);
+   case FOOT: return Extremity(unit,side+"Foot",limb+"Toe",p);
+  }
+  return false;
  }
 
  protected bool Hostile(SCR_ChimeraCharacter player,SCR_ChimeraCharacter unit)
@@ -111,33 +199,60 @@ class OK_HeadLock
   return false;
  }
 
- bool CanGuide(ChimeraCharacter player,SCR_ChimeraCharacter unit,vector point)
+ // Rank the requested anatomy first. A blocked limb can yield to its other side,
+ // never to a different body part. Both the guide and the lock use this path.
+ protected float Gap(vector p)
  {
-  SCR_ChimeraCharacter local=SCR_ChimeraCharacter.Cast(player);
-  if (!local || !Hostile(local,unit) || vector.Distance(player.GetOrigin(),unit.GetOrigin())>RANGE) return false;
-  return ClearView(player,unit,point);
+  vector screen=GetGame().GetWorkspace().ProjWorldToScreenNative(p,GetGame().GetWorld());
+  if (screen[2]<=0 || screen[0]<0 || screen[0]>=width || screen[1]<0 || screen[1]>=height) return -1;
+  float dx=screen[0]-width*0.5;
+  float dy=screen[1]-height*0.5;
+  return dx*dx+dy*dy;
  }
 
- // Negative scores exclude a target from both acquisition and tracking.
- protected float Score(SCR_ChimeraCharacter player,SCR_ChimeraCharacter unit,out vector point)
+ protected float Score(SCR_ChimeraCharacter player,SCR_ChimeraCharacter unit,out vector point,bool guide=false)
  {
   if (!Hostile(player,unit)) return -1;
   float distance=vector.Distance(player.GetOrigin(),unit.GetOrigin());
   if (distance>RANGE) return -1;
-  point=Head(unit);
-  if (!crosshair) return distance;
-
-  // A third-person camera can see a soldier behind the player's eyes.
-  vector offset=point-player.EyePosition();
-  if (forward[0]*offset[0]+forward[2]*offset[2]<=0) return -1;
-  vector screen=GetGame().GetWorkspace().ProjWorldToScreenNative(point,GetGame().GetWorld());
-  if (screen[2]<=0 || screen[0]<0 || screen[0]>=width || screen[1]<0 || screen[1]>=height) return -1;
-  float dx=screen[0]-width*0.5;
-  float dy=screen[1]-height*0.5;
-  float gapSq=dx*dx+dy*dy;
+  vector eyes=player.EyePosition();
+  if (crosshair && !guide)
+  {
+   vector offset=unit.EyePosition()-eyes;
+   if (forward[0]*offset[0]+forward[2]*offset[2]<=0) return -1;
+  }
+  float best=float.MAX;
+  int count=1;
+  if (part>=ARM) count=2;
+  if (part==ARM || part==LEG) count=4;
   float radius=Radius(width,height);
-  if (radiusPercent>0 && gapSq>radius*radius) return -1;
-  return gapSq;
+  for (int i=0;i<count;i++)
+  {
+   vector p;
+   if (!Resolve(unit,i,p)) continue;
+   float metric;
+   if (crosshair || guide)
+   {
+    metric=Gap(p);
+    if (metric<0) continue;
+    if (!guide && radiusPercent>0 && metric>radius*radius) continue;
+   }
+   if (!crosshair) metric=vector.Distance(eyes,p);
+   if (metric>=best || !ClearView(player,unit,p)) continue;
+   best=metric;
+   point=p;
+  }
+  if (best==float.MAX) return -1;
+  if (!crosshair) return distance;
+  return best;
+ }
+
+ bool GuidePoint(ChimeraCharacter player,SCR_ChimeraCharacter unit,out vector point)
+ {
+  SCR_ChimeraCharacter local=SCR_ChimeraCharacter.Cast(player);
+  if (!local || !GetGame().GetWorkspace()) return false;
+  GetGame().GetWorkspace().GetScreenSize(width,height);
+  return Score(local,unit,point,true)>=0;
  }
 
  protected void Acquire(SCR_ChimeraCharacter player,out vector aimPoint)
@@ -152,7 +267,7 @@ class OK_HeadLock
    SCR_ChimeraCharacter unit=SCR_ChimeraCharacter.Cast(agent.GetControlledEntity());
    vector point;
    float score=Score(player,unit,point);
-   if (score<0 || score>=best || !ClearView(player,unit,point)) continue;
+   if (score<0 || score>=best) continue;
    best=score;
    target=unit;
    aimPoint=point;
@@ -257,15 +372,17 @@ class OK_HeadLock
    forward=view[2];
   }
   vector point;
-  if (target && (Score(player,target,point)<0 || !ClearView(player,target,point)))
+  if (target && Score(player,target,point)<0)
    target=null;
   if (!target)
   {
+   previousAxis=vector.Zero;
+   prediction.ClearAlignment();
    Acquire(player,point);
    if (!target) {retry=0.15; return;}
    retry=0;
   }
-  prediction.Update(player,target,point,kit.pace);
+  prediction.Update(player,target,point,kit.pace,previousAxis);
   Aim(player,cc,prediction.point,view[3]);
  }
 
@@ -275,6 +392,7 @@ class OK_HeadLock
   // Use the active first-person sight origin. A third-person camera is behind the soldier.
   if (vector.Distance(camera,origin)<0.50) origin=camera;
   vector direction=point-origin;
+  previousAxis=direction.Normalized();
   vector angles=direction.VectorToAngles();
   if (angles[0]>180) angles[0]=angles[0]-360;
   if (angles[1]>180) angles[1]=angles[1]-360;

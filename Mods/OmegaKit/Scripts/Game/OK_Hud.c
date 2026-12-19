@@ -93,7 +93,7 @@ class OK_Hud
   saved=Text(130,22,WHITE);
   sight=Text(80,29,ORANGE);
   lead=Text(46,25,WHITE);
-  lockStatus=Text(530,17,GREEN);
+  lockStatus=Text(620,17,GREEN);
   noticeBox=Rect(width/2-335,height-155,670,42,DARK);
   notice=Text(650,21,WHITE);
   for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
@@ -284,10 +284,8 @@ class OK_Hud
    {
     if (!unit || !unit.GetCharacterController() || unit.GetCharacterController().IsDead()) continue;
     vector point=unit.EyePosition();
-    if (kit.guide && !mapUI) point=OK_HeadLock.Head(unit);
     vector screen=Project(point,mapUI);
-    if (!InView(screen)) continue;
-    if (kit.enemies)
+    if (kit.enemies && InView(screen))
     {
      string tag="v  " + Math.Round(distances[i]).ToString()+" m";
      if (mapUI) tag="x";
@@ -310,10 +308,13 @@ class OK_Hud
      }
     }
     if (!kit.launcherNote.IsEmpty() || mapUI || !kit.guide || kit.lockOn.active) continue;
+    if (!kit.lockOn.GuidePoint(kit.player,unit,point)) continue;
+    screen=Project(point,null);
+    if (!InView(screen)) continue;
     float dx=screen[0]-width*0.5;
     float dy=screen[1]-height*0.5;
     float gap=Math.Sqrt(dx*dx+dy*dy);
-    if (gap>=closest || !kit.lockOn.CanGuide(kit.player,unit,point)) continue;
+    if (gap>=closest) continue;
     closest=gap;
     focus=unit;
     focusPoint=point;
@@ -341,15 +342,15 @@ class OK_Hud
    kit.lockOn.prediction.Update(kit.player,focus,focusPoint,kit.pace);
   else return;
 
-  // Brackets always mark the bone. Only the plus represents a projected aim point.
+  // Brackets always mark the selected body part. Only the plus represents a projected aim point.
   OK_HeadPrediction prediction=kit.lockOn.prediction;
-  vector headPos=Project(prediction.head,null);
-  if (!InView(headPos)) return;
-  At(sight,headPos[0],headPos[1],"[   ]",ORANGE);
-  string detail=mode+"    /    "+Math.Round(prediction.distance).ToString()+" m";
+  vector partPos=Project(prediction.anchor,null);
+  if (!InView(partPos)) return;
+  At(sight,partPos[0],partPos[1],"[   ]",ORANGE);
+  string detail=mode+"   /   "+kit.lockOn.Label(kit.lockOn.part)+"   /   "+Math.Round(prediction.distance).ToString()+" m";
   if (!prediction.valid)
   {
-   At(lockStatus,width/2,height/2+56,detail+"    /    HEAD ONLY",ORANGE);
+   At(lockStatus,width/2,height/2+56,detail+"    /    NO LEAD",ORANGE);
    return;
   }
   vector marker=Project(prediction.point,null);

@@ -1,4 +1,4 @@
-OMEGA KIT 3.2    /    Arma Reforger for Windows
+OMEGA KIT 3.3    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -55,7 +55,7 @@ The game supplies all pictures. Related variants and some crates share a represe
 FIELD CONTROLS
 
   F1   Toggle damage protection for your soldier
-  F2   Refill magazines and replenish RPG and GL reserves
+  F2   Refill magazines, RPG and GL reserves and the WCS Javelin
   F3   Toggle unlimited stamina
   F4   Fully heal your soldier
   F5   Give yourself a spare matching the loaded magazine
@@ -67,7 +67,7 @@ counts. Turn it off before reorganizing your loadout. Turn it back on to
 capture the new supplies. Leave room for two default
 reserve rounds per launcher. Reloadable launchers use normal reload
 animations. The kit requests a reload when the active launcher is empty.
-A disposable launcher still needs a new tube.
+Other disposable launchers still need a new tube. See Javelin below.
 
 TEAM
 
@@ -113,7 +113,11 @@ Equip the FGM148, aim and hold Left Ctrl with the default WCS bindings.
 Wait for TARGET LOCKED before firing. The portable launcher uses a
 full-screen 2D sight. Picture-in-picture and electronic vision modes
 are unavailable. The reticle is static. Use the kit status for lock
-and the game's HUD for attack mode. Head lock pauses for the launcher.
+and the game's HUD for attack mode. Aim lock pauses for the launcher.
+Turn on Ammo (F2) or Faction ammo for automatic Javelin refills.
+After firing, keep the sight up. Release Left Ctrl, point at the next
+vehicle and hold Left Ctrl again. Fire when TARGET LOCKED appears.
+Turn both ammo settings off for a single-use launcher.
 Without Omega Sight, avoid picking up the portable Javelin.
 
 In Crosshair mode, adjust the circle with minus and plus. The radius
@@ -194,17 +198,22 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Existing fire and mission triggers still apply.
   Enemy markers     Shows nearby hostile AI on screen and on the map.
                     Tracks up to 24 of the closest soldiers within 650 m.
-  Head guide        Amber brackets mark the enemy's current head position.
+  Aim point         Open F8 and choose Aim. Select Head (default), Body,
+                    Arm, Hand, Leg or Foot. Body targets the chest.
+                    Crosshair chooses the side closest to the reticle.
+                    Nearest to me chooses the side closer to you.
+                    This choice is saved for the guide and lock.
+  Aim guide         Amber brackets mark the selected body part.
                     Aim at the +. It turns green near screen centre.
                     Range, estimated flight time and available wind speed
-                    appear below. The guide works with Head lock off.
+                    appear below. The guide works with Aim lock off.
 
                     Both features use the current round's travel time
                     and drop, sight zero, your movement, enemy movement
                     and estimated wind drift. Sudden turns, cover, sway
                     or custom rounds can still cause a miss.
-                    HEAD ONLY means no prediction. The + disappears.
-  Head lock         In F8, pick Player. Turn on Head lock.
+                    NO LEAD means no prediction. The + disappears.
+  Aim lock          In F8, pick Aim. Turn on Aim lock.
                     Toggle    Tap once to lock. Tap again to release.
                     Hold      Release the button to stop locking.
                     Existing profiles keep Hold until you change it.
@@ -221,7 +230,7 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     RMB       Right mouse button
                     MMB       Middle mouse button (wheel click)
 
-                    Crosshair (default) picks the visible enemy head
+                    Crosshair (default) picks the visible aim point
                     closest to the centre of your screen. It ignores
                     enemies behind you and off screen. If no target is
                     in view, you keep control of your aim.
@@ -230,9 +239,9 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     even if that means turning around.
 
                     Close F8 to play. Both modes require a conscious
-                    hostile within 650 m and a clear view of the head.
+                    hostile within 650 m and a clear view of that part.
                     The lock uses the same + as the guide and follows
-                    the head directly if no prediction is available.
+                    that part directly if no prediction is available.
                     If the target is lost, tracking looks for another
                     until you turn it off. You control firing.
 
@@ -242,7 +251,7 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Mouse 4 and Mouse 5 leave right-click free for aiming.
                     If your mouse software remaps the side buttons, use
                     its standard Back and Forward functions. MMB can also
-                    trigger the game's melee action. Head lock starts off.
+                    trigger the game's melee action. Aim lock starts off.
                     The kit saves the button, mode and Hold/Toggle choice.
                     The old Back default moves to Forward on upgrade.
   Detection bar     Estimates nearby AI awareness from their perception

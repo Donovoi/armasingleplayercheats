@@ -10,11 +10,13 @@ modded class OK_Kit
   if (!seeker) return "";
   BaseMuzzleComponent launcherMuzzle=gun.GetCurrentMuzzle();
   if (launcherMuzzle && launcherMuzzle.GetAmmoCount()==0 && !launcherMuzzle.IsCurrentBarrelChambered()) return "JAVELIN    /    Spent tube";
+  string launcherLabel="JAVELIN    /    ";
+  if (ammo || team.supply) launcherLabel="JAVELIN    /    Auto refill    /    ";
   int phase=seeker.GetPlayerLockPresentationState();
-  if (phase==2) return "JAVELIN    /    TARGET LOCKED";
-  if (phase==1) return "JAVELIN    /    Searching";
-  if (phase>2) return "JAVELIN    /    Target masked";
-  return "JAVELIN    /    Hold left Ctrl to acquire a vehicle";
+  if (phase==2) return launcherLabel+"TARGET LOCKED";
+  if (phase==1) return launcherLabel+"Searching";
+  if (phase>2) return launcherLabel+"Target masked";
+  return launcherLabel+"Hold left Ctrl to acquire a vehicle";
  }
 }
 

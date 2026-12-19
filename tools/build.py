@@ -22,6 +22,10 @@ sight_ids={'':0,'Scripts':ids['Scripts'],'Scripts/Game':ids['Scripts/Game'],'Pre
     'Prefabs/Weapons/Launchers':0x711526B816BB401A,
     'Prefabs/Weapons/Launchers/FGM148_Javelin':0x711526B816BB402B,
     'Prefabs/Weapons/Launchers/FGM148_Javelin/Optic_Javelin':0x711526B816BB402C,
+    'Prefabs/Weapons/Ammo':0x711526B816BB4030,
+    'Prefabs/Weapons/Ammo/WCS':0x711526B816BB4031,
+    'Prefabs/Weapons/Launchers/FGM148_Javelin/Launcher_FGM148_Javelin.et':0x246737687711A367,
+    'Prefabs/Weapons/Ammo/WCS/Ammo_Missile_FGM148.et':0x550AEC277DBCCB33,
     optic_path:0x09D1A9DFB1455DEA}
 
 def build_index(mod, ids):
@@ -78,7 +82,8 @@ assert ids_enabled[-1]=='6566A2D70498DA6B'  # Rally content is supplied by the s
 assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()>=19)' in allcode
 assert 'if (line.Length()>=20) lockOn.toggleMode=line.Substring(19,1)' in allcode
 assert 'if (lockOn.toggleMode) flags+=' in allcode
-assert 'if (line.Length()==26)' in allcode and 'flags+=lockOn.radiusPercent.ToString(2)' in allcode
+assert 'if (line.Length()>=26)' in allcode and 'flags+=lockOn.radiusPercent.ToString(2)' in allcode
+assert 'if (line.Length()==27)' in allcode and 'flags+=lockOn.part.ToString()' in allcode
 assert 'OK_SPACE' in allcode and 'key.Split(" ",words,true)' in allcode
 print(f'{len(pack_refs)} optional pack entries.')
 if '--validate-game' in sys.argv:
@@ -106,7 +111,7 @@ if '--validate-packs' in sys.argv:
         expected=re.findall(r'"\{([A-F0-9]{16})\}([^"]+\.(?:edds|et))"',chunk)
         assert expected
         if code=='629B2BA37EFFD577':
-            expected.append((f'{sight_ids[optic_path]:016X}',optic_path))
+            expected.extend((f'{guid:016X}',path) for path,guid in sight_ids.items() if path.endswith('.et'))
         for guid,path in expected:
             token=path.encode()+b'\0'
             pos=db.find(struct.pack('<I',len(token))+token)
@@ -126,5 +131,5 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.2/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.3/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive: assert archive.testzip() is None

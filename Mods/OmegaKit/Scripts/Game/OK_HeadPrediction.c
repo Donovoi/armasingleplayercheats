@@ -1,11 +1,22 @@
 // One result for both the optional guide and character aim. No projectile is spawned.
 class OK_HeadPrediction
 {
- vector head,point;
+ vector anchor,point;
+ protected vector trajectory;
+ protected vector adjustment;
+ protected BaseMuzzleComponent calibrated;
+ protected bool ads;
+
  float distance,flight,windSpeed;
  bool valid;
  protected BaseMuzzleComponent lastMuzzle;
  protected float lastSpeed,firstTime,linearRange;
+
+ void ClearAlignment()
+ {
+  calibrated=null;
+  adjustment=vector.Zero;
+ }
 
  protected vector Velocity(ChimeraCharacter unit)
  {
@@ -56,7 +67,7 @@ class OK_HeadPrediction
  // The extra passes account for movement towards or away from the player.
  bool Predict(BaseMuzzleComponent muzzle,float speed,float zero,float sightHeight,vector origin,vector now,vector relative,vector wind)
  {
-  head=now;
+  anchor=now;
   point=now;
   flight=0;
   distance=vector.Distance(origin,now);
@@ -93,16 +104,16 @@ class OK_HeadPrediction
    future=now+relative*t-wind*lag;
    if (pass<2) d=vector.Distance(origin,future);
   }
-  point=future;
-  point[1]=point[1]+height+sightHeight-zeroSlope*d;
+  trajectory=future+Vector(0,height,0);
+  point=trajectory+Vector(0,sightHeight-zeroSlope*d,0);
   flight=t;
   return true;
  }
 
- void Update(ChimeraCharacter player,ChimeraCharacter unit,vector now,OK_Pace pace)
+ void Update(ChimeraCharacter player,ChimeraCharacter unit,vector now,OK_Pace pace,vector previousAxis=vector.Zero)
  {
   valid=false;
-  head=now;
+  anchor=now;
   point=now;
   distance=vector.Distance(player.EyePosition(),now);
   flight=0;
@@ -115,16 +126,47 @@ class OK_HeadPrediction
   if (!muzzle || (muzzle.GetAmmoCount()<=0 && !muzzle.IsCurrentBarrelChambered())) return;
   vector barrel[4];
   if (!manager.GetCurrentMuzzleTransform(barrel)) return;
+  vector view[4];
+  BaseWorld world=GetGame().GetWorld();
+  world.GetCamera(world.GetCurrentCameraId(),view);
   float sightHeight=0;
   if (gun.IsSightADSActive())
   {
-   vector view[4];
-   BaseWorld world=GetGame().GetWorld();
-   world.GetCamera(world.GetCurrentCameraId(),view);
    sightHeight=Math.Clamp(vector.Dot(view[3]-barrel[3],view[1]),0,0.25);
   }
   vector relative=Velocity(unit)-Velocity(player)+pace.ExtraVelocity(unit)-pace.ExtraVelocity(player);
   float speed=gun.GetInitialProjectileSpeed()*muzzle.GetBulletInitSpeedCoef();
   valid=Predict(muzzle,speed,gun.GetCurrentSightsZeroing(),sightHeight,barrel[3],now,relative,Wind());
+  if (!valid) {ClearAlignment();return;}
+
+  // The centre of the screen and the barrel are different lines, especially
+  // outside ADS. Compare them at the target depth. The measured difference
+  // already includes the zero, so it replaces the nominal sight correction.
+  CharacterControllerComponent cc=player.GetCharacterController();
+  if (!cc || !cc.IsWeaponRaised() || cc.IsReloading()) {ClearAlignment();return;}
+  if (calibrated!=muzzle || ads!=gun.IsSightADSActive())
+  {
+   ClearAlignment();
+   calibrated=muzzle;
+   ads=gun.IsSightADSActive();
+  }
+  vector eye=player.EyePosition();
+  if (vector.Distance(view[3],eye)<0.50) eye=view[3];
+  // The barrel reflects the previous aim command. A free camera can
+  // sway independently, so only use the view axis for a manual guide.
+  vector axis=previousAxis;
+  if (axis==vector.Zero) axis=view[2];
+  float alignment=vector.Dot(barrel[2],axis);
+  if (alignment<0.9998) return;
+  float depth=vector.Dot(trajectory-eye,axis);
+  if (depth<1) return;
+  float travel=vector.Dot(trajectory-barrel[3],axis)/alignment;
+  vector offset=(barrel[3]-eye)+barrel[2]*travel-axis*depth;
+  vector measured=trajectory-offset;
+  // Ignore large transients during turns, recoil and stance changes.
+  vector sample=measured-point;
+  if (sample.Length()>0.32+distance*0.002) return;
+  adjustment+=(sample-adjustment)*0.30;
+  point+=adjustment;
  }
 }

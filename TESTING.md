@@ -8,20 +8,23 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 4. Add a dressing and enable Infinite items. Give it a second to register. Use or drop the dressing. Confirm the carried count recovers when storage has space. Turn the option off, drop a dressing and check the count stays lower.
 5. Save with F6, open the map with F9, pan away from your position, press Home to recenter, point at clear terrain, press F9 again, and close with F8. Verify the change in coordinates and the green position marker. Use F7 and compare with the original position. Repeat across a change in elevation.
 6. On open ground, place a jeep, an arsenal, a rifleman and a group with room between them. Confirm the vehicle is present and group members appear. Check that an obstructed placement reports the issue.
-7. Enable enemy markers and the head guide. Check a hostile and an ally. Amber brackets should follow the hostile's head. The predicted plus turns green at screen centre. Check the detection bar during exposure and after breaking contact. Toggle concealment off after testing and confirm normal reactions return.
+7. Enable enemy markers and the aim guide. Check a hostile and an ally. Amber brackets should follow the hostile's head. The predicted plus turns green at screen centre. Check the detection bar during exposure and after breaking contact. Toggle concealment off after testing and confirm normal reactions return.
 8. Wait for the first mission task. Compare the displayed objective with the briefing, turn towards it and check that the indicated turn and distance decrease. Verify the overlay gets out of the way in cutscenes and menus.
 9. Restart using the same isolated profile. Check settings and the pin. Confirm the pin is unavailable on a different world. Keep test profiles, game captures and test-only scripts outside the distribution.
 
-## Head lock
+## Aim lock
 
-- With Head lock off, hold the right mouse button and verify normal aiming. Enable Head lock with Head guide and Enemy markers off. Select Hold and Mouse 4 and close the kit.
+- Start from a 26-character profile. Check the previous binding, handling options and radius and the Head default. In F8 → Aim, click all six points and reopen the settings after each. The choice must persist without enabling a lock.
+- Test a stationary enemy at close range, first with a raised weapon and then through the sights. Compare the barrel line with the selected pivot and check the damaged zone after firing. Try each limb from both sides and through partial cover. Test the guide with Aim lock off. Reset to Head before the following checks.
+
+- With Aim lock off, hold the right mouse button and verify normal aiming. Enable Aim lock with Aim guide and Enemy markers off. Select Hold and Mouse 4 and close the kit.
 - Check that right-click alone allows normal aiming. Hold Mouse 4 while aiming and check that the lock engages. Release Mouse 4 with right-click still down and verify it releases. Mouse 5 alone should have no effect. Repeat with Mouse 5 selected and Mouse 4 as the inactive button.
 - Change the binding with the toggle off, then save and reload. Check that the orange choice persists independently from the toggle. Repeat with RMB and MMB.
 - Choose Crosshair and set the radius to Full screen for this test. Place a friendly close by, a hostile 7 m behind you, another 10 m ahead to one side and a third 18 m ahead. Aim at the farthest hostile and hold the selected button. Check that the amber brackets follow the farthest head. Release, aim at the nearer visible hostile and hold again to select it.
 - Move the locked enemy behind the player while holding. Verify the lock moves to the remaining visible enemy. With only rear or off-screen hostiles left, check that the lock clears and the player stays facing forward. Repeat while aiming down sights.
 - Select Nearest to me with the same button. Check that the closest hostile can be acquired behind you. Save and reload each mode and confirm the mouse button is unchanged.
 - Hold again and break the line of sight with cover. Confirm the lock switches or clears. Check that the kit never fires. Open the map or F8 menu and verify that aim control stops. Toggle off and check that the selection persists across a restart.
-- Start from an older three-, nine- or ten-flag settings file. Previous toggles should survive, including Head lock when present. Verify Mouse 5 and Crosshair are selected by default. The old Mouse 4 default moves to Mouse 5 on upgrade. Save Mouse 4 in the current build, reload and verify it stays selected.
+- Start from an older three-, nine- or ten-flag settings file. Previous toggles should survive, including Aim lock when present. Verify Mouse 5 and Crosshair are selected by default. The old Mouse 4 default moves to Mouse 5 on upgrade. Save Mouse 4 in the current build, reload and verify it stays selected.
 
 - Set Toggle and Mouse 5. Press for multiple frames, release and confirm the same target stays locked. Press again and check the lock stays off after release. Repeat without a clear target. Opening F8 or the map cancels the lock. Keep the button down during the transition and verify there is no new lock until the next press.
 - Load a 19-character profile with movement, team and backpack settings. Confirm Hold is selected. Change to Toggle, reload and check all settings survive. Active tracking must always start off.
@@ -37,7 +40,7 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 
 - With the guide on and lock off, centre a visible enemy in the campaign. Check that the amber brackets stay on the head while the plus moves ahead of a moving target. Compare the same motion with lock on and check that aim follows the plus. Neither mode should fire.
 - In a disposable test mission, compare stationary and moving targets at different ranges with an M9 and M16. Reverse the crosswind, then remove it. Verify drift changes sides and the still-air marker returns to centre horizontally. Switching weapons and zeroing should update the correction. Check that matched shooter and target movement cancels the relative lead.
-- Try an empty weapon or an out-of-table distance. Expect HEAD ONLY and no stale plus. Move the target behind cover, open the map and disable both options. Verify the marker clears in each case.
+- Try an empty weapon or an out-of-table distance. Expect NO LEAD and no stale plus. Move the target behind cover, open the map and disable both options. Verify the marker clears in each case.
 
 ## Team, inventory and add-ons
 
@@ -51,5 +54,6 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 The catalog checks verify resource references. Use in-game sampling for appearance, collision clearance, inventory behaviour and mission-specific AI.
 
 - Enable all eight packs. Check that the launcher also loads Omega Sight. Test direct inventory insertion, pickup, equipping, lowering, re-equipping, aiming, zoom and firing against a vehicle in an isolated session. Check reticle visibility, seeker state and ammunition. Repeat without Armaments to check independence. With Armaments but no Omega Sight, confirm that the portable launcher and three AT Javelin soldiers remain blocked in both placement modes.
+- Equip one WCS Javelin with Ammo on. Acquire and fire on a vehicle, then acquire a second vehicle without lowering the sight or changing launchers. Check the same launcher holds a new missile. Turn both ammo switches off and fire again. The tube should remain spent. Enable Faction ammo alone and check for a refill. Verify a normal disposable tube still behaves as before.
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.

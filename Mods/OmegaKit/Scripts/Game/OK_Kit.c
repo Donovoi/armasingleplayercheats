@@ -85,7 +85,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26) return;
+  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -115,7 +115,7 @@ class OK_Kit
   // Preserve hold-to-aim for existing profiles. Never save an active lock.
   lockOn.toggleMode=false;
   if (line.Length()>=20) lockOn.toggleMode=line.Substring(19,1)=="1";
-  if (line.Length()==26)
+  if (line.Length()>=26)
   {
    handling.noRecoil=line.Substring(20,1)=="1";
    handling.noSway=line.Substring(21,1)=="1";
@@ -124,6 +124,11 @@ class OK_Kit
    int size=line.Substring(24,2).ToInt();
    if (size>=0 && size<=50 && size%2==0 && size.ToString(2)==line.Substring(24,2))
     lockOn.radiusPercent=size;
+  }
+  if (line.Length()==27)
+  {
+   int savedPart=line.Substring(26,1).ToInt();
+   if (savedPart>=0 && savedPart<OK_HeadLock.PARTS) lockOn.part=savedPart;
   }
   if (line.Length()>=19)
   {
@@ -162,6 +167,7 @@ class OK_Kit
   if (handling.noSpread) flags+="1"; else flags+="0";
   if (lockOn.showRing) flags+="1"; else flags+="0";
   flags+=lockOn.radiusPercent.ToString(2);
+  flags+=lockOn.part.ToString();
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -424,7 +430,9 @@ class OK_Kit
  {
   if (!mgr) return;
   BaseWeaponComponent weapon = mgr.GetCurrentWeapon();
-  if (weapon && !SpecialWeapon(weapon)) TopUp(weapon.GetCurrentMagazine());
+  if (!weapon) return;
+  if (SpecialWeapon(weapon)) OK_Launchers.RearmGuided(ChimeraCharacter.Cast(mgr.GetOwner()),weapon);
+  else TopUp(weapon.GetCurrentMagazine());
  }
 
  static void TopUp(BaseMagazineComponent mag)
@@ -510,6 +518,11 @@ class OK_Kit
    case 5:
     Spare();
     return;
+  }
+  if (OK_HeadLock.IsChoice(action))
+  {
+   lockOn.Reset();
+   lockOn.part=action-OK_HeadLock.CHOOSE;
   }
   if (action>=81 && action<=85) skill.Adjust(player,action);
   if (action>=90 && action<=92) handling.Equip(player);
