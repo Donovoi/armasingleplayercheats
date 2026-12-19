@@ -51,7 +51,9 @@ assert all(f'if (packs.Visible({i})) Pack{i}(stock);' in optional for i in range
 launcher=(root/'Play Omega Kit.cmd').read_text()
 assert 'for %%G in ('+' '.join(ids_enabled[:-1])+')' in launcher
 assert ids_enabled[-1]=='6566A2D70498DA6B'  # Rally content is supplied by the scenario.
-assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()==19)' in allcode
+assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()>=19)' in allcode
+assert 'if (line.Length()==20) lockOn.toggleMode=line.Substring(19,1)' in allcode
+assert 'if (lockOn.toggleMode) flags+=' in allcode
 assert 'OK_SPACE' in allcode and 'key.Split(" ",words,true)' in allcode
 print(f'{len(pack_refs)} optional pack entries.')
 if '--validate-game' in sys.argv:

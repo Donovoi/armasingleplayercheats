@@ -76,7 +76,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19) return;
+  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -103,7 +103,10 @@ class OK_Kit
    team.shield=line.Substring(13,1)=="1";
    team.supply=line.Substring(14,1)=="1";
   }
-  if (line.Length()==19)
+  // Preserve hold-to-aim for existing profiles. Never save an active lock.
+  lockOn.toggleMode=false;
+  if (line.Length()==20) lockOn.toggleMode=line.Substring(19,1)=="1";
+  if (line.Length()>=19)
   {
    carry.enabled=line.Substring(15,1)=="1";
    for (int i=0;i<3;i++)
@@ -134,6 +137,7 @@ class OK_Kit
   if (team.supply) flags += "1"; else flags += "0";
   if (carry.enabled) flags += "1"; else flags += "0";
   foreach (int limit : pace.level) flags+=limit.ToString();
+  if (lockOn.toggleMode) flags+="1"; else flags+="0";
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -390,6 +394,11 @@ class OK_Kit
    case 8: enemies = !enemies; break;
    case 9: guide = !guide; break;
    case 15: headLock = !headLock; lockOn.Reset(); break;
+   case 27:
+   case 28:
+    lockOn.Reset();
+    lockOn.toggleMode=(action==28);
+    break;
    case 26: carry.enabled=!carry.enabled; carry.Update(player,1); break;
    case 25:
     assigning=true;

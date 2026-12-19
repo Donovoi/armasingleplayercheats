@@ -9,7 +9,7 @@ class OK_Hud
  protected static const int DARK = 0xDF051012;
  protected static const int MAX_LABELS = 24;
  protected Widget root, bar, track, noticeBox, objectiveBox;
- protected TextWidget status, objective, direction, destination, here, saved, notice, sight, lockStatus;
+ protected TextWidget status, objective, direction, destination, here, saved, notice, sight, lead, lockStatus;
  protected ref array<TextWidget> labels = {};
  protected ref array<SCR_ChimeraCharacter> hostiles = {};
  protected ref array<float> distances = {};
@@ -86,7 +86,8 @@ class OK_Hud
   here=Text(170,30,GREEN);
   saved=Text(130,22,WHITE);
   sight=Text(80,29,ORANGE);
-  lockStatus=Text(240,17,GREEN);
+  lead=Text(46,25,WHITE);
+  lockStatus=Text(530,17,GREEN);
   noticeBox=Rect(width/2-335,height-155,670,42,DARK);
   notice=Text(650,21,WHITE);
   for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
@@ -237,7 +238,8 @@ class OK_Hud
   placed.Clear();
   int used=0;
   float closest=Math.Min(height,width)*0.30;
-  vector focus;
+  SCR_ChimeraCharacter focus;
+  vector focusPoint;
   if (kit.enemies || (kit.guide && !mapUI))
   {
    foreach (int i,SCR_ChimeraCharacter unit : hostiles)
@@ -269,40 +271,67 @@ class OK_Hud
       used++;
      }
     }
-    if (mapUI || !kit.guide || kit.lockOn.held) continue;
+    if (mapUI || !kit.guide || kit.lockOn.active) continue;
     float dx=screen[0]-width*0.5;
     float dy=screen[1]-height*0.5;
     float gap=Math.Sqrt(dx*dx+dy*dy);
-    if (gap>=closest) continue;
+    if (gap>=closest || !kit.lockOn.CanGuide(kit.player,unit,point)) continue;
     closest=gap;
-    focus=screen;
+    focus=unit;
+    focusPoint=point;
    }
   }
   for (int n=used; n<labels.Count(); n++) labels[n].SetVisible(false);
   sight.SetVisible(false);
+  lead.SetVisible(false);
   lockStatus.SetVisible(false);
-  if (!mapUI && kit.lockOn.held)
+  if (mapUI) return;
+
+  string mode="GUIDE";
+  if (kit.lockOn.active)
   {
-   if (kit.lockOn.target)
+   mode="LOCKED";
+   if (kit.lockOn.toggleMode) mode="TOGGLE ON";
+   if (!kit.lockOn.target)
    {
-    vector locked=Project(OK_HeadLock.Head(kit.lockOn.target),null);
-    if (InView(locked)) At(sight,locked[0],locked[1],"[  ]",GREEN);
-    int range=Math.Round(vector.Distance(kit.player.GetOrigin(),kit.lockOn.target.GetOrigin()));
-    At(lockStatus,width/2,height/2+49,"LOCKED    /    "+range.ToString()+" m",GREEN);
+    if (!kit.lockOn.toggleMode) mode="HOLD";
+    At(lockStatus,width/2,height/2+56,mode+"    /    NO CLEAR TARGET",ORANGE);
+    return;
    }
-   else At(lockStatus,width/2,height/2+49,"NO CLEAR TARGET",ORANGE);
   }
-  else if (focus!=vector.Zero)
+  else if (focus)
+   kit.lockOn.prediction.Update(kit.player,focus,focusPoint);
+  else return;
+
+  // Brackets always mark the bone. Only the plus represents a projected aim point.
+  OK_HeadPrediction prediction=kit.lockOn.prediction;
+  vector headPos=Project(prediction.head,null);
+  if (!InView(headPos)) return;
+  At(sight,headPos[0],headPos[1],"[   ]",ORANGE);
+  string detail=mode+"    /    "+Math.Round(prediction.distance).ToString()+" m";
+  if (!prediction.valid)
   {
-   int color=ORANGE;
-   if (closest<8) color=GREEN;
-   At(sight,focus[0],focus[1],"[  ]",color);
+   At(lockStatus,width/2,height/2+56,detail+"    /    HEAD ONLY",ORANGE);
+   return;
   }
+  vector marker=Project(prediction.point,null);
+  int tint=WHITE;
+  if (InView(marker))
+  {
+   float x=marker[0]-width*0.5;
+   float yOffset=marker[1]-height*0.5;
+   if (x*x+yOffset*yOffset<64) tint=GREEN;
+   At(lead,marker[0],marker[1],"+",tint);
+  }
+  detail+="    /    "+Math.Round(prediction.flight*1000).ToString()+" ms";
+  if (prediction.windSpeed>=0)
+   detail+="    /    WIND "+(Math.Round(prediction.windSpeed*10)*0.1).ToString()+" m/s";
+  At(lockStatus,width/2,height/2+56,detail,tint);
  }
 
  void Update(OK_Kit kit,float dt,SCR_MapEntity mapUI)
  {
-  if (kit.open || (!mapUI && !kit.enemies && !kit.guide && !kit.lockOn.held && !kit.route && !kit.meter && kit.messageTime<=0))
+  if (kit.open || (!mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;

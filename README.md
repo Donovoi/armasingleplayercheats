@@ -21,7 +21,7 @@ The launcher reuses the separate local profile from previous versions of Omega K
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
-| Lock onto a head | Enable **Head lock** under Player in F8. Pick a button and targeting mode. Close the menu and hold the selected button. Release to aim freely. |
+| Lock onto a head | Enable **Head lock** under Player in F8. Choose **Toggle** to tap once to lock and again to release, or **Hold** to lock only while pressed. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
 
 ### Team
@@ -60,25 +60,29 @@ If a pack shows **Missing**, install it and its dependencies from the in-game Wo
 
 The WCS vehicles also require [WCS SpaceCore](https://reforger.armaplatform.com/workshop/5E389BB9F58B79A6). The repository holds resource references. The original authors distribute the add-ons through the [Reforger Workshop](https://reforger.armaplatform.com/workshop). The list is curated for spawning and excludes effects, internal templates, mission logic and many component parts. Add other loaded inventory prefabs using the instructions in [Read me.txt](Read%20me.txt).
 
-### Head lock
+### Head lock and aiming guide
 
-**Crosshair** is the default targeting mode. Aim near the enemy you want and hold your chosen button. The lock picks the visible enemy head closest to the centre of your screen. It ignores enemies behind you or outside the screen. If no head qualifies, you keep control of your aim.
+Open **F8 → Player**. Enable **Head lock**, choose **Toggle**, then close F8. Tap **Mouse 5** (the forward thumb button) to start tracking. Tap again to release. **Hold** tracks only while the button is down. New profiles start with Head lock off and Toggle selected. Existing profiles keep Hold until you change it.
 
-**Nearest to me** picks the enemy closest to your soldier. This can turn you around to face an enemy behind you.
+- **Crosshair** picks the visible enemy head closest to screen centre. It skips enemies behind you or off screen.
+- **Nearest to me** picks the closest eligible hostile in any direction and can turn you around.
+- Both modes require a conscious enemy within 650 m and a clear line of sight. The lock keeps its target while eligible, then looks again until released. Opening a menu or map, entering a vehicle, losing consciousness, free look and cutscenes cancel tracking. The kit saves your preferences. You must engage the lock again after an interruption.
 
-Both modes require a conscious hostile within 650 m and a clear line of sight to the head. The lock stays on that enemy while the target qualifies. Release and press again to pick a different head. If the target is lost while you hold the button, the kit looks again using the same mode. You control firing.
+**Mouse 4** (Back) and **Mouse 5** (Forward) leave right-click free for aiming. To rebind, click **Assign**, release the click, and press a standard mouse button. Esc cancels. The normal game actions still work, including fire on left click and melee on middle click. The kit never fires for you.
 
-**Mouse 4** (Back) and **Mouse 5** (Forward) keep right-click available for normal aiming. You can also choose **RMB** for right-click or **MMB** for wheel click. Middle-click can also activate the game’s melee action.
+#### Reading the marker
 
-Head lock starts off with Mouse 5 selected. The previous Mouse 4 default migrates once to Mouse 5. To bind the front thumb button directly, click **Assign**, release the click, then press the desired mouse button. Esc cancels. The five standard mouse buttons are supported, including left click, which still fires. The kit saves the binding and targeting mode. The lock pauses in menus, on the map, while free-looking, in vehicles and during cutscenes.
+Enable **Head guide** to see the marker while aiming manually. The lock also shows it while active. Amber brackets follow the current head. Aim at the **+**. It turns green near screen centre. The line below shows range, estimated flight time and wind speed when available.
+
+The guide and lock use the same estimate from the current muzzle's Reforger flight table, sight zero, relative movement and mission wind. Wind drift is approximate. Targets can turn, and sway, recoil, obstructions and custom ammunition can change where the round lands. **HEAD ONLY** means no usable prediction is available. The lock follows the head directly and the plus disappears.
 
 ### Other field controls
 
-**Head guide** works independently and displays aiming brackets. The detection bar estimates awareness from nearby AI. The objective guide follows tasks published by the mission. Inventory replenishment remembers carried supplies and requires free space. Save before spawning large objects or skipping mission triggers. See [the full guide](Read%20me.txt) for details and known limits.
+The detection bar estimates awareness from nearby AI. The objective guide follows tasks published by the mission. Inventory replenishment remembers carried supplies and requires free space. Save before spawning large objects or skipping mission triggers. See [the full guide](Read%20me.txt) for details and known limits.
 
 ## Development
 
-The Windows build used for development was 1.9.0.37. The launcher and add-on are ready to run from a checkout. Python 3.10 or newer is only needed to check, rebuild or package a change.
+The Windows build used for development was 1.9.0.42. The launcher and add-on are ready to run from a checkout. Python 3.10 or newer is only needed to check, rebuild or package a change.
 
 ```powershell
 python tools/build.py --check

@@ -120,8 +120,7 @@ class OK_Panel
  {
   // Rows 10-13 hold Head lock, its button and its targeting mode.
   int row=index;
-  if (index==15) row=10;
-  else if (index>=10) row+=4;
+  if (index>=10) row+=4;
   if (index>=22 && index<=24) row=index-21;
   if (index==26) row=4;
   int y = ControlY(row);
@@ -153,7 +152,11 @@ class OK_Panel
   Control(7,"Invisible to AI","",kit.ghost);
   Control(8,"Enemy markers","",kit.enemies);
   Control(9,"Head guide","",kit.guide);
-  Control(15,"Head lock","",kit.headLock);
+  string master="Head lock  OFF";
+  if (kit.headLock) master="Head lock  ON";
+  Choice(10,15,kit.headLock,master,1078,144);
+  Choice(10,27,!kit.lockOn.toggleMode,"Hold",1225,70);
+  Choice(10,28,kit.lockOn.toggleMode,"Toggle",1298,88);
   Choice(11,16,kit.lockOn.button==OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
   Choice(11,17,kit.lockOn.button==OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
   Choice(11,18,kit.lockOn.button==OK_HeadLock.RIGHT,"RMB",1264,59);
@@ -428,7 +431,7 @@ class OK_Panel
   if (!click || action<=0) return;
   if (action==70) {kit.Close(); return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if (action<=26 || (action>=60 && action<=66)) {kit.Command(action); return;}
+  if (action<=28 || (action>=60 && action<=66)) {kit.Command(action); return;}
   if (action>=30 && action<=33)
   {
    kit.tab=action-30;

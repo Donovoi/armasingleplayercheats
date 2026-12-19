@@ -1,9 +1,13 @@
-// Offline character input only. Keep a lock until release or the target becomes invalid.
+// Offline character input only. Hold and Toggle share target selection and interruption handling.
 class OK_HeadLock
 {
  static const float RANGE = 650;
  SCR_ChimeraCharacter target;
- bool held;
+ ref OK_HeadPrediction prediction=new OK_HeadPrediction();
+ bool active;
+ bool toggleMode=true;
+ protected bool wasDown;
+ protected bool rearming=true;
  // Saved button indices. Keep previous assignments when upgrading.
  static const int MOUSE4=0;
  static const int MOUSE5=1;
@@ -19,7 +23,14 @@ class OK_HeadLock
 
  void Reset()
  {
-  held=false;
+  Stop();
+  rearming=true;
+  wasDown=true;
+ }
+
+ protected void Stop()
+ {
+  active=false;
   target=null;
   retry=0;
  }
@@ -71,6 +82,13 @@ class OK_HeadLock
    obj=obj.GetParent();
   }
   return false;
+ }
+
+ bool CanGuide(ChimeraCharacter player,SCR_ChimeraCharacter unit,vector point)
+ {
+  SCR_ChimeraCharacter local=SCR_ChimeraCharacter.Cast(player);
+  if (!local || !Hostile(local,unit) || vector.Distance(player.GetOrigin(),unit.GetOrigin())>RANGE) return false;
+  return ClearView(player,unit,point);
  }
 
  // Negative scores exclude a target from both acquisition and tracking.
@@ -160,7 +178,7 @@ class OK_HeadLock
  void Update(OK_Kit kit,float dt)
  {
   SCR_ChimeraCharacter player=SCR_ChimeraCharacter.Cast(kit.player);
-  if (!kit.headLock || !kit.Local() || !player || !player.GetFaction() || player.IsInVehicle() || !ButtonHeld())
+  if (!kit.headLock || !kit.Local() || !player || !player.GetFaction() || player.IsInVehicle())
   {
    Reset();
    return;
@@ -171,7 +189,27 @@ class OK_HeadLock
    Reset();
    return;
   }
-  held=true;
+  bool down=ButtonHeld();
+  bool engage=down;
+  if (toggleMode)
+  {
+   // Thumb actions may read as up on the first frame their context is active.
+   // Ignore that sample, then require a release before accepting another tap.
+   if (rearming)
+   {
+    rearming=false;
+    return;
+   }
+   engage=active;
+   if (down && !wasDown) engage=!active;
+  }
+  wasDown=down;
+  if (!engage)
+  {
+   Stop();
+   return;
+  }
+  active=true;
   if (!target)
   {
    retry-=dt;
@@ -197,7 +235,8 @@ class OK_HeadLock
    if (!target) {retry=0.15; return;}
    retry=0;
   }
-  Aim(player,cc,point,view[3]);
+  prediction.Update(player,target,point);
+  Aim(player,cc,prediction.point,view[3]);
  }
 
  protected void Aim(ChimeraCharacter player,CharacterControllerComponent cc,vector point,vector camera)

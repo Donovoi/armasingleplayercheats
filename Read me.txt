@@ -152,10 +152,22 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Existing fire and mission triggers still apply.
   Enemy markers     Shows nearby hostile AI on screen and on the map.
                     Tracks up to 24 of the closest soldiers within 650 m.
-  Head guide        A bracket follows the enemy head closest to the
-                    screen centre. Green means aligned. You aim and fire.
-                    Cover, range and bullet drop still matter.
-  Head lock         In F8, pick Player. Turn on Head lock. Pick a mode.
+  Head guide        Amber brackets mark the enemy's current head position.
+                    Aim at the +. It turns green near screen centre.
+                    Range, estimated flight time and available wind speed
+                    appear below. The guide works with Head lock off.
+
+                    Both features use the current round's travel time
+                    and drop, sight zero, your movement, enemy movement
+                    and estimated wind drift. Sudden turns, cover, sway
+                    or custom rounds can still cause a miss.
+                    HEAD ONLY means no prediction. The + disappears.
+  Head lock         In F8, pick Player. Turn on Head lock.
+                    Toggle    Tap once to lock. Tap again to release.
+                    Hold      Release the button to stop locking.
+                    Existing profiles keep Hold until you change it.
+                    New profiles start with Toggle selected.
+
                     Click Assign, release the click, then press the button
                     you want. Esc cancels. Left click also fires.
                     The front thumb button normally sends Forward. If
@@ -175,18 +187,21 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Nearest to me picks the enemy closest to your soldier,
                     even if that means turning around.
 
-                    Close F8 and hold your button to lock. Both modes
-                    require a conscious hostile within 650 m and a clear
-                    line of sight to the head. The lock stays on that
-                    enemy until you release or the target is lost.
-                    Keep holding to find another eligible target.
-                    You control firing. Head guide is optional.
+                    Close F8 to play. Both modes require a conscious
+                    hostile within 650 m and a clear view of the head.
+                    The lock uses the same + as the guide and follows
+                    the head directly if no prediction is available.
+                    If the target is lost, tracking looks for another
+                    until you turn it off. You control firing.
+
+                    Menus, map, free look, vehicles and cutscenes cancel
+                    the lock. Engage it again to resume tracking.
 
                     Mouse 4 and Mouse 5 leave right-click free for aiming.
                     If your mouse software remaps the side buttons, use
                     its standard Back and Forward functions. MMB can also
                     trigger the game's melee action. Head lock starts off.
-                    The kit saves your toggle, button and targeting mode.
+                    The kit saves the button, mode and Hold/Toggle choice.
                     The old Back default moves to Forward on upgrade.
   Detection bar     Estimates nearby AI awareness from their perception
                     records. It can lag behind an enemy or a scripted alert.
@@ -216,6 +231,6 @@ game M16A2 uses the following resource name.
 Use only valid inventory items. A reference cannot download or enable a
 mod. To restore the standard list, remove the extra items file and restart.
 
-Tested against Windows Steam build 1.9.0.37. No Workbench installation or
+Tested against Windows Steam build 1.9.0.42. No Workbench installation or
 changes to Steam launch options are required. If a game update causes a
 script error, launch normally through Steam until the add-on is updated.

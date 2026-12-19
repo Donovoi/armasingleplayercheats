@@ -1,0 +1,130 @@
+// One result for both the optional guide and character aim. No projectile is spawned.
+class OK_HeadPrediction
+{
+ vector head,point;
+ float distance,flight,windSpeed;
+ bool valid;
+ protected BaseMuzzleComponent lastMuzzle;
+ protected float lastSpeed,firstTime,linearRange;
+
+ protected vector Velocity(ChimeraCharacter unit)
+ {
+  IEntity body=unit;
+  if (unit.IsInVehicle() && unit.GetCompartmentAccessComponent())
+  {
+   IEntity ride=unit.GetCompartmentAccessComponent().GetVehicleIn(unit);
+   if (ride) body=ride;
+  }
+  Physics physics=body.GetPhysics();
+  if (!physics) return vector.Zero;
+  return physics.GetVelocity();
+ }
+
+ protected vector Wind()
+ {
+  windSpeed=-1;
+  ChimeraWorld world=GetGame().GetWorld();
+  if (!world) return vector.Zero;
+  BaseTimeAndWeatherManagerEntity weather=world.GetTimeAndWeatherManager();
+  if (!weather) return vector.Zero;
+  windSpeed=weather.GetWindSpeed();
+  return Vector(weather.GetWindDirection(),0,0).AnglesToVector()*windSpeed;
+ }
+
+ // Some Reforger tables interpolate the first interval at constant average speed.
+ // Find its extent on a round change so a short shot does not get full-rate drift.
+ protected void CheckTable(BaseMuzzleComponent muzzle,float speed)
+ {
+  float sample;
+  BallisticTable.GetAimHeightOfNextProjectile(1,sample,muzzle);
+  if (lastMuzzle==muzzle && lastSpeed==speed && firstTime==sample) return;
+  lastMuzzle=muzzle;
+  lastSpeed=speed;
+  firstTime=sample;
+  linearRange=0;
+  if (sample<=0 || speed<=0 || sample*speed<=1) return;
+  for (int d=25; d<=400; d+=25)
+  {
+   float t;
+   BallisticTable.GetAimHeightOfNextProjectile(d,t,muzzle);
+   if (t<=0 || Math.AbsFloat(t-sample*d)>0.0001) break;
+   linearRange=d;
+  }
+ }
+
+ // Use the current barrel's direct-fire table, including underbarrel switches.
+ // The extra passes account for movement towards or away from the player.
+ bool Predict(BaseMuzzleComponent muzzle,float speed,float zero,float sightHeight,vector origin,vector now,vector relative,vector wind)
+ {
+  head=now;
+  point=now;
+  flight=0;
+  distance=vector.Distance(origin,now);
+  if (!muzzle || distance<1) return false;
+  CheckTable(muzzle,speed);
+  float zeroSlope=0;
+  if (zero>0)
+  {
+   float zeroTime;
+   float zeroHeight=BallisticTable.GetAimHeightOfNextProjectile(zero,zeroTime,muzzle);
+   if (zeroTime>0) zeroSlope=(zeroHeight+sightHeight)/zero;
+  }
+  float d=distance;
+  float t,height;
+  vector future=now;
+  for (int pass=0; pass<3; pass++)
+  {
+   height=BallisticTable.GetAimHeightOfNextProjectile(d,t,muzzle);
+   // The game reports negative time beyond its table. Keep only the raw bracket.
+   if (t<=0 || t>10 || Math.AbsFloat(height)>d) return false;
+   float lag=0;
+   if (speed>0)
+   {
+    float initial=d/speed;
+    // Use the part of the in-game travel time attributable to slowing down.
+    // A constant-speed round gets no lateral wind correction.
+    lag=Math.Max(0,t-initial);
+    if (d<linearRange)
+    {
+     lag*=d/linearRange;
+     t=initial+lag;
+    }
+   }
+   future=now+relative*t-wind*lag;
+   if (pass<2) d=vector.Distance(origin,future);
+  }
+  point=future;
+  point[1]=point[1]+height+sightHeight-zeroSlope*d;
+  flight=t;
+  return true;
+ }
+
+ void Update(ChimeraCharacter player,ChimeraCharacter unit,vector now)
+ {
+  valid=false;
+  head=now;
+  point=now;
+  distance=vector.Distance(player.EyePosition(),now);
+  flight=0;
+  windSpeed=-1;
+  BaseWeaponManagerComponent manager=player.GetWeaponManager();
+  if (!manager || player.IsInVehicle()) return;
+  BaseWeaponComponent gun=manager.GetCurrentWeapon();
+  if (!gun) return;
+  BaseMuzzleComponent muzzle=gun.GetCurrentMuzzle();
+  if (!muzzle || (muzzle.GetAmmoCount()<=0 && !muzzle.IsCurrentBarrelChambered())) return;
+  vector barrel[4];
+  if (!manager.GetCurrentMuzzleTransform(barrel)) return;
+  float sightHeight=0;
+  if (gun.IsSightADSActive())
+  {
+   vector view[4];
+   BaseWorld world=GetGame().GetWorld();
+   world.GetCamera(world.GetCurrentCameraId(),view);
+   sightHeight=Math.Clamp(vector.Dot(view[3]-barrel[3],view[1]),0,0.25);
+  }
+  vector relative=Velocity(unit)-Velocity(player);
+  float speed=gun.GetInitialProjectileSpeed()*muzzle.GetBulletInitSpeedCoef();
+  valid=Predict(muzzle,speed,gun.GetCurrentSightsZeroing(),sightHeight,barrel[3],now,relative,Wind());
+ }
+}
