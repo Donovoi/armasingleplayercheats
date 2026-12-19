@@ -10,6 +10,9 @@ class OK_HeadLock
  static const int RIGHT=2;
  static const int MIDDLE=3;
  int button=MOUSE4;
+ bool crosshair=true;
+ protected float width,height;
+ protected vector forward;
  protected float retry;
  protected ref TraceParam line = new TraceParam();
 
@@ -69,21 +72,41 @@ class OK_HeadLock
   return false;
  }
 
- protected void Acquire(SCR_ChimeraCharacter player)
+ // Negative scores exclude a target from both acquisition and tracking.
+ protected float Score(SCR_ChimeraCharacter player,SCR_ChimeraCharacter unit,out vector point)
+ {
+  if (!Hostile(player,unit)) return -1;
+  float distance=vector.Distance(player.GetOrigin(),unit.GetOrigin());
+  if (distance>RANGE) return -1;
+  point=Head(unit);
+  if (!crosshair) return distance;
+
+  // A third-person camera can see a soldier behind the player's eyes.
+  vector offset=point-player.EyePosition();
+  if (forward[0]*offset[0]+forward[2]*offset[2]<=0) return -1;
+  vector screen=GetGame().GetWorkspace().ProjWorldToScreenNative(point,GetGame().GetWorld());
+  if (screen[2]<=0 || screen[0]<0 || screen[0]>=width || screen[1]<0 || screen[1]>=height) return -1;
+  float dx=screen[0]-width*0.5;
+  float dy=screen[1]-height*0.5;
+  return dx*dx+dy*dy;
+ }
+
+ protected void Acquire(SCR_ChimeraCharacter player,out vector aimPoint)
  {
   if (!GetGame().GetAIWorld()) return;
   array<AIAgent> agents={};
   GetGame().GetAIWorld().GetAIAgents(agents);
-  float best=RANGE;
+  float best=float.MAX;
   foreach (AIAgent agent : agents)
   {
    if (!agent) continue;
    SCR_ChimeraCharacter unit=SCR_ChimeraCharacter.Cast(agent.GetControlledEntity());
-   if (!Hostile(player,unit)) continue;
-   float d=vector.Distance(player.GetOrigin(),unit.GetOrigin());
-   if (d>best || !ClearView(player,unit,Head(unit))) continue;
-   best=d;
+   vector point;
+   float score=Score(player,unit,point);
+   if (score<0 || score>=best || !ClearView(player,unit,point)) continue;
+   best=score;
    target=unit;
+   aimPoint=point;
   }
  }
 
@@ -121,27 +144,39 @@ class OK_HeadLock
    return;
   }
   held=true;
-  if (target && (!Hostile(player,target) || vector.Distance(player.GetOrigin(),target.GetOrigin())>RANGE || !ClearView(player,target,Head(target))))
-   target=null;
   if (!target)
   {
    retry-=dt;
    if (retry>0) return;
-   Acquire(player);
-   if (!target) {retry=0.15; return;}
-   retry=0;
   }
-  Aim(player,cc,Head(target));
- }
 
- protected void Aim(ChimeraCharacter player,CharacterControllerComponent cc,vector point)
- {
-  vector origin=player.EyePosition();
   vector view[4];
   BaseWorld world=GetGame().GetWorld();
   world.GetCamera(world.GetCurrentCameraId(),view);
+  if (crosshair)
+  {
+   WorkspaceWidget space=GetGame().GetWorkspace();
+   if (!space) {target=null; return;}
+   space.GetScreenSize(width,height);
+   forward=view[2];
+  }
+  vector point;
+  if (target && (Score(player,target,point)<0 || !ClearView(player,target,point)))
+   target=null;
+  if (!target)
+  {
+   Acquire(player,point);
+   if (!target) {retry=0.15; return;}
+   retry=0;
+  }
+  Aim(player,cc,point,view[3]);
+ }
+
+ protected void Aim(ChimeraCharacter player,CharacterControllerComponent cc,vector point,vector camera)
+ {
+  vector origin=player.EyePosition();
   // Use the active first-person sight origin. A third-person camera is behind the soldier.
-  if (vector.Distance(view[3],origin)<0.50) origin=view[3];
+  if (vector.Distance(camera,origin)<0.50) origin=camera;
   vector direction=point-origin;
   vector angles=direction.VectorToAngles();
   if (angles[0]>180) angles[0]=angles[0]-360;

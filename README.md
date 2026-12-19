@@ -21,12 +21,22 @@ The launcher uses the same separate local profile as Omega Kit 1. Use the normal
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
-| Lock onto a head | Enable **Head lock** in F8 and click a mouse button option directly below it. Close the menu and hold the selected button. Release to aim freely. |
+| Lock onto a head | Enable **Head lock** in F8, then choose a mouse button and a targeting mode below it. Close the menu and hold the selected button. Release to aim freely. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
 
-**Mouse 4** (Back) is the default, including when upgrading from an older version. **Mouse 5** (Forward) selects the other thumb button. Either keeps right-click available for normal aiming. The orange button shows your saved choice. **RMB** selects right-click and **MMB** selects wheel click. Middle-click can also activate the game’s melee action.
+### Head lock
 
-**Head lock** starts off. It follows the nearest conscious hostile with a clear line of sight within 650 m, including enemies behind you. The same target stays selected until you release the button or it becomes unavailable. Keeping the button down lets the kit pick another target. You control firing. The lock pauses in menus, on the map, while free-looking, in vehicles and during cutscenes. Your setting persists across sessions.
+**Crosshair** is the default targeting mode. Aim near the enemy you want and hold your chosen button. The lock picks the visible enemy head closest to the centre of your screen. It ignores enemies behind you or outside the screen. If no head qualifies, you keep control of your aim.
+
+**Nearest to me** picks the enemy closest to your soldier. This can turn you around to face an enemy behind you.
+
+Both modes require a conscious hostile within 650 m and a clear line of sight to the head. The lock stays on that enemy while the target qualifies. Release and press again to pick a different head. If the target is lost while you hold the button, the kit looks again using the same mode. You control firing.
+
+**Mouse 4** (Back) and **Mouse 5** (Forward) keep right-click available for normal aiming. You can also choose **RMB** for right-click or **MMB** for wheel click. Middle-click can also activate the game’s melee action.
+
+Head lock starts off with Mouse 4 selected. The orange choices show the saved button and mode. Upgrading keeps your existing button and toggle. The lock pauses in menus, on the map, while free-looking, in vehicles and during cutscenes.
+
+### Other field controls
 
 **Head guide** works independently and displays aiming brackets. The detection bar estimates awareness from nearby AI. The objective guide follows tasks published by the mission. Inventory replenishment remembers carried supplies and requires free space. Save before spawning large objects or skipping mission triggers. See [the full guide](Read%20me.txt) for details and known limits.
 

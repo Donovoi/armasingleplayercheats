@@ -97,26 +97,32 @@ class OK_Panel
   actions.Insert(action);
  }
 
- protected void LockButton(OK_Kit kit,int id,string caption,int x,int width)
+ protected int ControlY(int row)
+ {
+  return 142+(row-1)*38;
+ }
+
+ protected void Choice(int row,int action,bool selected,string caption,int x,int width)
  {
   int tint=HOT;
   int color=PAPER;
-  if (kit.lockOn.button==id)
+  if (selected)
   {
    tint=ACCENT;
    color=INK;
   }
-  Tile(x,532,width,36,16+id,tint);
-  Line(caption,x,532,width,18,color,true,false,true);
+  int y=ControlY(row);
+  Tile(x,y,width,36,action,tint);
+  Line(caption,x,y,width,18,color,true,false,true);
  }
 
  protected void Control(int index, string title, string key, int value = -1)
  {
-  // Reserve rows 10 and 11 for Head lock and its four button choices.
+  // Rows 10-12 hold Head lock, its button and its targeting mode.
   int row=index;
   if (index==15) row=10;
-  else if (index>=10) row+=2;
-  int y = 142 + (row-1)*39;
+  else if (index>=10) row+=3;
+  int y = ControlY(row);
   Tile(1078,y,308,36,index,TILE);
   Line(title,1090,y,186,21,PAPER,true);
   string status = key;
@@ -245,16 +251,18 @@ class OK_Panel
   Control(8,"Enemy markers","",kit.enemies);
   Control(9,"Head guide","",kit.guide);
   Control(15,"Head lock","",kit.headLock);
-  LockButton(kit,OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
-  LockButton(kit,OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
-  LockButton(kit,OK_HeadLock.RIGHT,"RMB",1264,59);
-  LockButton(kit,OK_HeadLock.MIDDLE,"MMB",1326,60);
+  Choice(11,16,kit.lockOn.button==OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
+  Choice(11,17,kit.lockOn.button==OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
+  Choice(11,18,kit.lockOn.button==OK_HeadLock.RIGHT,"RMB",1264,59);
+  Choice(11,19,kit.lockOn.button==OK_HeadLock.MIDDLE,"MMB",1326,60);
+  Choice(12,20,kit.lockOn.crosshair,"Crosshair",1078,152);
+  Choice(12,21,!kit.lockOn.crosshair,"Nearest to me",1233,153);
   Control(10,"Detection bar","",kit.meter);
   Control(11,"Objective guide","",kit.route);
   Control(12,"Save position","F6");
   Control(13,"Return to pin","F7");
   Control(14,"Open map","F9");
-  Line("The mission keeps running.",1080,777,305,20,MUTED);
+  Line("The mission keeps running.",1080,792,305,20,MUTED);
   Box(0,850,1420,78,0xFF050B0F);
   string caption = "Select an entry";
   bool gear = false;
@@ -328,7 +336,7 @@ class OK_Panel
   if (!click || action<=0) return;
   if (action==70) {kit.Close(); return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if (action<20) {kit.Command(action); return;}
+  if (action<=21) {kit.Command(action); return;}
   kit.messageTime=0;
   if (action==71) list.Choose(0);
   if (action==72) list.Move(-9);

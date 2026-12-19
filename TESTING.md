@@ -17,8 +17,10 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 - With Head lock off, hold the right mouse button and verify normal aiming. Enable Head lock with Head guide and Enemy markers off. Select Mouse 4 and close the kit.
 - Check that right-click alone allows normal aiming. Hold Mouse 4 while aiming and check that the lock engages. Release Mouse 4 with right-click still down and verify it releases. Mouse 5 alone should have no effect. Repeat with Mouse 5 selected and Mouse 4 as the inactive button.
 - Change the binding with the toggle off, then save and reload. Check that the orange choice persists independently from the toggle. Repeat with RMB and MMB.
-- Place a friendly closer than two hostiles at different distances. Face the farther hostile. Hold the selected button and check that the nearer hostile gets the green bracket. The weapon should follow its head while the button is held. Check the on-screen distance and release to aim freely.
+- Choose Crosshair. Place a friendly close by, a hostile 7 m behind you, another 10 m ahead to one side and a third 18 m ahead. Aim at the farthest hostile and hold the selected button. Check that the green bracket follows the farthest head. Release, aim at the nearer visible hostile and hold again to select it.
+- Move the locked enemy behind the player while holding. Verify the lock moves to the remaining visible enemy. With only rear or off-screen hostiles left, check that the lock clears and the player stays facing forward. Repeat while aiming down sights.
+- Select Nearest to me with the same button. Check that the closest hostile can be acquired behind you. Save and reload each mode and confirm the mouse button is unchanged.
 - Hold again and break the line of sight with cover. Confirm the lock switches or clears. Check that the kit never fires. Open the map or F8 menu and verify that aim control stops. Toggle off and check that the selection persists across a restart.
-- Start from an older three-, nine- or ten-flag settings file. Previous toggles should survive, including Head lock when present. Verify Mouse 4 is selected by default.
+- Start from an older three-, nine- or ten-flag settings file. Previous toggles should survive, including Head lock when present. Verify Mouse 4 and Crosshair are selected by default. An eleven-digit file should keep its existing mouse button and start in Crosshair mode.
 
 The catalog checks verify resource references. Use in-game sampling for appearance, collision clearance, inventory behaviour and mission-specific AI.
