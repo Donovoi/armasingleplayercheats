@@ -8,6 +8,9 @@ class OK_Hud
  protected static const int GREEN = 0xFF56F2BE;
  protected static const int DARK = 0xDF051012;
  protected static const int MAX_LABELS = 24;
+ protected CanvasWidget ring;
+ protected ref array<ref CanvasWidgetCommand> ringLines={};
+ protected int ringSize=-1;
  protected Widget root, bar, track, noticeBox, objectiveBox;
  protected TextWidget status, objective, direction, destination, here, saved, notice, sight, lead, lockStatus;
  protected ref array<TextWidget> labels = {};
@@ -25,6 +28,9 @@ class OK_Hud
  {
   if (root) root.RemoveFromHierarchy();
   root = null;
+  ring=null;
+  ringSize=-1;
+  ringLines.Clear();
   labels.Clear();
   hostiles.Clear();
   distances.Clear();
@@ -91,6 +97,36 @@ class OK_Hud
   noticeBox=Rect(width/2-335,height-155,670,42,DARK);
   notice=Text(650,21,WHITE);
   for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
+ }
+
+ protected void DrawRadius(OK_HeadLock lock,bool visible)
+ {
+  if (!visible)
+  {
+   if (ring) ring.SetVisible(false);
+   return;
+  }
+  if (!ring)
+  {
+   ring=CanvasWidget.Cast(space.CreateWidget(WidgetType.CanvasWidgetTypeID,FLAGS | WidgetFlags.BLEND,Color.White,0,root));
+   if (!ring) return;
+   FrameSlot.SetSize(ring,width,height);
+  }
+  ring.SetVisible(true);
+  if (lock.radiusPercent==ringSize) return;
+  ringSize=lock.radiusPercent;
+  LineDrawCommand arc=new LineDrawCommand();
+  arc.m_iColor=0x90DCFFF2;
+  arc.m_fWidth=1.8;
+  arc.m_bShouldEnclose=true;
+  arc.m_Vertices={};
+  // Canvas vertices use device pixels even when frame slots use DPI-scaled units.
+  float w,h;
+  space.GetScreenSize(w,h);
+  ring.TessellateCircle(Vector(w/2,h/2,0),lock.Radius(w,h),100,arc.m_Vertices);
+  ringLines.Clear();
+  ringLines.Insert(arc);
+  ring.SetDrawCommands(ringLines);
  }
 
  protected void Scan(ChimeraCharacter player)
@@ -238,6 +274,8 @@ class OK_Hud
   placed.Clear();
   int used=0;
   float closest=Math.Min(height,width)*0.30;
+  if (kit.headLock && kit.lockOn.crosshair && kit.lockOn.radiusPercent>0)
+   closest=kit.lockOn.Radius(width,height);
   SCR_ChimeraCharacter focus;
   vector focusPoint;
   if (kit.enemies || (kit.guide && !mapUI))
@@ -300,7 +338,7 @@ class OK_Hud
    }
   }
   else if (focus)
-   kit.lockOn.prediction.Update(kit.player,focus,focusPoint);
+   kit.lockOn.prediction.Update(kit.player,focus,focusPoint,kit.pace);
   else return;
 
   // Brackets always mark the bone. Only the plus represents a projected aim point.
@@ -331,7 +369,8 @@ class OK_Hud
 
  void Update(OK_Kit kit,float dt,SCR_MapEntity mapUI)
  {
-  if (kit.open || (!mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
+  bool showRadius=!mapUI && kit.headLock && kit.lockOn.crosshair && kit.lockOn.showRing && kit.lockOn.radiusPercent>0 && !kit.player.IsInVehicle();
+  if (kit.open || (!showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;
@@ -348,6 +387,7 @@ class OK_Hud
   height=h;
   if (!root) Build();
   root.SetVisible(true);
+  DrawRadius(kit.lockOn,showRadius);
   scanTimer-=dt;
   goalTimer-=dt;
   if (scanTimer<=0 && (kit.meter || kit.enemies || kit.guide))

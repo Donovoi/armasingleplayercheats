@@ -16,6 +16,33 @@ class OK_HeadLock
  static const int LEFT=4;
  int button=MOUSE5;
  bool crosshair=true;
+ // Use the same fraction in native screen coordinates and the DPI-scaled HUD.
+ static const int DEFAULT_RADIUS=10;
+ int radiusPercent=DEFAULT_RADIUS;
+ bool showRing=true;
+
+ float Radius(float w,float h)
+ {
+  return Math.Min(w,h)*radiusPercent*0.01;
+ }
+
+ void AdjustRadius(int action)
+ {
+  Reset();
+  if (action==96) radiusPercent=0;
+  else if (action==97) radiusPercent=DEFAULT_RADIUS;
+  else if (action==94)
+  {
+   if (radiusPercent==0) radiusPercent=50;
+   else radiusPercent=Math.Max(2,radiusPercent-2);
+  }
+  else if (action==95 && radiusPercent!=0)
+  {
+   if (radiusPercent>=50) radiusPercent=0;
+   else radiusPercent+=2;
+  }
+ }
+
  protected float width,height;
  protected vector forward;
  protected float retry;
@@ -107,7 +134,10 @@ class OK_HeadLock
   if (screen[2]<=0 || screen[0]<0 || screen[0]>=width || screen[1]<0 || screen[1]>=height) return -1;
   float dx=screen[0]-width*0.5;
   float dy=screen[1]-height*0.5;
-  return dx*dx+dy*dy;
+  float gapSq=dx*dx+dy*dy;
+  float radius=Radius(width,height);
+  if (radiusPercent>0 && gapSq>radius*radius) return -1;
+  return gapSq;
  }
 
  protected void Acquire(SCR_ChimeraCharacter player,out vector aimPoint)
@@ -235,7 +265,7 @@ class OK_HeadLock
    if (!target) {retry=0.15; return;}
    retry=0;
   }
-  prediction.Update(player,target,point);
+  prediction.Update(player,target,point,kit.pace);
   Aim(player,cc,prediction.point,view[3]);
  }
 

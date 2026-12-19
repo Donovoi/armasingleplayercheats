@@ -99,7 +99,7 @@ class OK_HeadPrediction
   return true;
  }
 
- void Update(ChimeraCharacter player,ChimeraCharacter unit,vector now)
+ void Update(ChimeraCharacter player,ChimeraCharacter unit,vector now,OK_Pace pace)
  {
   valid=false;
   head=now;
@@ -110,7 +110,7 @@ class OK_HeadPrediction
   BaseWeaponManagerComponent manager=player.GetWeaponManager();
   if (!manager || player.IsInVehicle()) return;
   BaseWeaponComponent gun=manager.GetCurrentWeapon();
-  if (!gun) return;
+  if (!gun || OK_Kit.SpecialWeapon(gun)) return;
   BaseMuzzleComponent muzzle=gun.GetCurrentMuzzle();
   if (!muzzle || (muzzle.GetAmmoCount()<=0 && !muzzle.IsCurrentBarrelChambered())) return;
   vector barrel[4];
@@ -123,7 +123,7 @@ class OK_HeadPrediction
    world.GetCamera(world.GetCurrentCameraId(),view);
    sightHeight=Math.Clamp(vector.Dot(view[3]-barrel[3],view[1]),0,0.25);
   }
-  vector relative=Velocity(unit)-Velocity(player);
+  vector relative=Velocity(unit)-Velocity(player)+pace.ExtraVelocity(unit)-pace.ExtraVelocity(player);
   float speed=gun.GetInitialProjectileSpeed()*muzzle.GetBulletInitSpeedCoef();
   valid=Predict(muzzle,speed,gun.GetCurrentSightsZeroing(),sightHeight,barrel[3],now,relative,Wind());
  }

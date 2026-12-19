@@ -3,6 +3,12 @@ modded class SCR_PlayerController
 {
  protected ref OK_Kit m_OK_Kit;
 
+ vector OK_CameraOffset(ChimeraCharacter ch)
+ {
+  if (!m_OK_Kit || !m_OK_Kit.Local()) return vector.Zero;
+  return m_OK_Kit.handling.CameraOffset(ch);
+ }
+
  override void OnUpdate(float timeSlice)
  {
   super.OnUpdate(timeSlice);
@@ -45,6 +51,7 @@ class OK_Kit
  ref OK_Pace pace=new OK_Pace();
  ref OK_Carry carry=new OK_Carry();
  ref OK_Support team = new OK_Support();
+ ref OK_WeaponOptions handling=new OK_WeaponOptions();
  ref OK_HeadLock lockOn = new OK_HeadLock();
  bool meter = true;
  bool route = true;
@@ -76,7 +83,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20) return;
+  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -105,14 +112,24 @@ class OK_Kit
   }
   // Preserve hold-to-aim for existing profiles. Never save an active lock.
   lockOn.toggleMode=false;
-  if (line.Length()==20) lockOn.toggleMode=line.Substring(19,1)=="1";
+  if (line.Length()>=20) lockOn.toggleMode=line.Substring(19,1)=="1";
+  if (line.Length()==26)
+  {
+   handling.noRecoil=line.Substring(20,1)=="1";
+   handling.noSway=line.Substring(21,1)=="1";
+   handling.noSpread=line.Substring(22,1)=="1";
+   lockOn.showRing=line.Substring(23,1)=="1";
+   int size=line.Substring(24,2).ToInt();
+   if (size>=0 && size<=50 && size%2==0 && size.ToString(2)==line.Substring(24,2))
+    lockOn.radiusPercent=size;
+  }
   if (line.Length()>=19)
   {
    carry.enabled=line.Substring(15,1)=="1";
    for (int i=0;i<3;i++)
    {
     string value=line.Substring(16+i,1);
-    if ("01234".Contains(value)) pace.level[i]=value.ToInt();
+    if ("01234567".Contains(value)) pace.level[i]=value.ToInt();
    }
   }
  }
@@ -138,6 +155,11 @@ class OK_Kit
   if (carry.enabled) flags += "1"; else flags += "0";
   foreach (int limit : pace.level) flags+=limit.ToString();
   if (lockOn.toggleMode) flags+="1"; else flags+="0";
+  if (handling.noRecoil) flags+="1"; else flags+="0";
+  if (handling.noSway) flags+="1"; else flags+="0";
+  if (handling.noSpread) flags+="1"; else flags+="0";
+  if (lockOn.showRing) flags+="1"; else flags+="0";
+  flags+=lockOn.radiusPercent.ToString(2);
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -156,6 +178,7 @@ class OK_Kit
    player.GetDamageManager().EnableDamageHandling(true);
   protectedByKit = false;
   lockOn.Reset();
+  handling.Release();
   pace.Release();
   carry.Release();
   team.Release();
@@ -184,6 +207,7 @@ class OK_Kit
    stock.Load();
   }
   lockOn.Reset();
+  handling.RestoreAim();
   hud.Hide();
   open = true;
   keys.Reset();
@@ -205,7 +229,9 @@ class OK_Kit
   }
   Protect();
   field.Cloak(ch,ghost);
-  pace.Update(player,dt);
+  handling.Equip(player);
+  if (GetGame().GetInputManager() && !GetGame().GetInputManager().IsContextActive("CutsceneContext")) pace.Update(player,dt);
+  else pace.Release();
   carry.Update(player,dt);
   if (infinite) field.Supply(ch,dt);
   team.Update(player,dt);
@@ -241,11 +267,12 @@ class OK_Kit
   if (!input || (!onMap && GetGame().GetMenuManager().IsAnyMenuOpen()) || GetGame().GetMenuManager().IsAnyDialogOpen() || input.IsContextActive("CutsceneContext"))
   {
    lockOn.Reset();
+   handling.RestoreAim();
    hud.Hide();
    if (open || messageTime > 0) Close();
    return;
   }
-  if (onMap) lockOn.Reset();
+  if (onMap) {lockOn.Reset(); handling.RestoreAim();}
   if (onMap && open) Close();
   bool toggle = keys.Toggle();
   if (toggle && onMap && kitMap)
@@ -280,6 +307,7 @@ class OK_Kit
   }
   if (!open && !toggle && headLock) lockOn.Update(this,dt);
   else lockOn.Reset();
+  if (!open && !toggle) handling.Stabilize(lockOn.target!=null);
   hud.Update(this,dt,null);
   if (welcome > 0)
   {
@@ -352,11 +380,29 @@ class OK_Kit
   }
  }
 
+ // On 1.9.0.42 the portable WCS launcher can cause an access violation
+ // on both direct insertion and ordinary pickup. Mounted variants are separate.
+ static bool IsJavelin(string name)
+ {
+  return name.Contains("FGM148_Javelin/") || name.Contains("Ammo_Missile_FGM148");
+ }
+
+ static bool UnsafeLoadout(string name)
+ {
+  return IsJavelin(name) || name.Contains("_AT_Javelin.et");
+ }
+
+ static bool SpecialWeapon(BaseWeaponComponent gun)
+ {
+  if (!gun || !gun.GetOwner() || !gun.GetOwner().GetPrefabData()) return false;
+  return IsJavelin(gun.GetOwner().GetPrefabData().GetPrefabName());
+ }
+
  static void Refill(BaseWeaponManagerComponent mgr)
  {
   if (!mgr) return;
   BaseWeaponComponent weapon = mgr.GetCurrentWeapon();
-  if (weapon) TopUp(weapon.GetCurrentMagazine());
+  if (weapon && !SpecialWeapon(weapon)) TopUp(weapon.GetCurrentMagazine());
  }
 
  static void TopUp(BaseMagazineComponent mag)
@@ -394,6 +440,14 @@ class OK_Kit
    case 8: enemies = !enemies; break;
    case 9: guide = !guide; break;
    case 15: headLock = !headLock; lockOn.Reset(); break;
+   case 90: handling.noRecoil=!handling.noRecoil; break;
+   case 91: handling.noSway=!handling.noSway; break;
+   case 92: handling.noSpread=!handling.noSpread; break;
+   case 93: lockOn.showRing=!lockOn.showRing; break;
+   case 94:
+   case 95:
+   case 96:
+   case 97: lockOn.AdjustRadius(action); break;
    case 27:
    case 28:
     lockOn.Reset();
@@ -435,6 +489,7 @@ class OK_Kit
     Spare();
     return;
   }
+  if (action>=90 && action<=92) handling.Equip(player);
   if (action>=60 && action<=66)
   {
    pace.Adjust(action);
@@ -458,7 +513,7 @@ class OK_Kit
  void Spare()
  {
   BaseWeaponManagerComponent mgr = player.GetWeaponManager();
-  if (mgr && mgr.GetCurrentWeapon())
+  if (mgr && mgr.GetCurrentWeapon() && !SpecialWeapon(mgr.GetCurrentWeapon()))
   {
    BaseMagazineComponent mag = mgr.GetCurrentWeapon().GetCurrentMagazine();
    if (mag && mag.GetOwner() && mag.GetOwner().GetPrefabData())
@@ -478,6 +533,7 @@ class OK_Kit
  {
   if (stock.matches.IsEmpty()) return;
   int entry = stock.matches[stock.selected];
+  if (UnsafeLoadout(stock.items[entry])) {Notice("Disabled   /   WCS Javelin can crash on pickup");return;}
   if (stock.kinds[entry] > 0)
   {
    field.Place(this,entry);
@@ -490,6 +546,7 @@ class OK_Kit
  {
   if (spawnDelay > 0 || RplSession.Mode() != RplMode.None || Replication.IsRunning()) return;
   if (!player || player != GetGame().GetPlayerController().GetControlledEntity()) return;
+  if (UnsafeLoadout(name)) {Notice("Disabled   /   WCS Javelin can crash on pickup");return;}
   spawnDelay = 0.25;
   Resource resource = Resource.Load(name);
   if (!resource || !resource.IsValid())

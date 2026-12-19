@@ -202,6 +202,7 @@ class OK_Field
 
  protected bool Renewable(string path)
  {
+  if (OK_Kit.IsJavelin(path)) return false;
   return path.Contains("Prefabs/Items/Medicine/") || path.Contains("Prefabs/Items/Food/") ||
    path.Contains("Prefabs/Items/Equipment/") || path.Contains("Prefabs/Items/Demining/") ||
    path.Contains("Prefabs/Items/Fuel/") || path.Contains("Prefabs/Weapons/Grenades/") ||

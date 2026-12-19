@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{F54F6C453A8CB478}Prefabs/Weapons/Core/MachineGun_Base.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

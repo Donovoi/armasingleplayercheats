@@ -79,7 +79,7 @@ class OK_Launchers
   // The active component can be a slot wrapper around the inventory weapon.
   BaseWeaponComponent active=manager.GetCurrentWeapon();
   BaseMuzzleComponent empty;
-  if (autoReload && active && !cc.IsReloading())
+  if (autoReload && active && !OK_Kit.SpecialWeapon(active) && !cc.IsReloading())
   {
    BaseMuzzleComponent current=active.GetCurrentMuzzle();
    if (current && current.GetAmmoCount()==0 && !current.IsCurrentBarrelChambered()) empty=current;
@@ -88,7 +88,7 @@ class OK_Launchers
   manager.GetWeapons(weapons);
   foreach (BaseWeaponComponent weapon : weapons)
   {
-   if (!weapon) continue;
+   if (!weapon || OK_Kit.SpecialWeapon(weapon)) continue;
    array<BaseMuzzleComponent> muzzles={};
    weapon.GetMuzzlesList(muzzles);
    foreach (BaseMuzzleComponent muzzle : muzzles)

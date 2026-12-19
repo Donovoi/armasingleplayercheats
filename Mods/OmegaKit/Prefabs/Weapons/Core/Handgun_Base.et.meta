@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{EE7028E9DF49763A}Prefabs/Weapons/Core/Handgun_Base.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

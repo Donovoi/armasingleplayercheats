@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{9064206CBDE9CD95}Prefabs/Weapons/Core/Launcher_Base.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

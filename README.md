@@ -1,4 +1,4 @@
-# Omega Kit 3
+# Omega Kit 3.1
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -21,6 +21,7 @@ The launcher reuses the separate local profile from previous versions of Omega K
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
+| Weapon controls | Open **Aim** for No recoil, No weapon sway, No bullet spread and Crosshair radius. |
 | Lock onto a head | Enable **Head lock** under Player in F8. Choose **Toggle** to tap once to lock and again to release, or **Hold** to lock only while pressed. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
 
@@ -32,11 +33,11 @@ The launcher reuses the separate local profile from previous versions of Omega K
 
 **Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Each item must fit individually. Reorganize before switching it off if the pack is over capacity.
 
-**Movement speed** limits you, other soldiers on your side, and enemies separately. Use minus or plus to choose stop, 25%, 50%, 75%, or normal. Reset clears all three limits. This affects movement on foot. Injury and mission restrictions still apply.
+**Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts extend each ground step, subject to collision checks. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
 
 ### AI orders
 
-Aim at your destination before opening F8. Under **AI orders**, pick a friendly soldier within 250 m. The initial selection favors a nearby soldier on foot. **Follow me**, **Move**, **Defend**, **Attack**, and **Suppress** apply to the selected soldier’s group. Defend uses their position. Move, attack and suppress use the point under your aim. Cancel removes the kit order. AI responses depend on pathfinding, weapons, combat and scenario scripts.
+Aim at your destination before opening F8. Under **Orders**, pick a friendly soldier within 250 m. The initial selection favors a nearby soldier on foot. **Follow me**, **Move**, **Defend**, **Attack**, and **Suppress** apply to the selected soldier’s group. Defend uses their position. Move, attack and suppress use the point under your aim. Cancel removes the kit order. AI responses depend on pathfinding, weapons, combat and scenario scripts.
 
 For boarding, get in a vehicle yourself. Choose a soldier on foot, use the seat arrows to cycle through available roles, then click **Board selected soldier**. The kit places that one soldier directly in a free seat. Seat names and roles come from the vehicle. Use Refresh after a change in crew.
 
@@ -59,6 +60,20 @@ If a pack shows **Missing**, install it and its dependencies from the in-game Wo
 | Rally vehicles and gear, when loaded by the game | 63 |
 
 The WCS vehicles also require [WCS SpaceCore](https://reforger.armaplatform.com/workshop/5E389BB9F58B79A6). The repository holds resource references. The original authors distribute the add-ons through the [Reforger Workshop](https://reforger.armaplatform.com/workshop). The list is curated for spawning and excludes effects, internal templates, mission logic and many component parts. Add other loaded inventory prefabs using the instructions in [Read me.txt](Read%20me.txt).
+
+**WCS FGM148 Javelin** can crash Reforger 1.9.0.42 when the portable launcher enters inventory. The catalog still shows this launcher and the three AT Javelin soldiers, but disables spawning all four. Mounted variants are unchanged. Avoid picking up the portable launcher from the world or a crate. If a save already crashes on load, try a save from before the pickup.
+
+### Aim
+
+In **F8 → Aim**, the independent weapon switches start off. They follow your equipped weapon on foot. The kit removes its changes when you switch weapons or turn them off.
+
+- **No recoil** disables the weapon's linear kick, angular kick and aim turn.
+- **No weapon sway** compensates the measured movement of a raised weapon. Small animation and frame-to-frame movement can remain.
+- **No bullet spread** removes random muzzle dispersion. Gravity, wind and flight time still apply.
+
+Recoil and dispersion require a compatible weapon stats component. The add-on supplies this component for stock weapon families that lack it. Custom weapon scripts and mounted weapons may behave differently.
+
+**Crosshair radius** limits which heads can be acquired and tracked in Crosshair mode. Use **- / +** to adjust the radius from 2% to 50% of the shorter screen dimension, in 2% steps. **Default** restores 10%. **Full screen** removes the radius limit. **Show radius** hides or shows the circle independently of the limit. Nearest to me ignores this setting.
 
 ### Head lock and aiming guide
 
@@ -87,11 +102,11 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.zip
+python tools/build.py --zip Omega-Kit-3.1.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
 
-The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles distance selection, visibility checks and aiming while the mouse button is held. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The base catalog uses 1,663 world previews and 546 inventory items rendered by the game. Variants can share a representative image. `OK_Orders.c`, `OK_Support.c`, `OK_Carry.c` and `OK_Pace.c` handle squad orders, faction support, supplies and movement. To verify optional references as well, add `--validate-packs` followed by the path to the folder containing the Workshop add-ons to the game check.
+The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles target selection, visibility and Hold or Toggle input. `OK_WeaponOptions.c` applies reversible weapon settings. `OK_HeadPrediction.c` calculates the aiming marker. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The base catalog uses 1,663 world previews and 546 inventory items rendered by the game. Variants can share a representative image. `OK_Orders.c`, `OK_Support.c`, `OK_Carry.c` and `OK_Pace.c` handle squad orders, faction support, supplies and movement. To verify optional references as well, add `--validate-packs` followed by the path to the folder containing the Workshop add-ons to the game check.
 
 See [the test checklist](TESTING.md) for a campaign smoke test.

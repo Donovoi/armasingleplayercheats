@@ -80,7 +80,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   03",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.1",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -116,13 +116,14 @@ class OK_Panel
   Line(caption,x,y,width,18,color,true,false,true);
  }
 
- protected void Control(int index, string title, string key, int value = -1)
+ protected void Control(int index, string title, string key, int value = -1, int atRow = 0)
  {
   // Rows 10-13 hold Head lock, its button and its targeting mode.
   int row=index;
   if (index>=10) row+=4;
   if (index>=22 && index<=24) row=index-21;
   if (index==26) row=4;
+  if (atRow>0) row=atRow;
   int y = ControlY(row);
   Tile(1078,y,308,36,index,TILE);
   Line(title,1090,y,186,21,PAPER,true);
@@ -152,25 +153,62 @@ class OK_Panel
   Control(7,"Invisible to AI","",kit.ghost);
   Control(8,"Enemy markers","",kit.enemies);
   Control(9,"Head guide","",kit.guide);
-  string master="Head lock  OFF";
-  if (kit.headLock) master="Head lock  ON";
-  Choice(10,15,kit.headLock,master,1078,144);
-  Choice(10,27,!kit.lockOn.toggleMode,"Hold",1225,70);
-  Choice(10,28,kit.lockOn.toggleMode,"Toggle",1298,88);
-  Choice(11,16,kit.lockOn.button==OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
-  Choice(11,17,kit.lockOn.button==OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
-  Choice(11,18,kit.lockOn.button==OK_HeadLock.RIGHT,"RMB",1264,59);
-  Choice(11,19,kit.lockOn.button==OK_HeadLock.MIDDLE,"MMB",1326,60);
-  Choice(12,20,kit.lockOn.crosshair,"Crosshair",1078,152);
-  Choice(12,21,!kit.lockOn.crosshair,"Nearest to me",1233,153);
-  string assign="Assign   /   "+kit.lockOn.ButtonName();
-  if (kit.assigning) assign="Press a mouse button   /   Esc";
-  Choice(13,25,kit.assigning,assign,1078,308);
+  LockChoices(kit,10);
   Control(10,"Detection bar","",kit.meter);
   Control(11,"Objective guide","",kit.route);
   Control(12,"Save position","F6");
   Control(13,"Return to pin","F7");
   Control(14,"Open map","F9");
+ }
+
+ protected void LockChoices(OK_Kit kit,int row)
+ {
+  string master="Head lock  OFF";
+  if (kit.headLock) master="Head lock  ON";
+  Choice(row,15,kit.headLock,master,1078,144);
+  Choice(row,27,!kit.lockOn.toggleMode,"Hold",1225,70);
+  Choice(row,28,kit.lockOn.toggleMode,"Toggle",1298,88);
+  Choice(row+1,16,kit.lockOn.button==OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
+  Choice(row+1,17,kit.lockOn.button==OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
+  Choice(row+1,18,kit.lockOn.button==OK_HeadLock.RIGHT,"RMB",1264,59);
+  Choice(row+1,19,kit.lockOn.button==OK_HeadLock.MIDDLE,"MMB",1326,60);
+  Choice(row+2,20,kit.lockOn.crosshair,"Crosshair",1078,152);
+  Choice(row+2,21,!kit.lockOn.crosshair,"Nearest to me",1233,153);
+  string assign="Assign   /   "+kit.lockOn.ButtonName();
+  if (kit.assigning) assign="Press a mouse button   /   Esc";
+  Choice(row+3,25,kit.assigning,assign,1078,308);
+ }
+
+ protected void AimPage(OK_Kit kit)
+ {
+  Control(90,"No recoil","",kit.handling.noRecoil,1);
+  Control(91,"No weapon sway","",kit.handling.noSway,2);
+  Control(92,"No bullet spread","",kit.handling.noSpread,3);
+  Line("Applies to your equipped weapon.",1078,ControlY(4),308,18,MUTED);
+  Line("HEAD LOCK",1078,ControlY(5),308,19,GREEN,true);
+  LockChoices(kit,6);
+  Control(9,"Head guide","",kit.guide,10);
+
+  OK_HeadLock lock=kit.lockOn;
+  Line("CROSSHAIR RADIUS",1078,ControlY(12),308,19,GREEN,true);
+  string radius=lock.radiusPercent.ToString()+"%";
+  if (!lock.radiusPercent) radius="Full screen";
+  Choice(13,94,false,"-",1078,62);
+  Line(radius,1143,ControlY(13),178,22,ACCENT,true,false,true);
+  Choice(13,95,false,"+",1324,62);
+  Choice(14,97,lock.radiusPercent==OK_HeadLock.DEFAULT_RADIUS,"Default   10%",1078,152);
+  Choice(14,96,lock.radiusPercent==0,"Full screen",1233,153);
+  Control(93,"Show radius","",lock.showRing,15);
+  if (!lock.crosshair)
+  {
+   Line("Nearest to me ignores the radius.",1078,ControlY(17),308,18,ACCENT);
+   Line("Select Crosshair to use it.",1078,ControlY(18)-8,308,18,MUTED);
+  }
+  else
+  {
+   Line("Smaller circles keep the lock closer",1078,ControlY(17),308,18,MUTED);
+   Line("to the centre of your screen.",1078,ControlY(18)-8,308,18,MUTED);
+  }
  }
 
  protected void TeamPage(OK_Kit kit)
@@ -192,8 +230,8 @@ class OK_Panel
    Choice(row,61+2*idx,false,"+",1338,48);
   }
   Choice(13,66,false,"Reset all speeds",1078,308);
-  Line("Limits movement on foot. Normal",1078,ControlY(14),308,18,MUTED);
-  Line("restores the usual game speed.",1078,ControlY(15)-8,308,18,MUTED);
+  Line("On foot only. Boosts up to 16x.",1078,ControlY(14),308,18,MUTED);
+  Line("Walls and drops limit extra travel.",1078,ControlY(15)-8,308,18,MUTED);
  }
 
  protected void ModPage(OK_Kit kit)
@@ -291,7 +329,7 @@ class OK_Panel
   if (!Start(1420,928,0.5,0)) return;
   OK_Stock list = kit.stock;
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("03     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.1     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
   else
@@ -338,7 +376,8 @@ class OK_Panel
    if (idx == list.selected) Box(x,y,234,4,ACCENT);
    Picture(list,entry,x,y);
    Line(list.labels[entry],x+10,y+129,215,21,PAPER,true);
-   Line(list.sections[list.groups[entry]],x+10,y+158,215,17,MUTED);
+   if (OK_Kit.UnsafeLoadout(list.items[entry])) Line("Disabled   /   Crash risk",x+10,y+158,215,17,ACCENT,true);
+   else Line(list.sections[list.groups[entry]],x+10,y+158,215,17,MUTED);
   }
   Tile(1026,142,22,619,80,TILE);
   float thumb = Math.Max(36.0,619.0*3/(list.LastRow()+3));
@@ -350,10 +389,12 @@ class OK_Panel
   Line("<   Previous",303,784,121,21,PAPER,true);
   Line("Next   >",895,784,105,21,PAPER,true);
   Line("Scroll wheel     /     PgUp   PgDn",483,784,365,20,MUTED);
-  Choice(0,30,kit.tab==0,"Player",1078,76);
-  Choice(0,31,kit.tab==1,"Team",1157,69);
-  Choice(0,32,kit.tab==2,"AI orders",1229,87);
-  Choice(0,33,kit.tab==3,"Mods",1319,67);
+  Choice(0,30,kit.tab==0,"Player",1078,65);
+  Choice(0,46,kit.tab==4,"Aim",1146,47);
+  Choice(0,31,kit.tab==1,"Team",1196,57);
+  Choice(0,32,kit.tab==2,"Orders",1256,69);
+  Choice(0,33,kit.tab==3,"Mods",1328,58);
+  if (kit.tab==4) AimPage(kit);
   if (kit.tab==3) ModPage(kit);
   if (kit.tab==0) PlayerPage(kit);
   if (kit.tab==1) TeamPage(kit);
@@ -365,6 +406,12 @@ class OK_Panel
   {
    int item = list.matches[list.selected];
    caption = list.labels[item];
+   if (OK_Kit.UnsafeLoadout(list.items[item]))
+   {
+    Line(caption,33,872,610,24,PAPER,true);
+    Line("Disabled   /   WCS Javelin can crash on pickup",675,872,715,23,ACCENT,true,true);
+    return;
+   }
    gear = list.kinds[item] == 0;
    if (gear)
    {
@@ -431,10 +478,11 @@ class OK_Panel
   if (!click || action<=0) return;
   if (action==70) {kit.Close(); return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if (action<=28 || (action>=60 && action<=66)) {kit.Command(action); return;}
-  if (action>=30 && action<=33)
+  if (action<=28 || (action>=60 && action<=66) || (action>=90 && action<=97)) {kit.Command(action); return;}
+  if ((action>=30 && action<=33) || action==46)
   {
    kit.tab=action-30;
+   if (action==46) kit.tab=4;
    if (kit.tab==2) kit.orders.Refresh(kit.player);
    kit.messageTime=0;
    Draw(kit);

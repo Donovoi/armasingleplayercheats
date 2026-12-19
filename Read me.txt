@@ -1,4 +1,4 @@
-OMEGA KIT 3    /    Arma Reforger for Windows
+OMEGA KIT 3.1    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -72,16 +72,36 @@ TEAM
                      attachment rules and item restrictions still apply.
                      Lighten the load before switching back or removing it.
   Movement speed     Use minus and plus beside Me, My faction or Enemies.
-                     Choose stop, 25%, 50%, 75% or normal for movement on
-                     foot. Reset all speeds removes all three limits.
+                     Choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x.
+                     Reset all speeds returns everyone to Normal.
+                     Boosts extend movement on foot. Obstacles, uneven
+                     ground and low frame rates can limit actual speed.
+                     Save first. At 16x you may skip a mission trigger.
 
 Protection and ammo switches overlap. Turn off both the personal and
 faction switches for ordinary damage or ammunition use. Scripted damage,
 required mission deaths and faction changes may affect campaign progress.
 
+AIM
+
+Open F8 and select Aim. The three switches work independently on foot.
+  No recoil           Remove kick and aim turn on supported weapons.
+  No weapon sway      Steady a raised weapon. Slight motion can remain.
+  No bullet spread    Remove random dispersion. Wind and drop still apply.
+
+The switches start off. Custom weapons may lack the required components.
+The portable WCS Javelin can crash the game when it enters inventory.
+The kit blocks it and its three infantry loadouts. Avoid picking it up
+in the world. If needed, load a save from before the pickup.
+
+In Crosshair mode, adjust the circle with minus and plus. The radius
+ranges from 2% to 50% of the shorter side of your screen. Default is 10%.
+Full screen removes the limit. Show radius only controls the drawing.
+Nearest to me ignores the circle and can turn you towards a target behind you.
+
 AI ORDERS
 
-Aim at terrain or a target before opening F8. Pick AI orders. The arrows
+Aim at terrain or a target before opening F8. Pick Orders. The arrows
 cycle through friendly soldiers within 250 m. Refresh updates the list.
 
 Follow me, Move to aim, Defend here, Attack aim and Suppress aim apply to

@@ -5,9 +5,18 @@ root=Path(__file__).resolve().parents[1]
 mod=root/'Mods/OmegaKit'
 src=mod/'Scripts/Game'
 ids={'':0,'Scripts':0x5BE22D4A02273A1F,'Scripts/Game':0xB92491157EA3E4AD,
+     'Prefabs':0xC502C0D612FB13CE,
+     'Prefabs/Weapons':0x2C3B9D928B8D2D19,
+     'Prefabs/Weapons/Core':0xD29A185912D9EBF4,
+     'Prefabs/Weapons/Rifles':0x2846E4F6F77233F4,
+     'Prefabs/Weapons/Rifles/M14':0x11F8C85B79209B82,
+     'Prefabs/Weapons/Core/Handgun_Base.et':0xEE7028E9DF49763A,
+     'Prefabs/Weapons/Core/MachineGun_Base.et':0xF54F6C453A8CB478,
+     'Prefabs/Weapons/Core/Launcher_Base.et':0x9064206CBDE9CD95,
+     'Prefabs/Weapons/Rifles/M14/Rifle_M21_base.et':0x3FB5275A6505B323,
      'Configs':0xD4880364FF9B45A2,'Configs/System':0x0B6E41B384604038,
      'Configs/System/chimeraInputCommon.conf':0x795184CF9AD764DB}
-names=['']+sorted((p.relative_to(mod).as_posix() for p in mod.rglob('*') if p.is_dir() or p.suffix in ('.conf','.c')),key=str.lower)
+names=['']+sorted((p.relative_to(mod).as_posix() for p in mod.rglob('*') if p.is_dir() or p.suffix in ('.conf','.c','.et')),key=str.lower)
 binary=bytearray(struct.pack('<II',0,len(names)))
 for n in names:
     path=(n+'\0').encode()
@@ -52,8 +61,9 @@ launcher=(root/'Play Omega Kit.cmd').read_text()
 assert 'for %%G in ('+' '.join(ids_enabled[:-1])+')' in launcher
 assert ids_enabled[-1]=='6566A2D70498DA6B'  # Rally content is supplied by the scenario.
 assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()>=19)' in allcode
-assert 'if (line.Length()==20) lockOn.toggleMode=line.Substring(19,1)' in allcode
+assert 'if (line.Length()>=20) lockOn.toggleMode=line.Substring(19,1)' in allcode
 assert 'if (lockOn.toggleMode) flags+=' in allcode
+assert 'if (line.Length()==26)' in allcode and 'flags+=lockOn.radiusPercent.ToString(2)' in allcode
 assert 'OK_SPACE' in allcode and 'key.Split(" ",words,true)' in allcode
 print(f'{len(pack_refs)} optional pack entries.')
 if '--validate-game' in sys.argv:
@@ -61,7 +71,9 @@ if '--validate-game' in sys.argv:
     # The index has length-prefixed paths and a little-endian 64-bit resource ID.
     game=Path(sys.argv[sys.argv.index('--validate-game')+1])
     db=(game/'addons/data/resourceDatabase.rdb').read_bytes()
-    expected=set(items+art)
+    # An additive prefab must reference the same base resource as the installed game.
+    overlays={f'{{{guid:016X}}}{n}' for n,guid in ids.items() if n.endswith('.et')}
+    expected=set(items+art) | overlays
     for match in re.finditer(rb'(?:Prefabs(?:Editable)?|UI/Textures/EditorPreviews)/[\x20-\x7e]+?\.(?:et|edds)\x00',db):
         if struct.unpack_from('<I',db,match.start()-4)[0]!=len(match[0]): continue
         guid=struct.unpack_from('<Q',db,match.end()+6)[0]
@@ -97,5 +109,5 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.c','.rdb'}: archive.write(f,'Omega Kit 3/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.1/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive: assert archive.testzip() is None
