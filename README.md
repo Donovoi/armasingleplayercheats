@@ -1,4 +1,4 @@
-# Omega Kit 2
+# Omega Kit 3
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -8,21 +8,57 @@ An offline Arma Reforger add-on for Operation Omega and other single-player scen
 2. Close Reforger and run **Play Omega Kit.cmd**. If you use a different Steam library, set `GAME` in the launcher.
 3. Start or continue **Campaign → Operation Omega** with the add-on enabled. Press **F8** or **Insert** once you control your soldier.
 
-The launcher uses the same separate local profile as Omega Kit 1. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
+The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
 
 ## Controls
 
 | Action | Control |
 | --- | --- |
-| Browse 2,166 entries | Click a category, then a picture. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
-| Find something | Type a name. Backspace edits and Delete clears. |
+| Browse 2,209 base entries | Click a category, then a picture. Up to 2,442 entries with the optional content. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
+| Find something | Type words in any order, including spaces. Try `team fire US` or `M-16 4x20`. Backspace edits and Delete clears. |
 | Give or place | Click the orange button or press Enter. Tab drops gear. |
 | Protect, refill ammunition, restore stamina | F1, F2 and F3 in the kit |
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
-| Lock onto a head | Enable **Head lock** in F8, then choose a mouse button and a targeting mode below it. Close the menu and hold the selected button. Release to aim freely. |
+| Lock onto a head | Enable **Head lock** under Player in F8. Pick a button and targeting mode. Close the menu and hold the selected button. Release to aim freely. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, head guide, detection or objectives. |
+
+### Team
+
+**My vehicle** protects the vehicle you occupy, including a borrowed one. **Faction god mode** includes you, your faction’s soldiers, and its vehicles across the map. A vehicle’s current side takes precedence over its default side. A parked vehicle with no current side uses its default faction. Neutral or unassigned vehicles without a matching side are excluded. These options overlap. Turning one off leaves the other active.
+
+**Faction ammo** includes you, friendly infantry and vehicle magazines. Compatible rocket pods receive their default rockets. **Ammo** under Player also maintains two default reserve rounds for each reloadable launcher, including underbarrel grenade launchers. Allow room for ammunition. An empty active launcher requests a normal reload. A single-use tube still needs replacement.
+
+**Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Each item must fit individually. Reorganize before switching it off if the pack is over capacity.
+
+**Movement speed** limits you, other soldiers on your side, and enemies separately. Use minus or plus to choose stop, 25%, 50%, 75%, or normal. Reset clears all three limits. This affects movement on foot. Injury and mission restrictions still apply.
+
+### AI orders
+
+Aim at your destination before opening F8. Under **AI orders**, pick a friendly soldier within 250 m. The initial selection favors a nearby soldier on foot. **Follow me**, **Move**, **Defend**, **Attack**, and **Suppress** apply to the selected soldier’s group. Defend uses their position. Move, attack and suppress use the point under your aim. Cancel removes the kit order. AI responses depend on pathfinding, weapons, combat and scenario scripts.
+
+For boarding, get in a vehicle yourself. Choose a soldier on foot, use the seat arrows to cycle through available roles, then click **Board selected soldier**. The kit places that one soldier directly in a free seat. Seat names and roles come from the vehicle. Use Refresh after a change in crew.
+
+### Mods
+
+In **F8 → Mods**, turn on the packs you want, exit Reforger, and start **Play Omega Kit.cmd** again. A loaded pack’s entries can be hidden or shown immediately. The next launch applies changes to the loaded add-ons. A dependency may stay loaded while another pack needs it. Keep the same packs enabled when resuming a save that uses them. Make a separate save before changing your selection.
+
+If a pack shows **Missing**, install it and its dependencies from the in-game Workshop using the kit profile. The launcher looks in that profile and in the separate Omega Kit pack directory. It loads the saved selection from `profile/OmegaKitMods.txt`. Clear that file with Reforger closed to start with no optional packs.
+
+| Pack | Catalog entries |
+| --- | ---: |
+| [RIS Laser Attachments](https://reforger.armaplatform.com/workshop/5ABD0CB57F7E9EB1) | 18 |
+| [Bacon Suppressors](https://reforger.armaplatform.com/workshop/5AB301290317994A) | 6 |
+| [M110 DMR](https://reforger.armaplatform.com/workshop/5CA125536EE7430A) | 10 |
+| [Task Force Mattock Weapons](https://reforger.armaplatform.com/workshop/5B3ED33ADA805340) | 25 |
+| [WCS Armaments](https://reforger.armaplatform.com/workshop/629B2BA37EFFD577) | 9 |
+| [WCS JLTV](https://reforger.armaplatform.com/workshop/5C721177A220B42F) | 36 |
+| [WCS Stryker](https://reforger.armaplatform.com/workshop/5B02128D896F7DE8) | 24 |
+| [WCS M1A1](https://reforger.armaplatform.com/workshop/5D1880C4AD410C14) | 42 |
+| Rally vehicles and gear, when loaded by the game | 63 |
+
+The WCS vehicles also require [WCS SpaceCore](https://reforger.armaplatform.com/workshop/5E389BB9F58B79A6). The repository holds resource references. The original authors distribute the add-ons through the [Reforger Workshop](https://reforger.armaplatform.com/workshop). The list is curated for spawning and excludes effects, internal templates, mission logic and many component parts. Add other loaded inventory prefabs using the instructions in [Read me.txt](Read%20me.txt).
 
 ### Head lock
 
@@ -34,7 +70,7 @@ Both modes require a conscious hostile within 650 m and a clear line of sight to
 
 **Mouse 4** (Back) and **Mouse 5** (Forward) keep right-click available for normal aiming. You can also choose **RMB** for right-click or **MMB** for wheel click. Middle-click can also activate the game’s melee action.
 
-Head lock starts off with Mouse 4 selected. The orange choices show the saved button and mode. Upgrading keeps your existing button and toggle. The lock pauses in menus, on the map, while free-looking, in vehicles and during cutscenes.
+Head lock starts off with Mouse 5 selected. The previous Mouse 4 default migrates once to Mouse 5. To bind the front thumb button directly, click **Assign**, release the click, then press the desired mouse button. Esc cancels. The five standard mouse buttons are supported, including left click, which still fires. The kit saves the binding and targeting mode. The lock pauses in menus, on the map, while free-looking, in vehicles and during cutscenes.
 
 ### Other field controls
 
@@ -47,11 +83,11 @@ The Windows build used for development was 1.9.0.37. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-2.zip
+python tools/build.py --zip Omega-Kit-3.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
 
-The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles distance selection, visibility checks and aiming while the mouse button is held. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The two catalog files reference original resources by name. Each of the 1,663 world entries has a thumbnail. Some variants share a picture and 37 crates use a similar model as their preview. The 503 inventory entries use the game's item preview renderer.
+The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles distance selection, visibility checks and aiming while the mouse button is held. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The base catalog uses 1,663 world previews and 546 inventory items rendered by the game. Variants can share a representative image. `OK_Orders.c`, `OK_Support.c`, `OK_Carry.c` and `OK_Pace.c` handle squad orders, faction support, supplies and movement. To verify optional references as well, add `--validate-packs` followed by the path to the folder containing the Workshop add-ons to the game check.
 
 See [the test checklist](TESTING.md) for a campaign smoke test.

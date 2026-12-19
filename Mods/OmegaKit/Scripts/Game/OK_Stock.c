@@ -9,7 +9,8 @@ class OK_Stock
  ref array<int> matches = {};
  int group;
  int selected;
- string query;
+ string query,source;
+ ref OK_Packs packs=new OK_Packs();
 
  static const int PAGE = 9;
  ref array<string> tabs = {"All","Weapons","Ammunition","Attachments","Explosives","Medical","Gear","Clothing","Vehicles","Helicopters","Crates","People","Teams","Emplacements","Fortifications","Props","Structures","Compositions"};
@@ -25,7 +26,8 @@ class OK_Stock
  void Section(string title, int typeId = 0)
  {
   kind = typeId;
-  sections.Insert(title);
+  if (source.IsEmpty()) sections.Insert(title);
+  else sections.Insert(source+" / "+title);
   currentTab = tabs.Find(title);
   switch (title)
   {
@@ -64,6 +66,7 @@ class OK_Stock
   search.Replace("_", "");
   search.Replace(" ", "");
   search.Replace("-", "");
+  search.Replace(".", "");
   if (search.Contains("fielddressing")) search += "bandage";
   if (search.Contains("stanag")) search += "m16";
   if (search.Contains("m14")) search += "m21";
@@ -81,6 +84,8 @@ class OK_Stock
  {
   OK_Catalog.Load(this);
   OK_WorldCatalog.Load(this);
+  OK_Additional.Load(this);
+  OK_PackCatalog.Load(this,packs);
   LoadExtra();
   counts.Resize(tabs.Count());
   counts[0] = items.Count();
@@ -131,16 +136,22 @@ class OK_Stock
   matches.Clear();
   string key = query;
   key.ToLower();
-  bool home = key.IsEmpty() && group == 0;
+  key.Replace("-","");
+  key.Replace(".","");
+  array<string> words={};
+  key.Split(" ",words,true);
+  bool home = words.IsEmpty() && group == 0;
   if (home) matches.InsertAll(featured);
   foreach (int i, int section : categories)
   {
    if (home && featured.Contains(i)) continue;
-   if (!key.IsEmpty())
+   if (words.IsEmpty() && group && section!=group) continue;
+   bool found=true;
+   foreach (string word : words)
    {
-    if (keywords[i].Contains(key)) matches.Insert(i);
+    if (!keywords[i].Contains(word)) {found=false; break;}
    }
-   else if (!group || section == group) matches.Insert(i);
+   if (found) matches.Insert(i);
   }
  }
 

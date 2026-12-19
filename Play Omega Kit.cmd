@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 2 - Arma Reforger
+title Omega Kit 3 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -37,9 +37,26 @@ goto waitForSteam
 :launch
 if not exist "%SAVES%\" mkdir "%SAVES%"
 if not exist "%SAVES%\" goto problem
+set "PACKS=%USERPROFILE%\Documents\My Games\ArmaReforger-OmegaKit-Packs\addons"
+set "LOAD=72EF9596CA7BD813"
+if exist "%PACKS%\" set "MODS=%MODS%,%PACKS%"
+set "CHOICES=%SAVES%\profile\OmegaKitMods.txt"
+if exist "%CHOICES%" (
+  for %%G in (5ABD0CB57F7E9EB1 5AB301290317994A 5CA125536EE7430A 5B3ED33ADA805340 629B2BA37EFFD577 5C721177A220B42F 5B02128D896F7DE8 5D1880C4AD410C14) do (
+    findstr /L /X /C:"%%G" "%CHOICES%" >nul && call :enable %%G
+  )
+)
 echo Choose Campaign and open Operation Omega. Press F8 for the kit and F9 for the map.
-start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons 72EF9596CA7BD813
+start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD%
 if errorlevel 1 goto problem
+exit /b 0
+:: Only known IDs reach the command line. Reforger mounts their dependencies.
+:enable
+for /d %%P in ("%PACKS%\*_%1" "%SAVES%\addons\*_%1") do if exist "%%~fP\*.gproj" (
+  set "LOAD=%LOAD%,%1"
+  exit /b 0
+)
+echo Skipping unavailable pack %1
 exit /b 0
 :problem
 pause

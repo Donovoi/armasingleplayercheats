@@ -6,7 +6,8 @@ class OK_Keys
   KeyCode.KC_M, KeyCode.KC_N, KeyCode.KC_O, KeyCode.KC_P, KeyCode.KC_Q, KeyCode.KC_R,
   KeyCode.KC_S, KeyCode.KC_T, KeyCode.KC_U, KeyCode.KC_V, KeyCode.KC_W, KeyCode.KC_X,
   KeyCode.KC_Y, KeyCode.KC_Z, KeyCode.KC_0, KeyCode.KC_1, KeyCode.KC_2, KeyCode.KC_3,
-  KeyCode.KC_4, KeyCode.KC_5, KeyCode.KC_6, KeyCode.KC_7, KeyCode.KC_8, KeyCode.KC_9
+  KeyCode.KC_4, KeyCode.KC_5, KeyCode.KC_6, KeyCode.KC_7, KeyCode.KC_8, KeyCode.KC_9,
+  KeyCode.KC_SPACE, KeyCode.KC_MINUS, KeyCode.KC_PERIOD
  };
  protected ref array<KeyCode> controls = {
   KeyCode.KC_F1, KeyCode.KC_F2, KeyCode.KC_F3, KeyCode.KC_F4, KeyCode.KC_F5,
@@ -17,7 +18,7 @@ class OK_Keys
  protected ref map<int,string> bindings = new map<int,string>();
  protected bool hasBindings;
  protected ref set<int> held = new set<int>();
- protected const string ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+ protected const string ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.";
 
  void OK_Keys()
  {
@@ -66,6 +67,9 @@ class OK_Keys
   bindings.Insert(KeyCode.KC_7, "OK_7");
   bindings.Insert(KeyCode.KC_8, "OK_8");
   bindings.Insert(KeyCode.KC_9, "OK_9");
+  bindings.Insert(KeyCode.KC_SPACE, "OK_SPACE");
+  bindings.Insert(KeyCode.KC_MINUS, "OK_MINUS");
+  bindings.Insert(KeyCode.KC_PERIOD, "OK_PERIOD");
   bindings.Insert(KeyCode.KC_F1, "OK_F1");
   bindings.Insert(KeyCode.KC_F2, "OK_F2");
   bindings.Insert(KeyCode.KC_F3, "OK_F3");
@@ -137,6 +141,25 @@ class OK_Keys
  {
   if (hasBindings) GetGame().GetInputManager().ActivateContext("OK_MenuContext");
   OK_Stock list = kit.stock;
+  if (kit.assigning)
+  {
+   if (Press(KeyCode.KC_ESCAPE))
+   {
+    kit.assigning=false;
+    kit.panel.Draw(kit);
+    return;
+   }
+   int button=kit.lockOn.ReadMouse();
+   // Do not bind the click that opened this prompt.
+   if (button<0) kit.ready=true;
+   else if (kit.ready)
+   {
+    kit.assigning=false;
+    kit.panel.ResetMouse();
+    kit.BindButton(button);
+   }
+   return;
+  }
   if (Press(KeyCode.KC_ESCAPE))
   {
    kit.Close();
@@ -167,9 +190,11 @@ class OK_Keys
   else refresh = false;
   foreach (int k, KeyCode code : letters)
   {
-   if (Press(code) && list.query.Length() < 26)
+   if (Press(code) && list.query.Length() < 40)
    {
-    list.query += ALPHABET.Substring(k,1);
+    string character=ALPHABET.Substring(k,1);
+    if (character==" " && (list.query.IsEmpty() || list.query.EndsWith(" "))) continue;
+    list.query += character;
     list.Filter();
     refresh = true;
    }

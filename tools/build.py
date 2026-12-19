@@ -26,18 +26,34 @@ else:
 allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted(src.glob('*.c')))
 assert not any(t in allcode for t in ('OKTest','RequestClose(', 'SetActionValue(', 'Rpc(', 'RplRpc('))
 assert 'Replication.IsRunning()' in allcode and 'RplMode.None' in allcode
-items=re.findall(r'stock.Add\("[^"]+", "(\{[A-F0-9]{16}\}[^"]+\.et)"',allcode)
+optional=(src/'OK_PackCatalog.c').read_text(encoding='utf-8')
+stockcode=allcode.replace(optional,'')
+items=re.findall(r'stock.Add\("[^"]+", "(\{[A-F0-9]{16}\}[^"]+\.et)"',stockcode)
 assert len(items)==len(set(items)) and len(items)>2000
-labels=re.findall(r'stock.Add\("([^"]+)",',allcode)
+labels=re.findall(r'stock.Add\("([^"]+)",',stockcode)
 assert len(labels)==len(items)==len(set(labels)), 'Expected unique names and valid resource IDs'
 pins=re.search(r'array<string> pinned = \{(.+?)\};',allcode)
 assert pins and set(re.findall('"([^"]+)"',pins[1]))<=set(labels)
 assert len(set(n[:18] for n in items))==len(items), 'Duplicate prefab GUID'
-art=re.findall(r'"(\{[A-F0-9]{16}\}[^"]+\.edds)"',allcode)
+art=re.findall(r'"(\{[A-F0-9]{16}\}[^"]+\.edds)"',stockcode)
 world=(src/'OK_WorldCatalog.c').read_text(encoding='utf-8')
 assert world.count('stock.Add(')==len(art), 'World entry missing a thumbnail'
 assert all(n.startswith('{') and 'EditorPreviews/' in n for n in art)
-assert allcode.count('stock.Add("')==len(items)
+assert stockcode.count('stock.Add("')==len(items)
+pack_refs=re.findall(r'stock.Add\("[^"]+", "(\{[A-F0-9]{16}\}[^"]+\.et)"',optional)
+assert len(pack_refs)==len(set(pack_refs))==optional.count('stock.Add("')
+assert not set(items).intersection(pack_refs)
+assert all('EditorPreviews/' in row for row in optional.splitlines() if '.edds"' in row)
+packs=(src/'OK_Packs.c').read_text(encoding='utf-8')
+ids_enabled=re.findall(r'"([A-F0-9]{16})"',packs.split('ids={')[1].split('}')[0])
+assert len(ids_enabled)==len(set(ids_enabled))==optional.count('if (packs.Visible(')
+assert all(f'if (packs.Visible({i})) Pack{i}(stock);' in optional for i in range(len(ids_enabled)))
+launcher=(root/'Play Omega Kit.cmd').read_text()
+assert 'for %%G in ('+' '.join(ids_enabled[:-1])+')' in launcher
+assert ids_enabled[-1]=='6566A2D70498DA6B'  # Rally content is supplied by the scenario.
+assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()==19)' in allcode
+assert 'OK_SPACE' in allcode and 'key.Split(" ",words,true)' in allcode
+print(f'{len(pack_refs)} optional pack entries.')
 if '--validate-game' in sys.argv:
     # Verify the installation supplies every referenced stock prefab and preview.
     # The index has length-prefixed paths and a little-endian 64-bit resource ID.
@@ -50,6 +66,21 @@ if '--validate-game' in sys.argv:
         expected.discard('{%016X}'%guid+match[0][:-1].decode())
     if expected: raise SystemExit('Missing or changed resources\n'+'\n'.join(sorted(expected)))
     print(f'Game index matches {len(items)} prefab references and {len(art)} preview references.')
+if '--validate-packs' in sys.argv:
+    if '--validate-game' not in sys.argv: raise SystemExit('Pass --validate-game as well')
+    folder=Path(sys.argv[sys.argv.index('--validate-packs')+1])
+    for i,code in enumerate(ids_enabled):
+        addon=game/'addons/rally' if i==len(ids_enabled)-1 else next(folder.glob('*_'+code),None)
+        if not addon: raise SystemExit('Pack not installed: '+code)
+        db=(addon/'resourceDatabase.rdb').read_bytes()
+        chunk=optional.split(' static void Pack'+str(i)+'(OK_Stock stock)')[1].split('\n }')[0]
+        expected=re.findall(r'"\{([A-F0-9]{16})\}([^"]+\.(?:edds|et))"',chunk)
+        assert expected
+        for guid,path in expected:
+            token=path.encode()+b'\0'
+            pos=db.find(struct.pack('<I',len(token))+token)
+            assert pos>=0 and struct.unpack_from('<Q',db,pos+4+len(token)+6)[0]==int(guid,16),path
+        print(f'{addon.name}: {len(expected)} references verified.')
 conf=(mod/'Configs/System/chimeraInputCommon.conf').read_text()
 bindings=set(re.findall(r'Action (OK_\w+) \{',conf))
 mouse_actions=set(re.findall(r'GetActionTriggered\("(OK_Mouse\d+)"\)',allcode))
@@ -64,5 +95,5 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.c','.rdb'}: archive.write(f,'Omega Kit 2/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.c','.rdb'}: archive.write(f,'Omega Kit 3/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive: assert archive.testzip() is None

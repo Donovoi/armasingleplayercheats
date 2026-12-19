@@ -21,6 +21,17 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 - Move the locked enemy behind the player while holding. Verify the lock moves to the remaining visible enemy. With only rear or off-screen hostiles left, check that the lock clears and the player stays facing forward. Repeat while aiming down sights.
 - Select Nearest to me with the same button. Check that the closest hostile can be acquired behind you. Save and reload each mode and confirm the mouse button is unchanged.
 - Hold again and break the line of sight with cover. Confirm the lock switches or clears. Check that the kit never fires. Open the map or F8 menu and verify that aim control stops. Toggle off and check that the selection persists across a restart.
-- Start from an older three-, nine- or ten-flag settings file. Previous toggles should survive, including Head lock when present. Verify Mouse 4 and Crosshair are selected by default. An eleven-digit file should keep its existing mouse button and start in Crosshair mode.
+- Start from an older three-, nine- or ten-flag settings file. Previous toggles should survive, including Head lock when present. Verify Mouse 5 and Crosshair are selected by default. The old Mouse 4 default moves to Mouse 5 on upgrade. Save Mouse 4 in the current build, reload and verify it stays selected.
+
+- Click Assign with the left button held. Release and press a side button. Verify that the initial click is ignored, Esc cancels, and the binding persists after a restart.
+
+## Team, inventory and add-ons
+
+- Compare `US rifleman` and `rifleman US`. Search with spaces, a hyphen, a period and a missing word. Confirm that clearing the search restores the category.
+- Spawn US and USSR riflemen, a Humvee and a BTR. Compare damage handling before, during and after faction protection. Empty a friendly magazine and mounted belt. Confirm refill and check that enemy rounds stay unchanged. Enter and leave a vehicle with only My vehicle enabled.
+- Adjust all three movement limits independently and reset. Include a neutral spectator. Switch faction, change character and reload a save to check cleanup.
+- Fill a worn backpack beyond its normal weight. Check volume and weight while enabled, when the pack is removed and after disabling the switch. Fire an RPG-7 and an M203 repeatedly. Verify replacement rounds and check the empty-bag and full-bag cases.
+- In a helicopter, board a copilot, a gunner and a passenger. Try stale, occupied and reserved seats. Test follow, move, defend, attack, suppress and cancel with a solo AI and a squad. Confirm existing mission waypoints are preserved.
+- Launch with no packs, then enable each installed pack and restart. Check that an enabled pack appears in search and toggling it off immediately removes those entries. Test M110 and WCS dependencies. Verify all optional references with the build tool and `--validate-packs`.
 
 The catalog checks verify resource references. Use in-game sampling for appearance, collision clearance, inventory behaviour and mission-specific AI.

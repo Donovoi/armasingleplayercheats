@@ -1,4 +1,4 @@
-OMEGA KIT 2    /    Arma Reforger for Windows
+OMEGA KIT 3    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -20,10 +20,11 @@ BROWSING AND SPAWNING
 Click a category, click a card and click the orange button at the bottom.
 Scroll with the wheel or drag the orange scrollbar. Previous and Next
 move the selection one page. Type a name to search the entire catalog.
-Try M151, bandage, BTR70, US Fire Team (type USFIRETEAM), or helicopter.
+Spaces work. Every word must match and the order is up to you.
+Try M151, bandage, BTR70, team fire US, or M-16 4x20.
 Click Clear to reset the search. Click any field control to use it.
 
-  Letters / numbers   Search across all categories
+  Letters and digits  Search across all categories. Space separates words.
   Backspace / Delete  Remove one letter / clear the search
   Left / Right        Switch categories
   Up / Down           Select the previous / next entry
@@ -41,7 +42,7 @@ The game supplies all pictures. Related variants and some crates share a represe
 FIELD CONTROLS
 
   F1   Toggle damage protection for your soldier
-  F2   Refill the magazine in your active weapon
+  F2   Refill magazines and replenish RPG and GL reserves
   F3   Toggle unlimited stamina
   F4   Fully heal your soldier
   F5   Give yourself a spare matching the loaded magazine
@@ -50,7 +51,79 @@ Infinite items remembers the highest number of each carried consumable
 since you enabled it. It refills spare magazines and replaces missing
 items such as dressings and grenades when space allows. Dropping one also
 counts. Turn it off before reorganizing your loadout. Turn it back on to
-capture the new supplies. Storage space and weight limits still apply.
+capture the new supplies. Leave room for two default
+reserve rounds per launcher. Reloadable launchers use normal reload
+animations. The kit requests a reload when the active launcher is empty.
+A disposable launcher still needs a new tube.
+
+TEAM
+
+  My vehicle         Protect the vehicle you occupy, including a passenger
+                     seat. Changing vehicles moves protection to your ride.
+  Faction god mode   Protect your soldier, soldiers in your faction and
+                     vehicles on your side, including parked vehicles with
+                     a matching default faction. Occupation may change sides.
+  Faction ammo       Include your faction in magazine and launcher supply.
+                     This includes you, mounted magazines and compatible
+                     rocket pods.
+  Bottomless pack    Equip a backpack. Its contents stop using weight and
+                     space while enabled. The pack itself keeps its weight.
+                     Items must still fit individually. Normal slots,
+                     attachment rules and item restrictions still apply.
+                     Lighten the load before switching back or removing it.
+  Movement speed     Use minus and plus beside Me, My faction or Enemies.
+                     Choose stop, 25%, 50%, 75% or normal for movement on
+                     foot. Reset all speeds removes all three limits.
+
+Protection and ammo switches overlap. Turn off both the personal and
+faction switches for ordinary damage or ammunition use. Scripted damage,
+required mission deaths and faction changes may affect campaign progress.
+
+AI ORDERS
+
+Aim at terrain or a target before opening F8. Pick AI orders. The arrows
+cycle through friendly soldiers within 250 m. Refresh updates the list.
+
+Follow me, Move to aim, Defend here, Attack aim and Suppress aim apply to
+the selected soldier's group. Defend uses the soldier's current position.
+Cancel order removes the kit's order. The AI chooses how to execute orders.
+Combat, available weapons, pathfinding and scripts can take priority.
+
+To board, enter your vehicle first. Choose a nearby soldier on foot and
+use the seat arrows to choose an open driver, copilot, gunner or passenger
+position where available. Board selected soldier places that soldier in
+the seat. Repeat for more crew. The kit skips occupied and reserved seats.
+
+MODS
+
+F8 opens the kit. Click Mods. Select a pack, exit the game and run
+Play Omega Kit.cmd again. ON means the pack's entries are visible. Turning
+a pack off hides them immediately. Restart to unload its code. A dependency
+can remain loaded while another pack uses it. Avoid disabling a pack that
+a current save needs. Keep a separate save before changing the list.
+
+The kit contains references to the authors' work. Workshop files are
+separate. If Missing appears, install the matching pack and dependencies
+in the game's Workshop from the kit profile. Search these names or IDs.
+
+  RIS Laser Attachments       5ABD0CB57F7E9EB1
+  Bacon Suppressors           5AB301290317994A
+  M110 DMR                    5CA125536EE7430A
+  Task Force Mattock Weapons  5B3ED33ADA805340
+  WCS_Armaments               629B2BA37EFFD577
+  WCS_JLTV                    5C721177A220B42F
+  WCS_Stryker                 5B02128D896F7DE8
+  WCS_M1A1                    5D1880C4AD410C14
+  WCS_SpaceCore               5E389BB9F58B79A6   Vehicle dependency
+
+Rally vehicles and gear appear when the game loads Rally content.
+The launcher checks the kit profile and this separate pack folder.
+
+  Documents\My Games\ArmaReforger-OmegaKit-Packs\addons
+
+If an update breaks a Workshop pack, exit Reforger and clear the contents
+of profile\OmegaKitMods.txt in the kit profile. Relaunch with the kit.
+The original downloads stay on disk.
 
 TRAVEL
 
@@ -82,11 +155,15 @@ to centre the map again. Toggle the other overlays from the F8 menu.
   Head guide        A bracket follows the enemy head closest to the
                     screen centre. Green means aligned. You aim and fire.
                     Cover, range and bullet drop still matter.
-  Head lock         In F8, turn on Head lock. Pick a button and a mode
-                    in the two rows below it. Orange shows your choices.
+  Head lock         In F8, pick Player. Turn on Head lock. Pick a mode.
+                    Click Assign, release the click, then press the button
+                    you want. Esc cancels. Left click also fires.
+                    The front thumb button normally sends Forward. If
+                    remapped, set it to Forward in Logi Options+ for the
+                    game. Assignment listens for five mouse buttons.
 
-                    Mouse 4   Back thumb button (default)
-                    Mouse 5   Forward thumb button
+                    Mouse 4   Back thumb button
+                    Mouse 5   Forward thumb button (default)
                     RMB       Right mouse button
                     MMB       Middle mouse button (wheel click)
 
@@ -110,6 +187,7 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     its standard Back and Forward functions. MMB can also
                     trigger the game's melee action. Head lock starts off.
                     The kit saves your toggle, button and targeting mode.
+                    The old Back default moves to Forward on upgrade.
   Detection bar     Estimates nearby AI awareness from their perception
                     records. It can lag behind an enemy or a scripted alert.
   Objective guide   Shows the assigned task or an active visible task.

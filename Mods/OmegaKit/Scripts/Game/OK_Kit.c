@@ -42,10 +42,15 @@ class OK_Kit
  bool stamina;
  bool infinite, ghost, enemies, guide;
  bool headLock;
+ ref OK_Pace pace=new OK_Pace();
+ ref OK_Carry carry=new OK_Carry();
+ ref OK_Support team = new OK_Support();
  ref OK_HeadLock lockOn = new OK_HeadLock();
  bool meter = true;
  bool route = true;
- bool open;
+ bool open, assigning, ready;
+ int tab;
+ ref OK_Orders orders=new OK_Orders();
  bool protectedByKit;
  ChimeraCharacter player;
  ref OK_Stock stock;
@@ -56,7 +61,7 @@ class OK_Kit
  float messageTime;
  float welcome;
  string message;
- float spawnDelay;
+ float spawnDelay, roundTimer;
  int mapFrames;
  bool kitMap;
 
@@ -71,7 +76,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length() != 3 && (line.Length() < 9 || line.Length() > 12)) return;
+  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -86,10 +91,27 @@ class OK_Kit
   if (line.Length()>=11)
   {
    int savedButton=line.Substring(10,1).ToInt();
-   if (savedButton>=OK_HeadLock.MOUSE4 && savedButton<=OK_HeadLock.MIDDLE)
+   // The previous default was Back. Start this upgrade on the front button.
+   if (line.Length()<15 && savedButton==OK_HeadLock.MOUSE4) savedButton=OK_HeadLock.MOUSE5;
+   if (savedButton>=OK_HeadLock.MOUSE4 && savedButton<=OK_HeadLock.LEFT)
     lockOn.button=savedButton;
   }
-  if (line.Length()==12) lockOn.crosshair = line.Substring(11,1) != "0";
+  if (line.Length()>=12) lockOn.crosshair = line.Substring(11,1) != "0";
+  if (line.Length()>=15)
+  {
+   team.ride=line.Substring(12,1)=="1";
+   team.shield=line.Substring(13,1)=="1";
+   team.supply=line.Substring(14,1)=="1";
+  }
+  if (line.Length()==19)
+  {
+   carry.enabled=line.Substring(15,1)=="1";
+   for (int i=0;i<3;i++)
+   {
+    string value=line.Substring(16+i,1);
+    if ("01234".Contains(value)) pace.level[i]=value.ToInt();
+   }
+  }
  }
 
  void Save()
@@ -107,6 +129,11 @@ class OK_Kit
   if (headLock) flags += "1"; else flags += "0";
   flags += lockOn.button.ToString();
   if (lockOn.crosshair) flags += "1"; else flags += "0";
+  if (team.ride) flags += "1"; else flags += "0";
+  if (team.shield) flags += "1"; else flags += "0";
+  if (team.supply) flags += "1"; else flags += "0";
+  if (carry.enabled) flags += "1"; else flags += "0";
+  foreach (int limit : pace.level) flags+=limit.ToString();
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -125,6 +152,10 @@ class OK_Kit
    player.GetDamageManager().EnableDamageHandling(true);
   protectedByKit = false;
   lockOn.Reset();
+  pace.Release();
+  carry.Release();
+  team.Release();
+  orders.Clear();
   hud.Clear();
   field.Restore();
   field.ClearSupply();
@@ -135,6 +166,8 @@ class OK_Kit
  void Close()
  {
   open = false;
+  assigning=false;
+  tab=0;
   messageTime = 0;
   panel.Clear();
  }
@@ -168,8 +201,23 @@ class OK_Kit
   }
   Protect();
   field.Cloak(ch,ghost);
+  pace.Update(player,dt);
+  carry.Update(player,dt);
   if (infinite) field.Supply(ch,dt);
-  if (ammo) Refill(player.GetWeaponManager());
+  team.Update(player,dt);
+  if (ammo || team.supply)
+  {
+   Refill(player.GetWeaponManager());
+   roundTimer-=dt;
+   if (roundTimer<=0)
+   {
+    roundTimer=0.45;
+    InputManager controls=GetGame().GetInputManager();
+    bool canReload=!open && !ch.IsInVehicle() && !GetGame().GetMenuManager().IsAnyMenuOpen();
+    if (!controls || controls.IsContextActive("CutsceneContext")) canReload=false;
+    OK_Launchers.Supply(player,canReload);
+   }
+  }
   if (stamina)
   {
    CharacterStaminaComponent energy = player.GetCharacterController().GetStaminaComponent();
@@ -288,12 +336,12 @@ class OK_Kit
  {
   SCR_DamageManagerComponent dm = player.GetDamageManager();
   if (!dm) return;
-  if (god && dm.IsDamageHandlingEnabled())
+  if ((god || team.shield) && dm.IsDamageHandlingEnabled())
   {
    dm.EnableDamageHandling(false);
    protectedByKit = true;
   }
-  else if (!god && protectedByKit)
+  else if (!god && !team.shield && protectedByKit)
   {
    dm.EnableDamageHandling(true);
    protectedByKit = false;
@@ -312,6 +360,15 @@ class OK_Kit
   if (!mag) return;
   int capacity = mag.GetMaxAmmoCount();
   if (capacity > 0 && mag.GetAmmoCount() < capacity) mag.SetAmmoCount(capacity);
+ }
+
+ void BindButton(int button)
+ {
+  lockOn.Reset();
+  lockOn.button=button;
+  Save();
+  messageTime=0;
+  panel.Draw(this);
  }
 
  void Command(int action)
@@ -333,18 +390,26 @@ class OK_Kit
    case 8: enemies = !enemies; break;
    case 9: guide = !guide; break;
    case 15: headLock = !headLock; lockOn.Reset(); break;
+   case 26: carry.enabled=!carry.enabled; carry.Update(player,1); break;
+   case 25:
+    assigning=true;
+    ready=false;
+    panel.Draw(this);
+    return;
    case 16:
    case 17:
    case 18:
    case 19:
-    lockOn.Reset();
-    lockOn.button=action-16;
-    break;
+    BindButton(action-16);
+    return;
    case 20:
    case 21:
     lockOn.Reset();
     lockOn.crosshair=(action==20);
     break;
+   case 22: team.ride=!team.ride; break;
+   case 23: team.shield=!team.shield; Protect(); break;
+   case 24: team.supply=!team.supply; break;
    case 10: meter = !meter; break;
    case 11: route = !route; break;
    case 14: OpenMap(); return;
@@ -361,6 +426,12 @@ class OK_Kit
     Spare();
     return;
   }
+  if (action>=60 && action<=66)
+  {
+   pace.Adjust(action);
+   pace.Update(player,0);
+  }
+  if (action>=22 && action<=24) team.Update(player,0,true);
   Save();
   messageTime = 0;
   panel.Draw(this);

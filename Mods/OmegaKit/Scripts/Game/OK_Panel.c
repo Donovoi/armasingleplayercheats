@@ -80,7 +80,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   02",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   03",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -118,10 +118,12 @@ class OK_Panel
 
  protected void Control(int index, string title, string key, int value = -1)
  {
-  // Rows 10-12 hold Head lock, its button and its targeting mode.
+  // Rows 10-13 hold Head lock, its button and its targeting mode.
   int row=index;
   if (index==15) row=10;
-  else if (index>=10) row+=3;
+  else if (index>=10) row+=4;
+  if (index>=22 && index<=24) row=index-21;
+  if (index==26) row=4;
   int y = ControlY(row);
   Tile(1078,y,308,36,index,TILE);
   Line(title,1090,y,186,21,PAPER,true);
@@ -138,6 +140,106 @@ class OK_Panel
    }
   }
   Line(status,1272,y,103,18,color,true,true);
+ }
+
+ protected void PlayerPage(OK_Kit kit)
+ {
+  Control(1,"God mode","F1",kit.god);
+  Control(2,"Ammo","F2",kit.ammo);
+  Control(3,"Stamina","F3",kit.stamina);
+  Control(4,"Full heal","F4");
+  Control(5,"Spare magazine","F5");
+  Control(6,"Infinite items","",kit.infinite);
+  Control(7,"Invisible to AI","",kit.ghost);
+  Control(8,"Enemy markers","",kit.enemies);
+  Control(9,"Head guide","",kit.guide);
+  Control(15,"Head lock","",kit.headLock);
+  Choice(11,16,kit.lockOn.button==OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
+  Choice(11,17,kit.lockOn.button==OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
+  Choice(11,18,kit.lockOn.button==OK_HeadLock.RIGHT,"RMB",1264,59);
+  Choice(11,19,kit.lockOn.button==OK_HeadLock.MIDDLE,"MMB",1326,60);
+  Choice(12,20,kit.lockOn.crosshair,"Crosshair",1078,152);
+  Choice(12,21,!kit.lockOn.crosshair,"Nearest to me",1233,153);
+  string assign="Assign   /   "+kit.lockOn.ButtonName();
+  if (kit.assigning) assign="Press a mouse button   /   Esc";
+  Choice(13,25,kit.assigning,assign,1078,308);
+  Control(10,"Detection bar","",kit.meter);
+  Control(11,"Objective guide","",kit.route);
+  Control(12,"Save position","F6");
+  Control(13,"Return to pin","F7");
+  Control(14,"Open map","F9");
+ }
+
+ protected void TeamPage(OK_Kit kit)
+ {
+  Control(22,"My vehicle","",kit.team.ride);
+  Control(23,"Faction god mode","",kit.team.shield);
+  Control(24,"Faction ammo","",kit.team.supply);
+  Control(26,"Bottomless pack","",kit.carry.enabled);
+  Line("My vehicle protects your current ride.",1078,ControlY(5),308,18,MUTED);
+  Line("Faction includes soldiers and vehicles.",1078,ControlY(6)-8,308,18,MUTED);
+  Line("MOVEMENT SPEED",1078,ControlY(8),308,19,GREEN,true);
+  array<string> sides={"Me","My faction","Enemies"};
+  foreach (int idx,string side : sides)
+  {
+   int row=idx+9;
+   Line(side,1078,ControlY(row),112,20,PAPER,true);
+   Choice(row,60+2*idx,false,"-",1190,48);
+   Line(kit.pace.Display(idx),1240,ControlY(row),96,18,ACCENT,true,false,true);
+   Choice(row,61+2*idx,false,"+",1338,48);
+  }
+  Choice(13,66,false,"Reset all speeds",1078,308);
+  Line("Limits movement on foot. Normal",1078,ControlY(14),308,18,MUTED);
+  Line("restores the usual game speed.",1078,ControlY(15)-8,308,18,MUTED);
+ }
+
+ protected void ModPage(OK_Kit kit)
+ {
+  Line("PACKS    /    Restart after changes",1078,ControlY(1),308,18,GREEN,true);
+  OK_Packs packs=kit.stock.packs;
+  foreach (int i,string name : packs.names)
+  {
+   int y=ControlY(i+2);
+   int tint=MUTED;
+   if (packs.Visible(i)) tint=GREEN;
+   else if (packs.enabled.Contains(packs.ids[i])) tint=ACCENT;
+   Tile(1078,y,308,36,50+i,TILE);
+   Line(name,1090,y,184,20,PAPER,true);
+   Line(packs.State(i),1274,y,101,18,tint,true,true);
+  }
+  Line("Enable a pack, exit the game, then",1078,ControlY(13),308,18,MUTED);
+  Line("run Play Omega Kit again.",1078,ControlY(14)-8,308,18,MUTED);
+  Line("Off hides items now. Restart to unload",1078,ControlY(17),308,18,MUTED);
+  Line("packs other mods do not need.",1078,ControlY(18)-9,308,18,MUTED);
+ }
+
+ protected void OrdersPage(OK_Kit kit)
+ {
+  OK_Orders ai=kit.orders;
+  Line("FRIENDLY AI     /     "+ai.nearby.Count().ToString(),1078,ControlY(1),308,18,GREEN,true);
+  Line(ai.Title(kit.player),1078,ControlY(2),308,20,PAPER,true);
+  Choice(3,34,false,"<  Previous",1078,100);
+  Choice(3,36,false,"Refresh",1181,102);
+  Choice(3,35,false,"Next  >",1286,100);
+  Line("GROUP ORDERS",1078,ControlY(5),308,18,GREEN,true);
+  Choice(6,40,false,"Follow me",1078,152);
+  Choice(6,42,false,"Defend here",1233,153);
+  Choice(7,41,false,"Move to aim",1078,152);
+  Choice(7,43,false,"Attack aim",1233,153);
+  Choice(8,44,false,"Suppress aim",1078,152);
+  Choice(8,45,false,"Cancel order",1233,153);
+  Line("Aim before opening F8. Orders apply",1078,ControlY(9),308,18,MUTED);
+  Line("to this soldier's group.",1078,ControlY(10)-8,308,18,MUTED);
+  Line("BOARD MY VEHICLE",1078,ControlY(12),308,18,GREEN,true);
+  Line(ai.SeatName(),1078,ControlY(13),308,19,PAPER,true);
+  if (!ai.seats.IsEmpty())
+  {
+   Choice(14,37,false,"<  Seat",1078,96);
+   Line(string.Format("%1 / %2",ai.seat+1,ai.seats.Count()),1177,ControlY(14),110,18,PAPER,true,false,true);
+   Choice(14,38,false,"Seat  >",1290,96);
+   Choice(15,39,true,"Board selected soldier",1078,308);
+   Line("Places one soldier in a free seat.",1078,ControlY(16),308,18,MUTED);
+  }
  }
 
  protected void Picture(OK_Stock list, int entry, int x, int y)
@@ -186,10 +288,15 @@ class OK_Panel
   if (!Start(1420,928,0.5,0)) return;
   OK_Stock list = kit.stock;
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("02     /     SOLO",32,55,208,17,GREEN,true);
+  Line("03     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
-  else Line(list.query,308,32,612,23,ACCENT,true);
+  else
+  {
+   int size=23;
+   if (list.query.Length()>30) size=18;
+   Line(list.query,308,32,624,size,ACCENT,true);
+  }
   Tile(956,24,92,54,71,HOT);
   Line("Clear",973,32,70,21,PAPER,true);
   Tile(1280,24,106,54,70,HOT);
@@ -240,29 +347,14 @@ class OK_Panel
   Line("<   Previous",303,784,121,21,PAPER,true);
   Line("Next   >",895,784,105,21,PAPER,true);
   Line("Scroll wheel     /     PgUp   PgDn",483,784,365,20,MUTED);
-  Line("FIELD CONTROLS",1078,98,307,18,MUTED,true);
-  Control(1,"God mode","F1",kit.god);
-  Control(2,"Ammo","F2",kit.ammo);
-  Control(3,"Stamina","F3",kit.stamina);
-  Control(4,"Full heal","F4");
-  Control(5,"Spare magazine","F5");
-  Control(6,"Infinite items","",kit.infinite);
-  Control(7,"Invisible to AI","",kit.ghost);
-  Control(8,"Enemy markers","",kit.enemies);
-  Control(9,"Head guide","",kit.guide);
-  Control(15,"Head lock","",kit.headLock);
-  Choice(11,16,kit.lockOn.button==OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
-  Choice(11,17,kit.lockOn.button==OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
-  Choice(11,18,kit.lockOn.button==OK_HeadLock.RIGHT,"RMB",1264,59);
-  Choice(11,19,kit.lockOn.button==OK_HeadLock.MIDDLE,"MMB",1326,60);
-  Choice(12,20,kit.lockOn.crosshair,"Crosshair",1078,152);
-  Choice(12,21,!kit.lockOn.crosshair,"Nearest to me",1233,153);
-  Control(10,"Detection bar","",kit.meter);
-  Control(11,"Objective guide","",kit.route);
-  Control(12,"Save position","F6");
-  Control(13,"Return to pin","F7");
-  Control(14,"Open map","F9");
-  Line("The mission keeps running.",1080,792,305,20,MUTED);
+  Choice(0,30,kit.tab==0,"Player",1078,76);
+  Choice(0,31,kit.tab==1,"Team",1157,69);
+  Choice(0,32,kit.tab==2,"AI orders",1229,87);
+  Choice(0,33,kit.tab==3,"Mods",1319,67);
+  if (kit.tab==3) ModPage(kit);
+  if (kit.tab==0) PlayerPage(kit);
+  if (kit.tab==1) TeamPage(kit);
+  if (kit.tab==2) OrdersPage(kit);
   Box(0,850,1420,78,0xFF050B0F);
   string caption = "Select an entry";
   bool gear = false;
@@ -336,7 +428,17 @@ class OK_Panel
   if (!click || action<=0) return;
   if (action==70) {kit.Close(); return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if (action<=21) {kit.Command(action); return;}
+  if (action<=26 || (action>=60 && action<=66)) {kit.Command(action); return;}
+  if (action>=30 && action<=33)
+  {
+   kit.tab=action-30;
+   if (kit.tab==2) kit.orders.Refresh(kit.player);
+   kit.messageTime=0;
+   Draw(kit);
+   return;
+  }
+  if (action>=50 && action<59) {list.packs.Toggle(kit,action-50);return;}
+  if (action>=34 && action<=45) {kit.orders.Handle(kit,action); return;}
   kit.messageTime=0;
   if (action==71) list.Choose(0);
   if (action==72) list.Move(-9);
