@@ -10,6 +10,10 @@ class OK_Stock
  int group;
  int selected;
  string query,source;
+ ref array<int> packIDs={};
+ ref array<int> packCounts={};
+ int packIndex=-1;
+ int packFilter=-1;
  ref OK_Packs packs=new OK_Packs();
 
  static const int PAGE = 9;
@@ -59,6 +63,12 @@ class OK_Stock
   if (kind == 1) search += " car truck";
   if (kind == 2) search += " aircraft chopper heli vehicle";
   if (kind == 3) search += " box supply";
+  packIDs.Insert(packIndex);
+  if (packIndex>=0)
+  {
+   search+=" "+packs.names[packIndex];
+   packCounts[packIndex]=packCounts[packIndex]+1;
+  }
   kinds.Insert(kind);
   pictures.Insert(picture);
   categories.Insert(currentTab);
@@ -82,10 +92,12 @@ class OK_Stock
 
  void Load()
  {
+  packCounts.Resize(packs.ids.Count());
   OK_Catalog.Load(this);
   OK_WorldCatalog.Load(this);
   OK_Additional.Load(this);
   OK_PackCatalog.Load(this,packs);
+  packIndex=-1;
   LoadExtra();
   counts.Resize(tabs.Count());
   counts[0] = items.Count();
@@ -140,10 +152,11 @@ class OK_Stock
   key.Replace(".","");
   array<string> words={};
   key.Split(" ",words,true);
-  bool home = words.IsEmpty() && group == 0;
+  bool home = words.IsEmpty() && group == 0 && packFilter<0;
   if (home) matches.InsertAll(featured);
   foreach (int i, int section : categories)
   {
+   if (packFilter>=0 && packIDs[i]!=packFilter) continue;
    if (home && featured.Contains(i)) continue;
    if (words.IsEmpty() && group && section!=group) continue;
    bool found=true;
@@ -158,6 +171,7 @@ class OK_Stock
  void Choose(int id)
  {
   if (!tabs.IsIndexValid(id)) return;
+  packFilter=-1;
   group = id;
   query = "";
   Filter();

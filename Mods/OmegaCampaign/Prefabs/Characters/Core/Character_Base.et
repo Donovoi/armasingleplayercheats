@@ -1,0 +1,6 @@
+SCR_ChimeraCharacter {
+ components {
+  OK_StoryCharacterComponent "{60D6F4C7C990A7BB}" {
+  }
+ }
+}

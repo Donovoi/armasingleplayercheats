@@ -398,8 +398,11 @@ class OK_HeadLock
   if (angles[1]>180) angles[1]=angles[1]-360;
   angles*=Math.DEG2RAD;
   CharacterInputContext input=cc.GetInputContext();
-  float turn=angles[0]-input.GetHeadingAngle();
-  if (Math.Cos(turn)<0.5) cc.SetHeadingAngle(angles[0],false);
+  // Locomotion uses the heading, while the sights use aiming angles.
+  // Keep both on the same yaw, even for turns below the old 60 degree cutoff.
+  // Leave the player's local movement vector intact for strafing and backing up.
+  cc.SetHeadingAngle(angles[0],false);
+  input.SetHeadingAngle(angles[0]);
   input.SetAimingAngles(angles);
  }
 }

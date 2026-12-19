@@ -171,6 +171,48 @@ class OK_Site
   }
  }
 
+ // Some scenarios register only their own armies. Preserve any faction
+ // supplied by the scenario and map missing mod sides for kit spawns only.
+ static void ResolveSide(IEntity obj,ResourceName resource)
+ {
+  if (!obj || Replication.IsRunning() || RplSession.Mode()!=RplMode.None) return;
+  SCR_AIGroup squad=SCR_AIGroup.Cast(obj);
+  if (!squad && !ChimeraCharacter.Cast(obj)) return;
+  FactionManager manager=GetGame().GetFactionManager();
+  if (!manager) return;
+  string path=resource.GetPath();
+  Faction side;
+  if (path.Contains("/BLUFOR/")) side=manager.GetFactionByKey("US");
+  else if (path.Contains("/OPFOR/") || path.Contains("Group_TFBO_RU_")) side=manager.GetFactionByKey("USSR");
+  else if (path.Contains("/INDFOR/RHS_ION/")) side=manager.GetFactionByKey("FIA");
+  if (!side) return;
+  if (squad)
+  {
+   if (squad.GetFaction()) return;
+   squad.SetFaction(side);
+   // Group members can be created across several simulation ticks.
+   GetGame().GetCallqueue().CallLater(FinishSide,700,false,squad,side);
+  }
+  else SetMissingSide(obj,side);
+ }
+
+ protected static void SetMissingSide(IEntity obj,Faction side)
+ {
+  if (!obj) return;
+  FactionAffiliationComponent affiliation=FactionAffiliationComponent.Cast(obj.FindComponent(FactionAffiliationComponent));
+  if (affiliation && !affiliation.GetAffiliatedFaction()) affiliation.SetAffiliatedFaction(side);
+ }
+
+ protected static void FinishSide(SCR_AIGroup squad,Faction side)
+ {
+  if (!squad || !side || Replication.IsRunning() || RplSession.Mode()!=RplMode.None) return;
+  if (squad.GetFaction() && squad.GetFaction()!=side) return;
+  array<AIAgent> agents={};
+  squad.GetAgents(agents);
+  foreach (AIAgent agent : agents)
+   if (agent) SetMissingSide(agent.GetControlledEntity(),side);
+ }
+
  bool Spawn(OK_Kit kit)
  {
   if (!kit.Local() || !found || kit.spawnDelay>0) return false;
@@ -186,6 +228,7 @@ class OK_Site
   IEntity obj=GetGame().SpawnEntityPrefab(res,GetGame().GetWorld(),params);
   if (!obj) {kit.Notice("Could not load this entry");return true;}
   kit.spawnDelay=0.55;
+  ResolveSide(obj,prefab);
   ChimeraCharacter unit=ChimeraCharacter.Cast(obj);
   if (unit && unit.GetAIControlComponent() && !unit.GetAIControlComponent().IsAIActivated())
    unit.GetAIControlComponent().ActivateAI();

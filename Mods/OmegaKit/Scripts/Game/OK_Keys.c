@@ -179,6 +179,7 @@ class OK_Keys
   else if (Press(KeyCode.KC_NEXT)) list.Move(9);
   else if (Press(KeyCode.KC_DELETE))
   {
+   list.packFilter=-1;
    list.query = "";
    list.Filter();
   }

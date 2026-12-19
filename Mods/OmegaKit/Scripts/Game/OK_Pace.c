@@ -42,9 +42,6 @@ class OK_Pace : Managed
  {
   if (timer<=dt) Refresh(player);
   timer-=dt;
-  if (dt<=0 || boosted.IsEmpty()) return;
-  foreach (SCR_ChimeraCharacter unit,OK_Stride stride : boosted)
-   if (unit && stride) stride.Advance(dt);
  }
 
  vector ExtraVelocity(ChimeraCharacter unit)
@@ -87,6 +84,7 @@ class OK_Pace : Managed
     step.unit=ch;
     step.factor=factors[level[index]-5];
     fast.Set(ch,step);
+    ch.OK_UseStride(step);
     continue;
    }
    ch.SetSpeedLimit(this,level[index]*0.25,true);
@@ -100,16 +98,50 @@ class OK_Pace : Managed
  }
 }
 
-// Only extend a normal ground step. Remember the destination, so the kit never
-// multiplies its own previous displacement, a teleport or a vehicle's movement.
-class OK_Stride
+// Only the pace map owns a stride. Dropping it also disconnects the
+// character on the next physics tick, including when leaving a scenario.
+modded class SCR_ChimeraCharacter
+{
+ protected OK_Stride m_OKStride;
+ protected bool m_OKAddedFixedFrame;
+
+ void OK_UseStride(OK_Stride stride)
+ {
+  m_OKStride=stride;
+  if ((GetEventMask() & EntityEvent.FIXEDFRAME)==0)
+  {
+   SetEventMask(EntityEvent.FIXEDFRAME);
+   m_OKAddedFixedFrame=true;
+  }
+ }
+
+ override void EOnFixedFrame(IEntity owner,float timeSlice)
+ {
+  super.EOnFixedFrame(owner,timeSlice);
+  if (m_OKStride && RplSession.Mode()==RplMode.None && !Replication.IsRunning())
+   m_OKStride.Advance(timeSlice);
+  else if (m_OKAddedFixedFrame)
+  {
+   m_OKAddedFixedFrame=false;
+   ClearEventMask(EntityEvent.FIXEDFRAME);
+  }
+ }
+}
+
+// A single correction before each fixed simulation step. Moving from the
+// render loop creates competing positions when several frames share a tick.
+// Work from the physics transform, never the interpolated render transform.
+// A reposition clears animation inertia, even when movement is still held.
+class OK_Stride : Managed
 {
  SCR_ChimeraCharacter unit;
  int factor;
  vector extraVelocity;
  protected vector last;
  protected bool ready;
- protected float lastSpeed,speedAge;
+ protected float movingSpeed;
+ protected int lastMode=-1;
+
  protected ref TraceBox body=new TraceBox();
  protected ref TraceParam ground=new TraceParam();
 
@@ -121,55 +153,63 @@ class OK_Stride
  protected bool CanBoost(CharacterControllerComponent cc)
  {
   if (!cc || unit.IsInVehicle() || unit.GetParent() || cc.GetLifeState()!=ECharacterLifeState.ALIVE) return false;
-  if (cc.IsSwimming() || cc.IsClimbing() || cc.IsFalling() || cc.GetDisableMovementControls()) return false;
+  if (cc.IsSwimming() || cc.IsClimbing() || cc.GetDisableMovementControls()) return false;
   if (!unit.GetAnimationComponent() || unit.GetAnimationComponent().IsRagdollActive()) return false;
   return true;
  }
 
+ protected float RequestedSpeed(CharacterControllerComponent cc,CharacterAnimationComponent anim,vector input)
+ {
+  float request=cc.GetMovementSpeed();
+  if (request<=0 || input.LengthSq()<0.0001) {movingSpeed=0;return 0;}
+  input.Normalize();
+  int mode=EMovementType.WALK;
+  if (request>1.01) mode=EMovementType.RUN;
+  if (request>2.01 || cc.IsSprinting()) mode=EMovementType.SPRINT;
+  float speed=anim.GetMaxSpeed(input[2],input[0],mode);
+  if (speed<=0) speed=anim.GetTopSpeed(mode);
+  // Repositioning can make both animation speed queries read zero for a
+  // few frames. Only bridge this while the same gait is actively requested.
+  if (speed>0 || mode!=lastMode) movingSpeed=speed;
+  lastMode=mode;
+  speed=movingSpeed;
+  if (request<1) speed*=request;
+  return Math.Clamp(speed,0,10);
+ }
+
  void Advance(float dt)
  {
+  bool justMoved=extraVelocity.LengthSq()>0;
   extraVelocity=vector.Zero;
   if (!unit || dt<=0 || dt>0.15 || !CanBoost(unit.GetCharacterController()))
   {
    ready=false;
-   lastSpeed=0;
    return;
   }
-  vector origin=unit.GetOrigin();
+  CharacterControllerComponent cc=unit.GetCharacterController();
+  CharacterAnimationComponent anim=unit.GetAnimationComponent();
+  if (anim.PhysicsIsLinked() || cc.IsChangingStance() || cc.IsRoll()) {ready=false;return;}
+  vector mat[4];
+  anim.PhysicsGetTransformWS(mat);
+  vector origin=mat[3];
   vector delta=origin-last;
   last=origin;
   if (!ready) {ready=true;return;}
-  speedAge+=dt;
+  // Between physics ticks a ground correction can set the falling flag
+  // even though the feet have not left the floor. Do not alternate a full
+  // speed step with a stopped frame. Keep the slope and gap probes below.
+  if (cc.IsFalling() && (!justMoved || Math.AbsFloat(delta[1])>0.025 || Math.AbsFloat(cc.GetVelocity()[1])>0.4)) return;
   if (Math.AbsFloat(delta[1])>0.45) return;
   delta[1]=0;
-  float moved=delta.Length();
-  if (moved>dt*12+0.08) return;
-  CharacterControllerComponent cc=unit.GetCharacterController();
-  // Changing the origin resets the physics body's velocity. The animation
-  // keeps the intended ground speed, including acceleration and stance.
+  if (delta.Length()>dt*12+0.12) return;
+  vector input=cc.GetMovementInput();
   vector dir=cc.GetMovementVelocity();
   dir[1]=0;
-  vector inertia=unit.GetAnimationComponent().GetInertiaSpeed();
-  inertia[1]=0;
-  float speed=inertia.Length();
-  float distance;
-  bool walking=dir.LengthSq()>0.01 && cc.GetMovementSpeed()>0;
-  // The controller intermittently reports zero inertia after repositioning.
-  // Bridge that gap only while directional movement is still requested.
-  if (!walking) lastSpeed=0;
-  else if (speed>0.05 && speed<12) {lastSpeed=speed;speedAge=0;}
-  else if (speedAge<0.6) speed=lastSpeed;
-  if (walking && speed>0.05 && speed<12)
-  {
-   dir.Normalize();
-   distance=speed*dt*factor-Math.Max(0,vector.Dot(delta,dir));
-  }
-  else
-  {
-   if (moved<0.001 || cc.GetVelocity().LengthSq()<0.0001) return;
-   dir=delta/moved;
-   distance=moved*(factor-1);
-  }
+  float speed=RequestedSpeed(cc,anim,input);
+  if (speed<=0 || dir.LengthSq()<0.0001) return;
+  dir.Normalize();
+  // Keep the natural part of this frame's step and add only what is missing.
+  float distance=speed*dt*factor-Math.Max(0,vector.Dot(delta,dir));
   if (distance<0.001) return;
 
   BaseWorld world=unit.GetWorld();
@@ -203,7 +243,7 @@ class OK_Stride
   }
   if (pos==origin) return;
   unit.SetOrigin(pos);
-  last=unit.GetOrigin();
+  last=pos;
   extraVelocity=(last-origin)/dt;
  }
 }

@@ -49,6 +49,11 @@ def build_index(mod, ids):
 
 rdb=build_index(mod,ids)
 build_index(sight,sight_ids)
+campaign=root/'Mods/OmegaCampaign'
+campaign_ids={'':0,'Scripts':ids['Scripts'],'Scripts/Game':ids['Scripts/Game'],'Prefabs':ids['Prefabs'],
+              'Prefabs/Characters':0x711526B816BB4032,'Prefabs/Characters/Core':0x711526B816BB4033,
+              'Prefabs/Characters/Core/Character_Base.et':0x37578B1666981FCE}
+build_index(campaign,campaign_ids)
 allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted((root/'Mods').glob('*/Scripts/Game/*.c')))
 assert not any(t in allcode for t in ('OKTest','RequestClose(', 'SetActionValue(', 'Rpc(', 'RplRpc('))
 assert 'Replication.IsRunning()' in allcode and 'RplMode.None' in allcode
@@ -69,7 +74,9 @@ assert stockcode.count('stock.Add("')==len(items)
 pack_refs=re.findall(r'stock.Add\("[^"]+", "(\{[A-F0-9]{16}\}[^"]+\.et)"',optional)
 assert len(pack_refs)==len(set(pack_refs))==optional.count('stock.Add("')
 assert not set(items).intersection(pack_refs)
-assert all('EditorPreviews/' in row for row in optional.splitlines() if '.edds"' in row)
+assert len({ref[:18] for ref in items+pack_refs})==len(items)+len(pack_refs)
+assert len({ref[18:].lower() for ref in items+pack_refs})==len(items)+len(pack_refs)
+assert all(('preview' in row.lower() or 'thumbnail' in row.lower()) for row in optional.splitlines() if '.edds"' in row)
 packs=(src/'OK_Packs.c').read_text(encoding='utf-8')
 ids_enabled=re.findall(r'"([A-F0-9]{16})"',packs.split('ids={')[1].split('}')[0])
 assert len(ids_enabled)==len(set(ids_enabled))==optional.count('if (packs.Visible(')
@@ -77,7 +84,15 @@ assert all(f'if (packs.Visible({i})) Pack{i}(stock);' in optional for i in range
 launcher=(root/'Play Omega Kit.cmd').read_text()
 assert '72EF9596CA7BD816' in launcher and '629B2BA37EFFD577' in (sight/'addon.gproj').read_text()
 assert '72EF9596CA7BD816' in allcode
+assert '72EF9596CA7BD817' in launcher and '595F2BF2F44836FB' in (campaign/'addon.gproj').read_text()
+assert 'if defined CAMPAIGN' in launcher and 'if defined SIGHT' in launcher
 assert 'for %%G in ('+' '.join(ids_enabled[:-1])+')' in launcher
+assert len(re.findall(r'"[^"]*"',packs.split('names={')[1].split('}')[0]))==len(ids_enabled)
+needs=re.findall(r'"([^"]*)"',packs.split('requirements={')[1].split('}')[0])
+assert len(needs)==len(ids_enabled)
+for i,code in enumerate(ids_enabled):
+    assert f'stock.packIndex={i};' in optional
+    if needs[i]: assert f'if /I "%1"=="{code}" set "NEED={needs[i]}"' in launcher
 assert ids_enabled[-1]=='6566A2D70498DA6B'  # Rally content is supplied by the scenario.
 assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()>=19)' in allcode
 assert 'if (line.Length()>=20) lockOn.toggleMode=line.Substring(19,1)' in allcode
@@ -92,7 +107,7 @@ if '--validate-game' in sys.argv:
     game=Path(sys.argv[sys.argv.index('--validate-game')+1])
     db=(game/'addons/data/resourceDatabase.rdb').read_bytes()
     # An additive prefab must reference the same base resource as the installed game.
-    overlays={f'{{{guid:016X}}}{n}' for n,guid in ids.items() if n.endswith('.et')}
+    overlays={f'{{{guid:016X}}}{n}' for n,guid in (ids|campaign_ids).items() if n.endswith('.et')}
     expected=set(items+art) | overlays
     for match in re.finditer(rb'(?:Prefabs(?:Editable)?|UI/Textures/EditorPreviews)/[\x20-\x7e]+?\.(?:et|edds)\x00',db):
         if struct.unpack_from('<I',db,match.start()-4)[0]!=len(match[0]): continue
@@ -107,12 +122,16 @@ if '--validate-packs' in sys.argv:
         addon=game/'addons/rally' if i==len(ids_enabled)-1 else next(folder.glob('*_'+code),None)
         if not addon: raise SystemExit('Pack not installed: '+code)
         db=(addon/'resourceDatabase.rdb').read_bytes()
-        chunk=optional.split(' static void Pack'+str(i)+'(OK_Stock stock)')[1].split('\n }')[0]
+        chunk=re.split(r'\n static void Pack\d+\(',optional.split(' static void Pack'+str(i)+'(OK_Stock stock)')[1],maxsplit=1)[0]
         expected=re.findall(r'"\{([A-F0-9]{16})\}([^"]+\.(?:edds|et))"',chunk)
         assert expected
+        if code=='595F2BF2F44836FB':
+            expected.extend((f'{guid:016X}',path) for path,guid in campaign_ids.items() if path.endswith('.et'))
         if code=='629B2BA37EFFD577':
             expected.extend((f'{guid:016X}',path) for path,guid in sight_ids.items() if path.endswith('.et'))
         for guid,path in expected:
+            # Some mod variants share a stock role preview.
+            if path.endswith('.edds') and '{'+guid+'}'+path in art: continue
             token=path.encode()+b'\0'
             pos=db.find(struct.pack('<I',len(token))+token)
             assert pos>=0 and struct.unpack_from('<Q',db,pos+4+len(token)+6)[0]==int(guid,16),path
@@ -130,6 +149,9 @@ print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes 
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
-        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.3/'+f.relative_to(root).as_posix())
-    with zipfile.ZipFile(dest) as archive: assert archive.testzip() is None
+        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*'))]:
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.4/'+f.relative_to(root).as_posix())
+    with zipfile.ZipFile(dest) as archive:
+        assert archive.testzip() is None
+        for addon in (mod,sight,campaign):
+            assert f'Omega Kit 3.4/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

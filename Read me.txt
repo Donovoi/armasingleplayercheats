@@ -1,4 +1,4 @@
-OMEGA KIT 3.3    /    Arma Reforger for Windows
+OMEGA KIT 3.4    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -142,25 +142,57 @@ the seat. Repeat for more crew. The kit skips occupied and reserved seats.
 
 MODS
 
-F8 opens the kit. Click Mods. Select a pack, exit the game and run
-Play Omega Kit.cmd again. ON means the pack's entries are visible. Turning
-a pack off hides them immediately. Restart to unload its code. A dependency
-can remain loaded while another pack uses it. Avoid disabling a pack that
-a current save needs. Keep a separate save before changing the list.
+Open F8 and click Mods. Use the arrows or scroll on the right panel.
+Click a name to switch a pack on or off. Exit the game and run
+Play Omega Kit.cmd again to apply changes. Click a green count to
+browse just that pack. Search within it or use Clear for all entries.
+Try RHS Status Quo and search for marsoc team or rifleman summer.
+New packs start off. Turning a pack off hides its entries immediately.
+Restart to unload its code. A dependency can remain loaded if another
+pack needs it. Keep a separate save before changing packs.
 
-The kit contains references to the authors' work. Workshop files are
-separate. If Missing appears, install the matching pack and dependencies
-in the game's Workshop from the kit profile. Search these names or IDs.
+The kit contains references to the authors' work. Install missing packs
+and their dependencies from the Workshop in the kit profile. These are
+the selectable Workshop packs and their IDs.
 
-  RIS Laser Attachments       5ABD0CB57F7E9EB1
-  Bacon Suppressors           5AB301290317994A
-  M110 DMR                    5CA125536EE7430A
-  Task Force Mattock Weapons  5B3ED33ADA805340
-  WCS_Armaments               629B2BA37EFFD577
-  WCS_JLTV                    5C721177A220B42F
-  WCS_Stryker                 5B02128D896F7DE8
-  WCS_M1A1                    5D1880C4AD410C14
-  WCS_SpaceCore               5E389BB9F58B79A6   Vehicle dependency
+  RIS Laser Attachments                 5ABD0CB57F7E9EB1
+  Bacon Suppressors                     5AB301290317994A
+  M110 DMR                              5CA125536EE7430A
+  Task Force Mattock Weapons            5B3ED33ADA805340
+  WCS_Armaments                         629B2BA37EFFD577
+  WCS_JLTV                              5C721177A220B42F
+  WCS_Stryker                           5B02128D896F7DE8
+  WCS_M1A1                              5D1880C4AD410C14
+  RHS - Status Quo                      595F2BF2F44836FB
+  TF Mattock BLUFOR OPFOR               5D6ABA88F8781C1C
+  Task Force Mattock Uniforms           5CF0C3158AB2337E
+  WCS_BMP-3                             5B383D4CB27E0D54
+  WCS_T-72                              5E0AB16BEB16D6A4
+  WCS_BMP-1                             5E524E4FEECCA92B
+  WCS_KBA-105                           684CE0507D2F8AD2
+  WCS_BM-21                             6A3E76326382FB6A
+  AH-64D Apache                         5CCCC1DFB9C93581
+  Project Redline - UH-60               59D64ADD6FC59CBF
+  Cougar MRAP                           5D5A20A8AE33C21E
+  British Armed Forces Vehicles         5C961A93A16EB866
+  KF41 Lynx                             97DD041C5E2A28FB
+  ACM Can-Am Maverick X3 MAX            7CA4A3C1D0F5E201
+  Barrett M82                           5AC2954C784671B3
+  KOMRAD-12 Shotgun                     5CA8F34E77DD532C
+  Desert Eagle                          5AD299F4421F1D6A
+  CZ Scorpion EVO3 SMG                  5AD6FDAC65418DEA
+  M17 Pistol                            5CA6BA2F63DE1174
+  SIG Next-Gen-Weapons Pack             6AFAEDC5936FE7CC
+  OTAC - Minimi Pack                    6B1E036CD7AB7C7E
+  SVCh Chukavin                         82F0497073CE6269
+  Makarov PMM                           6B22F4D9CE3EEEDA
+  Plains G17 & G18                      6B1F5DC5CE5831C1
+  RESURRECT AK-12 ASSAULT RIFLE         6A94CB0D4DB8E511
+
+RHS needs both Content Packs. Omega Campaign loads automatically with
+RHS. It disables the extra RHS infantry thermal overlay so story
+characters can spawn. Omega Sight also loads automatically if a selected
+pack needs WCS Armaments. Some variants share a preview picture.
 
 Rally vehicles and gear appear when the game loads Rally content.
 The launcher checks the kit profile and this separate pack folder.

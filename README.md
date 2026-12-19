@@ -1,4 +1,4 @@
-# Omega Kit 3.3
+# Omega Kit 3.4
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -14,7 +14,7 @@ The launcher reuses the separate local profile from previous versions of Omega K
 
 | Action | Control |
 | --- | --- |
-| Browse 2,209 base entries | Click a category, then a picture. Up to 2,442 entries with the optional content. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
+| Browse 2,209 base entries | Click a category, then a picture. Up to 4,802 entries with all 33 Workshop packs and Rally. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
 | Find something | Type words in any order, including spaces. Try `team fire US` or `M-16 4x20`. Backspace edits and Delete clears. |
 | Give or place | Enter adds gear to inventory or automatically places a world object. Tab places the selection on the ground. Click **Overhead view** to pick a location. |
 | Protect, refill ammunition, restore stamina | F1, F2 and F3 in the kit |
@@ -39,7 +39,7 @@ For a top-down view, select an entry and click **Overhead view**. Pan with **WAS
 
 **Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Each item must fit individually. Reorganize before switching it off if the pack is over capacity.
 
-**Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts extend each ground step, subject to collision checks. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
+**Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts run on the fixed simulation tick. The kit checks for ground and obstacles before each step. Aim lock keeps movement aligned with the view while preserving strafe and reverse inputs. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
 
 **AI combat skill** uses the game’s combat skill setting for each faction. In **F8 → Team**, use the arrows to choose a faction, then adjust it with minus and plus. The six levels are Beginner, Rookie, Regular, Veteran, Expert and Maximum. **Mission** restores the soldiers’ original ratings. **Reset all AI skills** clears all overrides, including other saved faction choices. The settings follow faction keys across sessions and also apply to newly spawned soldiers. The player is excluded. This setting does not replace mission orders or AI pathfinding.
 
@@ -51,25 +51,60 @@ For boarding, get in a vehicle yourself. Choose a soldier on foot, use the seat 
 
 ### Mods
 
-In **F8 → Mods**, turn on the packs you want, exit Reforger, and start **Play Omega Kit.cmd** again. A loaded pack’s entries can be hidden or shown immediately. The next launch applies changes to the loaded add-ons. A dependency may stay loaded while another pack needs it. Keep the same packs enabled when resuming a save that uses them. Make a separate save before changing your selection.
+Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles. Try **SIG NGSW** for the M7 and M250, **Redline UH-60** for helicopter variants or **WCS T-72** for tanks. The selection draws on the in-game Workshop popularity list and individual weapon and vehicle searches. It includes older packs that still load in the tested combination.
+
+1. Open **F8 → Mods**. Use the arrows or scroll over the right panel to change pages.
+2. Click a pack name, exit Reforger and run **Play Omega Kit.cmd** again. Existing selections carry over and new packs start off.
+3. Click a green number to browse that pack. Search within it using terms like `marsoc team` or `rifleman summer`. Click **Clear** or a category to leave the pack filter.
+
+A loaded pack’s entries can be hidden or shown immediately. The next launch applies changes to the loaded add-ons. A dependency may stay loaded while another pack needs it. Keep the same packs enabled when resuming a save that uses them. Make a separate save before changing your selection.
 
 If a pack shows **Missing**, install it and its dependencies from the in-game Workshop using the kit profile. The launcher looks in that profile and in the separate Omega Kit pack directory. It loads the saved selection from `profile/OmegaKitMods.txt`. Clear that file with Reforger closed to start with no optional packs.
 
-| Pack | Catalog entries |
-| --- | ---: |
-| [RIS Laser Attachments](https://reforger.armaplatform.com/workshop/5ABD0CB57F7E9EB1) | 18 |
-| [Bacon Suppressors](https://reforger.armaplatform.com/workshop/5AB301290317994A) | 6 |
-| [M110 DMR](https://reforger.armaplatform.com/workshop/5CA125536EE7430A) | 10 |
-| [Task Force Mattock Weapons](https://reforger.armaplatform.com/workshop/5B3ED33ADA805340) | 25 |
-| [WCS Armaments](https://reforger.armaplatform.com/workshop/629B2BA37EFFD577) | 9 |
-| [WCS JLTV](https://reforger.armaplatform.com/workshop/5C721177A220B42F) | 36 |
-| [WCS Stryker](https://reforger.armaplatform.com/workshop/5B02128D896F7DE8) | 24 |
-| [WCS M1A1](https://reforger.armaplatform.com/workshop/5D1880C4AD410C14) | 42 |
-| Rally vehicles and gear, when loaded by the game | 63 |
+| Workshop pack | Installed version | Entries |
+| --- | --- | ---: |
+| [RIS Laser Attachments](https://reforger.armaplatform.com/workshop/5ABD0CB57F7E9EB1) | 1.8.0 | 18 |
+| [Bacon Suppressors](https://reforger.armaplatform.com/workshop/5AB301290317994A) | 1.2.7 | 6 |
+| [M110 DMR](https://reforger.armaplatform.com/workshop/5CA125536EE7430A) | 1.0.29 | 10 |
+| [Task Force Mattock Weapons](https://reforger.armaplatform.com/workshop/5B3ED33ADA805340) | 2.0.7 | 25 |
+| [WCS Armaments](https://reforger.armaplatform.com/workshop/629B2BA37EFFD577) | 9.1.2 | 9 |
+| [WCS JLTV](https://reforger.armaplatform.com/workshop/5C721177A220B42F) | 9.0.1 | 36 |
+| [WCS Stryker](https://reforger.armaplatform.com/workshop/5B02128D896F7DE8) | 9.1.0 | 24 |
+| [WCS M1A1](https://reforger.armaplatform.com/workshop/5D1880C4AD410C14) | 9.1.0 | 42 |
+| [RHS - Status Quo](https://reforger.armaplatform.com/workshop/595F2BF2F44836FB) | 0.17.5320 | 2063 |
+| [TF Mattock BLUFOR OPFOR](https://reforger.armaplatform.com/workshop/5D6ABA88F8781C1C) | 0.4.1 | 38 |
+| [Task Force Mattock Uniforms](https://reforger.armaplatform.com/workshop/5CF0C3158AB2337E) | 1.0.4 | 41 |
+| [WCS BMP-3](https://reforger.armaplatform.com/workshop/5B383D4CB27E0D54) | 9.1.0 | 1 |
+| [WCS T-72](https://reforger.armaplatform.com/workshop/5E0AB16BEB16D6A4) | 9.1.0 | 6 |
+| [WCS BMP-1](https://reforger.armaplatform.com/workshop/5E524E4FEECCA92B) | 9.0.2 | 8 |
+| [WCS KBA-105](https://reforger.armaplatform.com/workshop/684CE0507D2F8AD2) | 9.1.0 | 8 |
+| [WCS BM-21](https://reforger.armaplatform.com/workshop/6A3E76326382FB6A) | 9.1.1 | 1 |
+| [AH-64D Apache](https://reforger.armaplatform.com/workshop/5CCCC1DFB9C93581) | 1.1.1 | 1 |
+| [Project Redline - UH-60](https://reforger.armaplatform.com/workshop/59D64ADD6FC59CBF) | 1.4.1 | 13 |
+| [Cougar MRAP](https://reforger.armaplatform.com/workshop/5D5A20A8AE33C21E) | 1.0.17 | 8 |
+| [British Armed Forces Vehicles](https://reforger.armaplatform.com/workshop/5C961A93A16EB866) | 1.1.29 | 10 |
+| [KF41 Lynx](https://reforger.armaplatform.com/workshop/97DD041C5E2A28FB) | 1.0.0 | 21 |
+| [ACM Can-Am Maverick X3 MAX](https://reforger.armaplatform.com/workshop/7CA4A3C1D0F5E201) | 1.0.1 | 30 |
+| [Barrett M82](https://reforger.armaplatform.com/workshop/5AC2954C784671B3) | 1.2.3 | 4 |
+| [KOMRAD-12 Shotgun](https://reforger.armaplatform.com/workshop/5CA8F34E77DD532C) | 1.8.0 | 6 |
+| [Desert Eagle](https://reforger.armaplatform.com/workshop/5AD299F4421F1D6A) | 1.2.0 | 2 |
+| [CZ Scorpion EVO3 SMG](https://reforger.armaplatform.com/workshop/5AD6FDAC65418DEA) | 1.2.4 | 7 |
+| [M17 Pistol](https://reforger.armaplatform.com/workshop/5CA6BA2F63DE1174) | 1.0.16 | 8 |
+| [SIG Next-Gen-Weapons Pack](https://reforger.armaplatform.com/workshop/6AFAEDC5936FE7CC) | 1.0.29 | 14 |
+| [OTAC - Minimi Pack](https://reforger.armaplatform.com/workshop/6B1E036CD7AB7C7E) | 1.0.1 | 17 |
+| [SVCh Chukavin](https://reforger.armaplatform.com/workshop/82F0497073CE6269) | 1.0.0 | 14 |
+| [Makarov PMM](https://reforger.armaplatform.com/workshop/6B22F4D9CE3EEEDA) | 1.0.4 | 2 |
+| [Plains G17 & G18](https://reforger.armaplatform.com/workshop/6B1F5DC5CE5831C1) | 1.0.1 | 13 |
+| [RESURRECT AK-12 ASSAULT RIFLE](https://reforger.armaplatform.com/workshop/6A94CB0D4DB8E511) | 0.0.1 | 24 |
+| Rally gear and cars, when loaded by the scenario | Game content | 63 |
 
-The WCS vehicles also require [WCS SpaceCore](https://reforger.armaplatform.com/workshop/5E389BB9F58B79A6). The repository holds resource references. The original authors distribute the add-ons through the [Reforger Workshop](https://reforger.armaplatform.com/workshop). The list is curated for spawning and excludes effects, internal templates, mission logic and many component parts. Add other loaded inventory prefabs using the instructions in [Read me.txt](Read%20me.txt).
+**Campaign compatibility.** The launcher loads Omega Campaign with RHS to keep the Operation Omega characters and intro working. This disables the extra RHS thermal body overlay for infantry. Other RHS content remains installed. Spawned soldiers and teams keep their registered faction. When it is missing, the kit uses US for BLUFOR and USSR for OPFOR, with FIA for ION where available. Independent units may have no side in scenarios that omit FIA.
 
-**WCS FGM148 Javelin** uses the optional Omega Sight add-on. The launcher loads it when WCS Armaments is enabled. Keep both add-ons active for saves using the Javelin. On 1.9.0.42, the stock WCS optic caused an access violation in standalone campaign tests with WCS Armaments 9.1.2. Omega Sight replaces that optic component with Reforger’s full-screen 2D sight and uses the existing WCS reticle. The WCS picture-in-picture display, electronic vision modes and dynamic reticle indicators are unavailable. Read the live lock status at the bottom of the screen and the attack mode on the game HUD. Workshop files are unchanged.
+The launcher checks required dependencies before adding a pack. For RHS, install both [RHS - Content Pack 01](https://reforger.armaplatform.com/workshop/1337C0DE5DABBEEF) and [RHS - Content Pack 02](https://reforger.armaplatform.com/workshop/BADC0DEDABBEDA5E). Several WCS vehicles need [WCS SpaceCore](https://reforger.armaplatform.com/workshop/5E389BB9F58B79A6). A vehicle can load a dependency even if you hide the dependency’s catalog.
+
+Some variants share an editor thumbnail or a representative role picture. The numbers include loadout, attachment and color variants. The repository holds resource references. The original authors distribute the add-ons through the [Reforger Workshop](https://reforger.armaplatform.com/workshop). The list is curated for spawning and excludes effects, internal templates, mission logic and many component parts. Add other loaded inventory prefabs using the instructions in [Read me.txt](Read%20me.txt).
+
+**WCS FGM148 Javelin** uses the optional Omega Sight add-on. The launcher loads it whenever a selection needs WCS Armaments, including vehicle packs. Keep both add-ons active for saves using the Javelin. On 1.9.0.42, the stock WCS optic caused an access violation in standalone campaign tests with WCS Armaments 9.1.2. Omega Sight replaces that optic component with Reforger’s full-screen 2D sight and uses the existing WCS reticle. The WCS picture-in-picture display, electronic vision modes and dynamic reticle indicators are unavailable. Read the live lock status at the bottom of the screen and the attack mode on the game HUD. Workshop files are unchanged.
 
 Select **FGM148 Javelin** and press Enter. Equip it, raise it and aim. With the default WCS binding, hold **Left Ctrl** while aiming at a vehicle. Wait for **TARGET LOCKED** and fire. With **Ammo** (F2) or **Faction ammo** on, a new missile loads directly into the empty tube. Keep the sight up, release Left Ctrl, aim at the next vehicle and hold Left Ctrl again. Wait for the new lock, then press fire again. The kit also refills an empty equipped tube when you turn Ammo back on. Turn both switches off for normal single use.
 
@@ -116,7 +151,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.3.zip
+python tools/build.py --zip Omega-Kit-3.4.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

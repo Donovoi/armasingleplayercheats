@@ -2,8 +2,9 @@
 class OK_Packs
 {
  static const string PATH="$profile:OmegaKitMods.txt";
- ref array<string> names={"RIS lasers","Bacon silencers","M110 DMR","TF Mattock","WCS weapons","WCS JLTV","WCS Stryker","WCS Abrams","Rally gear & cars"};
- ref array<string> ids={"5ABD0CB57F7E9EB1","5AB301290317994A","5CA125536EE7430A","5B3ED33ADA805340","629B2BA37EFFD577","5C721177A220B42F","5B02128D896F7DE8","5D1880C4AD410C14","6566A2D70498DA6B"};
+ ref array<string> names={"RIS lasers","Bacon silencers","M110 DMR","TF Mattock","WCS weapons","WCS JLTV","WCS Stryker","WCS Abrams","RHS Status Quo","Mattock forces","Mattock kit","WCS BMP-3","WCS T-72","WCS BMP-1","WCS KBA-105","WCS BM-21","Apache AH-64D","Redline UH-60","Cougar MRAP","British vehicles","KF41 Lynx","Can-Am X3","Barrett M82","KOMRAD-12","Desert Eagle","Scorpion EVO3","M17 pistol","SIG NGSW","OTAC Minimi","SVCh Chukavin","Makarov PMM","G17 & G18","Resurrect AK-12","Rally gear & cars"};
+ ref array<string> ids={"5ABD0CB57F7E9EB1","5AB301290317994A","5CA125536EE7430A","5B3ED33ADA805340","629B2BA37EFFD577","5C721177A220B42F","5B02128D896F7DE8","5D1880C4AD410C14","595F2BF2F44836FB","5D6ABA88F8781C1C","5CF0C3158AB2337E","5B383D4CB27E0D54","5E0AB16BEB16D6A4","5E524E4FEECCA92B","684CE0507D2F8AD2","6A3E76326382FB6A","5CCCC1DFB9C93581","59D64ADD6FC59CBF","5D5A20A8AE33C21E","5C961A93A16EB866","97DD041C5E2A28FB","7CA4A3C1D0F5E201","5AC2954C784671B3","5CA8F34E77DD532C","5AD299F4421F1D6A","5AD6FDAC65418DEA","5CA6BA2F63DE1174","6AFAEDC5936FE7CC","6B1E036CD7AB7C7E","82F0497073CE6269","6B22F4D9CE3EEEDA","6B1F5DC5CE5831C1","6A94CB0D4DB8E511","6566A2D70498DA6B"};
+ ref array<string> requirements={"","","5AB301290317994A 5ABD0CB57F7E9EB1","5ABD0CB57F7E9EB1","","5E389BB9F58B79A6 629B2BA37EFFD577","5E389BB9F58B79A6 629B2BA37EFFD577","5E389BB9F58B79A6 629B2BA37EFFD577","1337C0DE5DABBEEF BADC0DEDABBEDA5E","5ABD0CB57F7E9EB1 5B3ED33ADA805340 5CF0C3158AB2337E 5D0551624969C92E","","5E389BB9F58B79A6 629B2BA37EFFD577","5E389BB9F58B79A6 629B2BA37EFFD577","5E389BB9F58B79A6 629B2BA37EFFD577","629B2BA37EFFD577","629B2BA37EFFD577","5E389BB9F58B79A6 5F1EE615E7AE3106 629B2BA37EFFD577","5AAF6D5352E5FCAB","5E389BB9F58B79A6 629B2BA37EFFD577","5CCCC1DFB9C93581 5E389BB9F58B79A6 5F1EE615E7AE3106 629B2BA37EFFD577","692829D79F7A3D48","23F7A0944D481D04 6A1502DE87DE7924 6A391ACE98228BA0","5ABD0CB57F7E9EB1","5AB301290317994A 5ABD0CB57F7E9EB1","5ABD0CB57F7E9EB1","5AB301290317994A 5ABD0CB57F7E9EB1","5AB301290317994A 5ABD0CB57F7E9EB1","","6AD6D366D4544C15 6AD77633B54435A9","","","","",""};
  ref array<string> active={};
  ref array<string> available={};
  ref array<string> enabled={};
@@ -33,10 +34,21 @@ class OK_Packs
   return active.Contains(ids[i]) && enabled.Contains(ids[i]);
  }
 
+ bool Installed(int i)
+ {
+  if (active.Contains(ids[i])) return true;
+  if (!available.Contains(ids[i])) return false;
+  array<string> required={};
+  requirements[i].Split(" ",required,true);
+  foreach (string dependency : required)
+   if (!available.Contains(dependency) && !active.Contains(dependency)) return false;
+  return true;
+ }
+
  string State(int i)
  {
   string id=ids[i];
-  if (!available.Contains(id) && !active.Contains(id)) return "Missing";
+  if (!Installed(i)) return "Missing";
   if (!enabled.Contains(id)) return "OFF";
   if (!active.Contains(id)) return "Restart";
   return "ON";
@@ -46,9 +58,9 @@ class OK_Packs
  {
   if (!kit.Local() || !ids.IsIndexValid(i)) return;
   string id=ids[i];
-  if (!available.Contains(id) && !active.Contains(id))
+  if (!enabled.Contains(id) && !Installed(i))
   {
-   kit.Notice("Install this pack through the Reforger Workshop first");
+   kit.Notice("Install this pack and its dependencies from Workshop");
    return;
   }
   FileHandle f=FileIO.OpenFile(PATH,FileMode.WRITE);

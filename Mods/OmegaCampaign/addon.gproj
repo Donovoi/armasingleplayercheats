@@ -1,0 +1,13 @@
+GameProject {
+ ID "OmegaCampaign"
+ GUID "72EF9596CA7BD817"
+ TITLE "Omega Kit - RHS campaign characters"
+ Dependencies {
+  "595F2BF2F44836FB"
+  "72EF9596CA7BD813"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+ }
+}
