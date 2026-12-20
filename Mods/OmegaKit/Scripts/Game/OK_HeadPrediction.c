@@ -8,14 +8,111 @@ class OK_HeadPrediction
  protected bool ads;
 
  float distance,flight,windSpeed;
- bool valid;
+ bool valid,aligned;
  protected BaseMuzzleComponent lastMuzzle;
  protected float lastSpeed,firstTime,linearRange;
 
- void ClearAlignment()
+ void Reset()
+ {
+  tracked=null;
+  sampling=false;
+  aligned=false;
+  cadence=0;
+  ClearAlignment();
+ }
+
+ protected void ClearAlignment()
  {
   calibrated=null;
   adjustment=vector.Zero;
+ }
+
+ // Characters on slopes can have zero vertical rigid-body velocity.
+ // Observe their world position as well. Never estimate running speed from
+ // the head joint itself: it moves with breathing, stride and stance.
+ protected ChimeraCharacter tracked;
+ protected vector lastPosition,filtered,pose,windowStart,windowMotion;
+ protected float windowTime;
+ protected float lastTime,interval,cadence;
+ protected bool sampling;
+
+ protected vector Track(ChimeraCharacter unit,vector raw,vector now,float stamp)
+ {
+  vector pos=unit.GetOrigin();
+  vector delta=pos-lastPosition;
+  float dt=(stamp-lastTime)*0.001;
+  bool changed=tracked!=unit;
+  if (changed || dt<0 || dt>0.25 || delta.Length()>0.6+dt*65)
+  {
+   tracked=unit;
+   sampling=false;
+   filtered=raw;
+   lastPosition=pos;
+   lastTime=stamp;
+   windowTime=stamp;
+   windowStart=pos;
+   windowMotion=raw;
+   interval=0;
+   cadence=0;
+   pose=now-pos;
+   adjustment=vector.Zero;
+   return raw;
+  }
+  if (dt<0.008) return filtered;
+  lastTime=stamp;
+  lastPosition=pos;
+  interval=dt;
+  if (!sampling) cadence=dt;
+  else cadence+=(Math.Min(dt,0.08)-cadence)*(dt/(0.22+dt));
+  // Rendering and physics updates can land on different frames. Use the
+  // character's motion directly for horizontal movement and a longer
+  // displacement sample for changes of elevation or boosted strides.
+  float window=(stamp-windowTime)*0.001;
+  if (window>=0.13)
+  {
+   windowMotion=(pos-windowStart)/window;
+   windowStart=pos;
+   windowTime=stamp;
+  }
+  vector speed=raw;
+  if (!unit.IsInVehicle())
+  {
+   CharacterControllerComponent cc=unit.GetCharacterController();
+   if (cc && !cc.IsFalling() && Math.AbsFloat(speed[1])<0.5)
+    speed[1]=Math.Clamp(windowMotion[1],-3,3);
+   if (speed.Length()>12 && windowMotion.Length()<60) speed=windowMotion;
+  }
+  float blend=dt/(0.10+dt);
+  if (!sampling || vector.Distance(filtered,speed)>1.35 || vector.Dot(filtered,speed)<=0) blend=1;
+  if (speed.LengthSq()<0.04) {blend=1;speed=vector.Zero;}
+  filtered+=(speed-filtered)*blend;
+  sampling=true;
+  vector offset=now-pos;
+  if (vector.Distance(offset,pose)>0.18) pose=offset;
+  else pose+=(offset-pose)*(dt/(0.075+dt));
+  return filtered;
+ }
+
+ // When both feet and the projected position are on terrain, use the
+ // game surface instead of extending a downhill stride indefinitely.
+ protected void CorrectGround(ChimeraCharacter unit,vector motion)
+ {
+  if (unit.IsInVehicle() || !unit.GetCharacterController()) return;
+  CharacterControllerComponent cc=unit.GetCharacterController();
+  if (cc.IsFalling() || cc.IsSwimming() || cc.IsClimbing()) return;
+  vector flat=motion;
+  flat[1]=0;
+  if (flat.LengthSq()<0.16) return;
+  BaseWorld world=unit.GetWorld();
+  vector feet=unit.GetOrigin();
+  float ground=world.GetSurfaceY(feet[0],feet[2]);
+  if (Math.AbsFloat(feet[1]-ground)>0.12) return;
+  vector next=feet+flat*flight;
+  float change=world.GetSurfaceY(next[0],next[2])-ground;
+  if (Math.AbsFloat(change)>0.18+flat.Length()*flight*0.6) return;
+  float shift=change-motion[1]*flight;
+  point[1]=point[1]+shift;
+  trajectory[1]=trajectory[1]+shift;
  }
 
  protected vector Velocity(ChimeraCharacter unit)
@@ -101,6 +198,18 @@ class OK_HeadPrediction
      t=initial+lag;
     }
    }
+   // Reforger's first table intervals can over-lead a moving character
+   // at rifle ranges. Taper the excess as the table samples get closer.
+   if (speed>=550 && linearRange>=50)
+   {
+    float rangeBlend=Math.Clamp((d-150)/150,0,1);
+    float firstBand=Math.Min(1,linearRange/d)*rangeBlend;
+    // At low frame rates the observed game travel falls further
+    // below the table. Blend over several frames to avoid aim jumps.
+    float correction=Math.Clamp((cadence-0.03)/0.025,0.22,1);
+    t-=Math.Min(0.16,lag)*firstBand*correction;
+    height*=1.0-0.135*firstBand;
+   }
    future=now+relative*t-wind*lag;
    if (pass<2) d=vector.Distance(origin,future);
   }
@@ -113,6 +222,7 @@ class OK_HeadPrediction
  void Update(ChimeraCharacter player,ChimeraCharacter unit,vector now,OK_Pace pace,vector previousAxis=vector.Zero)
  {
   valid=false;
+  aligned=false;
   anchor=now;
   point=now;
   distance=vector.Distance(player.EyePosition(),now);
@@ -134,10 +244,25 @@ class OK_HeadPrediction
   {
    sightHeight=Math.Clamp(vector.Dot(view[3]-barrel[3],view[1]),0,0.25);
   }
-  vector relative=Velocity(unit)-Velocity(player)+pace.ExtraVelocity(unit)-pace.ExtraVelocity(player);
+  vector speedTarget=Velocity(unit)+pace.ExtraVelocity(unit);
+  if (distance>150)
+   speedTarget=Track(unit,speedTarget,now,world.GetWorldTime());
+  else {tracked=null;sampling=false;cadence=0;}
+  vector relative=speedTarget-Velocity(player)-pace.ExtraVelocity(player);
   float speed=gun.GetInitialProjectileSpeed()*muzzle.GetBulletInitSpeedCoef();
   valid=Predict(muzzle,speed,gun.GetCurrentSightsZeroing(),sightHeight,barrel[3],now,relative,Wind());
   if (!valid) {ClearAlignment();return;}
+
+  if (tracked && sampling)
+  {
+   CorrectGround(unit,speedTarget);
+   if (speedTarget.LengthSq()>0.25 && !unit.IsInVehicle())
+   {
+    vector shift=pose+unit.GetOrigin()-now;
+    point+=shift;
+    trajectory+=shift;
+   }
+  }
 
   // The centre of the screen and the barrel are different lines, especially
   // outside ADS. Compare them at the target depth. The measured difference
@@ -158,6 +283,11 @@ class OK_HeadPrediction
   if (axis==vector.Zero) axis=view[2];
   float alignment=vector.Dot(barrel[2],axis);
   if (alignment<0.9998) return;
+  // Pixel distance to screen centre depends on magnification. Show the
+  // settled colour only when the barrel itself is close to the solution.
+  vector toGoal=trajectory-barrel[3];
+  vector lateral=toGoal-barrel[2]*vector.Dot(toGoal,barrel[2]);
+  aligned=lateral.LengthSq()<=0.0064 && sampling && tracked==unit;
   float depth=vector.Dot(trajectory-eye,axis);
   if (depth<1) return;
   float travel=vector.Dot(trajectory-barrel[3],axis)/alignment;
@@ -165,8 +295,19 @@ class OK_HeadPrediction
   vector measured=trajectory-offset;
   // Ignore large transients during turns, recoil and stance changes.
   vector sample=measured-point;
-  if (sample.Length()>0.32+distance*0.002) return;
-  adjustment+=(sample-adjustment)*0.30;
+  if (sample.Length()>0.32+distance*0.0035)
+  {
+   if (distance>150 && ads) point+=adjustment;
+   return;
+  }
+  float gain=0.3;
+  if (distance>150 && ads && interval>0 && vector.Distance(sample,adjustment)<0.45)
+   gain=Math.Clamp(interval/(0.52+interval),0.045,0.28);
+  adjustment+=(sample-adjustment)*gain;
   point+=adjustment;
+  // Allow for the frame between input and movement of the barrel.
+  // Only the active lock needs this. Keep the manual marker in real time.
+  if (previousAxis!=vector.Zero && tracked && sampling && ads)
+   point+=relative*Math.Min(cadence,0.035);
  }
 }

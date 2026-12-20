@@ -376,11 +376,17 @@ class OK_Hud
   }
   vector marker=Project(prediction.point,null);
   int tint=WHITE;
+  bool precision=kit.lockOn.active && kit.lockOn.part==OK_HeadLock.HEAD && prediction.distance>150;
+  if (precision)
+  {
+   tint=ORANGE;
+   if (prediction.aligned) tint=GREEN;
+  }
   if (InView(marker))
   {
    float x=marker[0]-width*0.5;
    float yOffset=marker[1]-height*0.5;
-   if (x*x+yOffset*yOffset<64) tint=GREEN;
+   if (!precision && x*x+yOffset*yOffset<64) tint=GREEN;
    At(lead,marker[0],marker[1],"+",tint);
   }
   detail+="    /    "+Math.Round(prediction.flight*1000).ToString()+" ms";

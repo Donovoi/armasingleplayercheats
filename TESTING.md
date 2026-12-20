@@ -8,7 +8,7 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 4. Add a dressing and enable Infinite items. Give it a second to register. Use or drop the dressing. Confirm the carried count recovers when storage has space. Turn the option off, drop a dressing and check the count stays lower.
 5. Save with F6, open the map with F9, pan away from your position, press Home to recenter, point at clear terrain, press F9 again, and close with F8. Verify the change in coordinates and the green position marker. Use F7 and compare with the original position. Repeat across a change in elevation.
 6. On open ground, place a jeep, an arsenal, a rifleman and a group with room between them. Confirm the vehicle is present and group members appear. Check that an obstructed placement reports the issue.
-7. Enable enemy markers and the aim guide. Check a hostile and an ally. Amber brackets should follow the hostile's head. The predicted plus turns green at screen centre. Check the detection bar during exposure and after breaking contact. Toggle concealment off after testing and confirm normal reactions return.
+7. Enable enemy markers and the aim guide. Check a hostile and an ally. Amber brackets should follow the hostile's head. With Aim lock off the predicted plus turns green at screen centre. Check the detection bar during exposure and after breaking contact. Toggle concealment off after testing and confirm normal reactions return.
 8. Wait for the first mission task. Compare the displayed objective with the briefing, turn towards it and check that the indicated turn and distance decrease. Verify the overlay gets out of the way in cutscenes and menus.
 9. Restart using the same isolated profile. Check settings and the pin. Confirm the pin is unavailable on a different world. Keep test profiles, game captures and test-only scripts outside the distribution.
 
@@ -60,6 +60,25 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Equip one WCS Javelin with Ammo on. Acquire and fire on a vehicle, then acquire a second vehicle without lowering the sight or changing launchers. Check the same launcher holds a new missile. Turn both ammo switches off and fire again. The tube should remain spent. Enable Faction ammo alone and check for a refill. Verify a normal disposable tube still behaves as before.
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
+
+## 3.7 checks
+
+- Enable Aim lock and select Head. Follow a visible enemy at 300 to 500 m across a slope, through a stop and back in the other direction. Watch the brackets follow the head and the plus move ahead. Confirm the lead changes sides and clears on a stop. Release the lock and switch targets to check that the previous lead does not carry over.
+- Over 150 m with Head locked, verify the plus remains amber until a second movement sample and an aligned, raised barrel. The threshold is 0.08 m measured perpendicular to the barrel at the projected aim point. Try a different magnification. Check the old screen-centre colour rule separately with the manual guide, Body and a target at 100 m.
+- Repeat with a different sight zero, a change of weapon and a magazine change. Compare No weapon sway, No bullet spread and No recoil separately. Check loss of line of sight, a friendly crossing the view, the 650 m cutoff, changing seats and opening the map.
+- For repeatable comparisons use an isolated profile, a stationary player in ADS, the scoped M16A2 4x20 and a moving rifleman about 402 m away. Test both directions with the same trigger schedule. Log head damage separately from tracking error and from any shots after the character stops. A green marker alone does not establish a hit.
+
+### 3.7 observations on Windows, Reforger 1.9.0.42
+
+In a separate diagnostic profile, a player looked through the sights at a preselected rifleman on a slope about 402 m away. The rifleman ran across the view, stopped, ran back and stopped again. Each run used the same movement and trigger requests by frame. The game determined the exact time of each shot. No recoil, No weapon sway and No bullet spread were on. Shots were requested independently of the marker colour. The test exercised tracking, aim input, stabilisation and normal game damage. It bypassed target acquisition and mouse input.
+
+| Version and weapon | Mean FPS during tracking | Median alignment error | Frames within 8 cm | Moving head hits | Stopped head hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3.6 M16A2 4x20 | 32.3 | 11.7 cm | 121/524 | 1/7 | 0/2 |
+| 3.7 M16A2 4x20 | 29.0 | 5.6 cm | 372/523 | 2/9 | 2/2 |
+| 3.7 Barrett M82 B | 20.4 | 18.7 cm | 58/530 | 0/9 | 1/1 |
+
+Alignment error measures how far the barrel line passed from that version's predicted aim point at target depth. It can be small even when the prediction itself is wrong. These samples use frames with the sights up and movement over 2 m/s during either crossing. A hit requires a Head damage event in the engine. Counts are from one run per configuration. Frame times, positions and the exact shot timing varied. These small samples cannot establish a general hit rate for other ranges, weapons or target speeds.
 
 ## 3.6 checks
 

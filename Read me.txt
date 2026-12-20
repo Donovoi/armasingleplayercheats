@@ -1,4 +1,4 @@
-OMEGA KIT 3.6    /    Arma Reforger for Windows
+OMEGA KIT 3.7    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -268,13 +268,20 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Nearest to me chooses the side closer to you.
                     This choice is saved for the guide and lock.
   Aim guide         Amber brackets mark the selected body part.
-                    Aim at the +. It turns green near screen centre.
+                    The + marks the predicted aim point. With Head and
+                    Aim lock active beyond 150 m, aim down the sights.
+                    Watch for the + to change from amber to green as
+                    the barrel lines up. Green cannot guarantee a hit.
+                    In other modes green means near screen centre.
                     Range, estimated flight time and available wind speed
                     appear below. The guide works with Aim lock off.
 
                     Both features use the current round's travel time
                     and drop, sight zero, your movement, enemy movement
-                    and estimated wind drift. Sudden turns, cover, sway
+                    and estimated wind drift. At long range the lock
+                    also estimates the slope and smooths head movement.
+                    Allow a moment to settle after a change of direction.
+                    Sudden turns, uneven frame timing, cover, sway
                     or custom rounds can still cause a miss.
                     NO LEAD means no prediction. The + disappears.
   Aim lock          In F8, pick Aim. Turn on Aim lock.

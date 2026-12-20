@@ -86,7 +86,7 @@ class OK_HeadLock
 
  protected void Stop()
  {
-  if (active) prediction.ClearAlignment();
+  if (active) prediction.Reset();
   active=false;
   previousAxis=vector.Zero;
   target=null;
@@ -377,7 +377,7 @@ class OK_HeadLock
   if (!target)
   {
    previousAxis=vector.Zero;
-   prediction.ClearAlignment();
+   prediction.Reset();
    Acquire(player,point);
    if (!target) {retry=0.15; return;}
    retry=0;

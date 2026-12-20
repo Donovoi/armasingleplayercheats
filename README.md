@@ -1,4 +1,4 @@
-# Omega Kit 3.6
+# Omega Kit 3.7
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -161,7 +161,11 @@ Select **Head** (default), **Body**, **Arm**, **Hand**, **Leg** or **Foot** unde
 
 #### Reading the marker
 
-Enable **Aim guide** to see the marker while aiming manually. The lock also shows it while active. Amber brackets track the selected body part. Aim at the **+**. It turns green near screen centre. The line below shows range, estimated flight time and wind speed when available.
+Enable **Aim guide** to see the marker while aiming manually. The lock also shows it while active. Amber brackets track the selected body part. The **+** marks the predicted aim point. The line below shows range, estimated flight time and wind speed when available.
+
+For **Head** with **Aim lock** active beyond 150 m, the **+** stays amber until the raised barrel is pointing within 8 cm of the predicted path at the target's range. Watch for green before firing. Green describes the current alignment only. A target can still change direction while a shot is in flight. In manual guide mode, up close or with another body part selected, green still means the marker is near screen centre.
+
+At longer distances, tracking estimates movement separately from the animation of the selected body part. It uses changes in terrain height for characters on open ground and adjusts lead as the game frame rate changes. Aim down the sights and give the lock a moment to settle, especially after a turn. **No recoil**, **No weapon sway** and **No bullet spread** remain independent options.
 
 The guide and lock account for the offset between the sight and the raised barrel. They use the same estimate from the current muzzle's Reforger flight table, sight zero, relative movement and mission wind. Wind drift is approximate. Targets can turn, and sway, recoil, obstructions and custom ammunition can change where the round lands. **NO LEAD** means no usable prediction is available. The lock follows the selected part directly and the plus disappears.
 
@@ -178,7 +182,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.6.zip
+python tools/build.py --zip Omega-Kit-3.7.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
