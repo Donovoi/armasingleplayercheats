@@ -135,7 +135,8 @@ assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()>=19)' in allc
 assert 'if (line.Length()>=20) lockOn.toggleMode=line.Substring(19,1)' in allcode
 assert 'if (lockOn.toggleMode) flags+=' in allcode
 assert 'if (line.Length()>=26)' in allcode and 'flags+=lockOn.radiusPercent.ToString(2)' in allcode
-assert 'if (line.Length()==27)' in allcode and 'flags+=lockOn.part.ToString()' in allcode
+assert 'if (line.Length()==28) lockOn.autoFire=line.Substring(27,1)' in allcode and 'if (lockOn.autoFire) flags+=' in allcode
+assert 'if (line.Length()>=27)' in allcode and 'flags+=lockOn.part.ToString()' in allcode
 assert 'OK_SPACE' in allcode and 'key.Split(" ",words,true)' in allcode
 print(f'{len(pack_refs)} optional pack entries.')
 if '--validate-game' in sys.argv:

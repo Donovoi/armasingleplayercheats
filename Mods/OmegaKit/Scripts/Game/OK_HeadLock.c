@@ -4,7 +4,11 @@ class OK_HeadLock
  static const float RANGE = 650;
  SCR_ChimeraCharacter target;
  ref OK_HeadPrediction prediction=new OK_HeadPrediction();
- bool active;
+ bool active,autoFire;
+ protected bool pressed;
+ protected float nextPress;
+ protected ChimeraCharacter triggerOwner;
+ protected int releaseFrames;
  bool toggleMode=true;
  protected bool wasDown;
  protected bool rearming=true;
@@ -77,6 +81,81 @@ class OK_HeadLock
  protected float retry;
  protected ref TraceParam line = new TraceParam();
 
+ protected void Trigger(ChimeraCharacter ch,bool down)
+ {
+  if (!ch) return;
+  CharacterControllerComponent cc=ch.GetCharacterController();
+  if (!cc || !cc.GetInputContext()) return;
+  cc.SetFireWeaponWanted(down);
+  cc.GetInputContext().SetWeaponPullTrigger(down);
+ }
+
+ protected void ReleaseTrigger()
+ {
+  if (pressed) Trigger(triggerOwner,false);
+  pressed=false;
+  triggerOwner=null;
+ }
+
+ // Keep the mouse action in the menu context through release. The first
+ // frame after changing contexts can otherwise read as button-up.
+ void BlockClick(ChimeraCharacter ch)
+ {
+  releaseFrames=2;
+  Reset();
+  Trigger(ch,false);
+ }
+
+ protected bool LeftDown(InputManager input)
+ {
+  return input.GetActionTriggered("MouseLeft") || input.GetActionValue("MouseLeft")>0;
+ }
+
+ bool BeginFrame(ChimeraCharacter ch,float dt,bool menu)
+ {
+  nextPress=Math.Max(0,nextPress-dt);
+  ReleaseTrigger();
+  if (menu)
+  {
+   Trigger(ch,false);
+   return true;
+  }
+  if (!releaseFrames) return false;
+  InputManager input=GetGame().GetInputManager();
+  if (input)
+  {
+   input.ActivateContext("BlockInputContext");
+   input.ActivateContext("OK_MenuContext");
+   if (LeftDown(input)) releaseFrames=2;
+   else releaseFrames--;
+  }
+  Trigger(ch,false);
+  return true;
+ }
+
+ protected void FireIfReady(SCR_ChimeraCharacter ch,CharacterControllerComponent cc)
+ {
+  if (!autoFire || nextPress>0 || !active || !target || !prediction.valid || !prediction.aligned) return;
+  if (cc.IsChangingItem() || cc.IsReloading() || cc.IsChangingFireMode() || !cc.IsWeaponRaised()) return;
+  BaseWeaponManagerComponent mgr=ch.GetWeaponManager();
+  if (!mgr) return;
+  BaseWeaponComponent gun=mgr.GetCurrentWeapon();
+  if (!gun || OK_Kit.SpecialWeapon(gun) || gun.GetCurrentFireModeType()==EWeaponFiremodeType.Safety) return;
+  EWeaponType type=gun.GetWeaponType();
+  if (type!=EWeaponType.WT_RIFLE && type!=EWeaponType.WT_SNIPERRIFLE && type!=EWeaponType.WT_MACHINEGUN && type!=EWeaponType.WT_HANDGUN) return;
+  BaseMuzzleComponent muzzle=gun.GetCurrentMuzzle();
+  if (!muzzle || muzzle.GetMuzzleType()!=EMuzzleType.MT_BaseMuzzle) return;
+  vector barrel[4];
+  if (!mgr.GetCurrentMuzzleTransform(barrel)) return;
+  // The eye can see over cover when the actual muzzle cannot.
+  if (!VisibleFrom(ch,target,barrel[3],prediction.anchor)) return;
+  if (!VisibleFrom(ch,target,barrel[3],barrel[3]+barrel[2]*prediction.distance)) return;
+  Trigger(ch,true);
+  triggerOwner=ch;
+  pressed=true;
+  nextPress=0.14;
+ }
+
  void Reset()
  {
   Stop();
@@ -86,6 +165,7 @@ class OK_HeadLock
 
  protected void Stop()
  {
+  ReleaseTrigger();
   if (active) prediction.Reset();
   active=false;
   previousAxis=vector.Zero;
@@ -182,7 +262,12 @@ class OK_HeadLock
 
  protected bool ClearView(ChimeraCharacter player,ChimeraCharacter unit,vector point)
  {
-  line.Start=player.EyePosition();
+  return VisibleFrom(player,unit,player.EyePosition(),point);
+ }
+
+ protected bool VisibleFrom(ChimeraCharacter player,ChimeraCharacter unit,vector start,vector point)
+ {
+  line.Start=start;
   line.End=point;
   line.Flags=TraceFlags.WORLD | TraceFlags.ENTS;
   line.LayerMask=EPhysicsLayerPresets.Projectile;
@@ -384,6 +469,7 @@ class OK_HeadLock
   }
   prediction.Update(player,target,point,kit.pace,previousAxis);
   Aim(player,cc,prediction.point,view[3]);
+  FireIfReady(player,cc);
  }
 
  protected void Aim(ChimeraCharacter player,CharacterControllerComponent cc,vector point,vector camera)

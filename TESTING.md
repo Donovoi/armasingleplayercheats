@@ -68,6 +68,9 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Repeat with a different sight zero, a change of weapon and a magazine change. Compare No weapon sway, No bullet spread and No recoil separately. Check loss of line of sight, a friendly crossing the view, the 650 m cutoff, changing seats and opening the map.
 - For repeatable comparisons use an isolated profile, a stationary player in ADS, the scoped M16A2 4x20 and a moving rifleman about 402 m away. Test both directions with the same trigger schedule. Log head damage separately from tracking error and from any shots after the character stops. A green marker alone does not establish a hit.
 
+- In offline Combat Ops on Kolguyev, place a US Green Beret Squad near the player. Reduce the active AI limit to the current count in the diagnostic world. Place three more squads, check the actual living soldiers and faction and watch for delayed duplicates.
+- Check Auto fire on both F8 pages with an older saved profile. Exercise the assigned button with Auto fire off, Hold, Toggle, an interruption by F8 and no visible target. Check that a click held down after closing F8 cannot fire. After release, confirm that a new click still works.
+
 ### 3.7 observations on Windows, Reforger 1.9.0.42
 
 In a separate diagnostic profile, a player looked through the sights at a preselected rifleman on a slope about 402 m away. The rifleman ran across the view, stopped, ran back and stopped again. Each run used the same movement and trigger requests by frame. The game determined the exact time of each shot. No recoil, No weapon sway and No bullet spread were on. Shots were requested independently of the marker colour. The test exercised tracking, aim input, stabilisation and normal game damage. It bypassed target acquisition and mouse input.
@@ -79,6 +82,12 @@ In a separate diagnostic profile, a player looked through the sights at a presel
 | 3.7 Barrett M82 B | 20.4 | 18.7 cm | 58/530 | 0/9 | 1/1 |
 
 Alignment error measures how far the barrel line passed from that version's predicted aim point at target depth. It can be small even when the prediction itself is wrong. These samples use frames with the sights up and movement over 2 m/s during either crossing. A hit requires a Head damage event in the engine. Counts are from one run per configuration. Frame times, positions and the exact shot timing varied. These small samples cannot establish a general hit rate for other ranges, weapons or target speeds.
+
+In offline Combat Ops on Kolguyev, the test started with a limit of 128 active AI. With the limit deliberately lowered to the current active count after the first placement, three further Green Beret squads stayed empty in the old code. With the change, all four groups had six active US soldiers each, including at the final check after 21 seconds. The world's limit rose as needed. This reproduces the failure mode without establishing the AI count in a particular saved session.
+
+In a separate Combat Ops input test, a scoped M16A2 tracked a target about 75 m away. The diagnostic script simulated the assigned button and the mouse state, used the actual panel hit areas and recorded engine projectile events. With Auto fire off there were no shots. Clicking Auto fire switched it on and the saved profile read back Mouse 5, Aim lock and Auto fire. The Close button was clicked at frame 177. Even when the test requested fire with left click down through frame 193, no projectiles appeared before deliberate aim input at frame 202. Hold and Toggle both produced shots. The final shot of the first Hold sequence registered one frame after release. Reopening F8 interrupted the next sequence. No more shots appeared after tapping Toggle off. Physical mouse input was outside this test.
+
+A separate Barrett M82 B run at about 402 m used the new Auto fire control. The test preselected a character, held the aim button during both crossings and used the normal visibility and alignment checks. The game logged 13 shots during the crossing windows and one head hit while the character was running. One additional shot at rest missed. This run used different frame timing and a different firing schedule than the table above. Long-range Barrett results remain inconsistent.
 
 ## 3.6 checks
 

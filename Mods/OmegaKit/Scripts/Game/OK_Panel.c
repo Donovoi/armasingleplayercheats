@@ -172,8 +172,9 @@ class OK_Panel
   string master="Aim lock  OFF";
   if (kit.headLock) master="Aim lock  ON";
   Choice(row,15,kit.headLock,master,1078,144);
-  Choice(row,27,!kit.lockOn.toggleMode,"Hold",1225,70);
-  Choice(row,28,kit.lockOn.toggleMode,"Toggle",1298,88);
+  string firing="Auto fire  OFF";
+  if (kit.lockOn.autoFire) firing="Auto fire  ON";
+  Choice(row,98,kit.lockOn.autoFire,firing,1225,161);
   Choice(row+1,16,kit.lockOn.button==OK_HeadLock.MOUSE4,"Mouse 4",1078,90);
   Choice(row+1,17,kit.lockOn.button==OK_HeadLock.MOUSE5,"Mouse 5",1171,90);
   Choice(row+1,18,kit.lockOn.button==OK_HeadLock.RIGHT,"RMB",1264,59);
@@ -182,7 +183,15 @@ class OK_Panel
   Choice(row+2,21,!kit.lockOn.crosshair,"Nearest to me",1233,153);
   string assign="Assign   /   "+kit.lockOn.ButtonName();
   if (kit.assigning) assign="Press a mouse button   /   Esc";
-  Choice(row+3,25,kit.assigning,assign,1078,308);
+  if (kit.assigning) Choice(row+3,25,true,assign,1078,308);
+  else
+  {
+   string bind="Assign";
+   if (kit.lockOn.button==OK_HeadLock.LEFT) bind="Assign  /  LMB";
+   Choice(row+3,25,false,bind,1078,144);
+   Choice(row+3,27,!kit.lockOn.toggleMode,"Hold",1225,70);
+   Choice(row+3,28,kit.lockOn.toggleMode,"Toggle",1298,88);
+  }
  }
 
  protected void AimPage(OK_Kit kit)
@@ -811,7 +820,7 @@ class OK_Panel
   if (action==70) {kit.Close(); return;}
   if (action==76 && !list.matches.IsEmpty()) {kit.placement.Begin(kit,list.matches[list.selected],true);return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if (OK_HeadLock.IsChoice(action) || (action>=81 && action<=85) || action<=28 || (action>=60 && action<=66) || (action>=90 && action<=97)) {kit.Command(action); return;}
+  if (OK_HeadLock.IsChoice(action) || (action>=81 && action<=85) || action<=28 || (action>=60 && action<=66) || (action>=90 && action<=98)) {kit.Command(action); return;}
   if ((action>=30 && action<=33) || action==46)
   {
    kit.tab=action-30;

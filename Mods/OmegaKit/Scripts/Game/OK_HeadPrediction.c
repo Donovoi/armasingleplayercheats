@@ -287,7 +287,7 @@ class OK_HeadPrediction
   // settled colour only when the barrel itself is close to the solution.
   vector toGoal=trajectory-barrel[3];
   vector lateral=toGoal-barrel[2]*vector.Dot(toGoal,barrel[2]);
-  aligned=lateral.LengthSq()<=0.0064 && sampling && tracked==unit;
+  aligned=lateral.LengthSq()<=0.0064 && previousAxis!=vector.Zero && (distance<=150 || (sampling && tracked==unit));
   float depth=vector.Dot(trajectory-eye,axis);
   if (depth<1) return;
   float travel=vector.Dot(trajectory-barrel[3],axis)/alignment;

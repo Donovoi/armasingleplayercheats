@@ -65,6 +65,8 @@ For a top-down view, select an entry and click **Overhead view**. Pan with **WAS
 
 ### AI orders
 
+**Placing teams in solo scenarios.** The kit fills each requested group using its original roster and formation. It shows **Deploying** first, then the number of soldiers present out of the requested slots. Wait for the count before clicking again. Each click requests another group. The kit makes room in the current world's active AI limit when necessary. Other scenario AI can use this extra capacity too. Large forces can slow the game. The game resets the limit when the world reloads. The kit does not replace later casualties or change the maximum size of a player squad.
+
 **F8 → Orders → Follow all** calls every eligible friendly group with a soldier within 250 m. The count reports nearby soldiers who received orders. For 18 seconds the kit also checks for groups still loading within 250 m of both you and the original call. Issuing another order stops that check. Groups stay together, so a member farther away may come along. **Stop following** clears the kit’s follow orders, even for a group now out of range. It preserves other orders.
 
 Aim at your destination before opening F8. Under **Orders**, pick a friendly soldier within 250 m. The initial selection favors a nearby soldier on foot. **Follow group**, **Move**, **Defend**, **Attack**, and **Suppress** apply to the selected soldier’s group. Defend uses their position. Move, attack and suppress use the point under your aim. Cancel removes the kit order. AI responses depend on pathfinding, weapons, combat and scenario scripts.
@@ -150,6 +152,10 @@ Recoil and dispersion require a compatible weapon stats component. The add-on su
 ### Aim lock and aiming guide
 
 Open **F8 → Aim**. Enable **Aim lock**, choose **Toggle**, then close F8. Tap **Mouse 5** (the forward thumb button) to start tracking. Tap again to release. **Hold** tracks only while the button is down. New profiles start with Aim lock off and Toggle selected. Existing profiles keep Hold until you change it.
+
+**Auto fire** sits beside **Aim lock** on the Player and Aim pages. It starts off. Enable both, raise a compatible firearm and use the assigned aim button. In **Hold**, release the button to stop. In **Toggle**, tap again to stop. While engaged, the lock can move to another eligible enemy and continue firing. The HUD shows **AUTO**. Opening F8 cancels tracking. A click used to close F8 stays blocked until you let go.
+
+The kit sends short trigger presses only when the prediction is valid, the barrel is aligned and the muzzle has a clear line. It respects the selected fire mode and skips safety, reloads, weapon switches, launchers and underbarrel grenades. A burst already started can finish. Aiming and firing manually are still available. If Left click is assigned, it also remains the game's normal fire button.
 
 Select **Head** (default), **Body**, **Arm**, **Hand**, **Leg** or **Foot** under **Aim point**. The guide and lock share the selection. Body aims at the chest. Arm considers upper arms and forearms, and Leg considers thighs and calves. For paired parts the kit checks both sides each frame. A hidden or missing part can prevent a lock. Gear or another part of the same soldier can still intercept a shot.
 

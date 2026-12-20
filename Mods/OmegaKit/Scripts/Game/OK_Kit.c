@@ -49,6 +49,7 @@ class OK_Kit
  bool infinite, ghost, enemies, guide;
  bool headLock;
  ref OK_Placeable nativePlacement=new OK_Placeable();
+ ref OK_Reinforcements reinforcements=new OK_Reinforcements();
  ref OK_Placement placement=new OK_Placement();
  ref OK_Skill skill=new OK_Skill();
  ref OK_Pace pace=new OK_Pace();
@@ -88,7 +89,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27) return;
+  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27 && line.Length()!=28) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -128,7 +129,8 @@ class OK_Kit
    if (size>=0 && size<=50 && size%2==0 && size.ToString(2)==line.Substring(24,2))
     lockOn.radiusPercent=size;
   }
-  if (line.Length()==27)
+  if (line.Length()==28) lockOn.autoFire=line.Substring(27,1)=="1";
+  if (line.Length()>=27)
   {
    int savedPart=line.Substring(26,1).ToInt();
    if (savedPart>=0 && savedPart<OK_HeadLock.PARTS) lockOn.part=savedPart;
@@ -171,6 +173,7 @@ class OK_Kit
   if (lockOn.showRing) flags+="1"; else flags+="0";
   flags+=lockOn.radiusPercent.ToString(2);
   flags+=lockOn.part.ToString();
+  if (lockOn.autoFire) flags+="1"; else flags+="0";
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -205,6 +208,7 @@ class OK_Kit
 
  void Close()
  {
+  if (open && Local()) lockOn.BlockClick(player);
   placement.Cancel();
   open = false;
   assigning=false;
@@ -221,6 +225,7 @@ class OK_Kit
    stock.Load();
   }
   lockOn.Reset();
+  if (Local()) lockOn.BlockClick(player);
   handling.RestoreAim();
   hud.Hide();
   open = true;
@@ -248,6 +253,7 @@ class OK_Kit
    welcome = 1.25;
    Print("[Omega Kit] Offline character ready. F8 opens the kit.");
   }
+  bool blockingClick=lockOn.BeginFrame(ch,dt,open || placement.overhead);
   Protect();
   field.Cloak(ch,ghost);
   IEntity placeable=OK_Placeable.Held(ch);
@@ -256,6 +262,7 @@ class OK_Kit
   if (GetGame().GetInputManager() && !GetGame().GetInputManager().IsContextActive("CutsceneContext")) pace.Update(player,dt);
   else pace.Release();
   skill.Update(player,dt);
+  reinforcements.Update(this,dt);
   orders.Update(this,dt);
   carry.Update(player,dt);
   disposable.Update(this,dt);
@@ -340,7 +347,7 @@ class OK_Kit
   launcherNote=LauncherInfo();
   nativePlacement.Update(this,placeable,dt);
   if (placeable) launcherNote=nativePlacement.hint;
-  if (!placeable && !open && !toggle && headLock && launcherNote.IsEmpty()) lockOn.Update(this,dt);
+  if (!placeable && !open && !blockingClick && !toggle && headLock && launcherNote.IsEmpty() && !OK_Field.InventoryActive()) lockOn.Update(this,dt);
   else lockOn.Reset();
   if (!open && !toggle) handling.Stabilize(lockOn.target!=null);
   hud.Update(this,dt,null);
@@ -480,6 +487,7 @@ class OK_Kit
    case 8: enemies = !enemies; break;
    case 9: guide = !guide; break;
    case 15: headLock = !headLock; lockOn.Reset(); break;
+   case 98: lockOn.autoFire=!lockOn.autoFire; lockOn.Reset(); break;
    case 90: handling.noRecoil=!handling.noRecoil; break;
    case 91: handling.noSway=!handling.noSway; break;
    case 92: handling.noSpread=!handling.noSpread; break;

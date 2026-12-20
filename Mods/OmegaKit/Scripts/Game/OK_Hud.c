@@ -368,6 +368,7 @@ class OK_Hud
   vector partPos=Project(prediction.anchor,null);
   if (!InView(partPos)) return;
   At(sight,partPos[0],partPos[1],"[   ]",ORANGE);
+  if (kit.lockOn.active && kit.lockOn.autoFire) mode+="  AUTO";
   string detail=mode+"   /   "+kit.lockOn.Label(kit.lockOn.part)+"   /   "+Math.Round(prediction.distance).ToString()+" m";
   if (!prediction.valid)
   {

@@ -144,6 +144,11 @@ Nearest to me ignores the circle and can turn you towards a target behind you.
 
 AI ORDERS
 
+When placing a team, wait for Deploying to change to the soldier
+count. Every placement requests a separate team. If necessary the kit
+raises the local scenario's active AI limit as your soldiers arrive.
+Large numbers of AI can slow the game. The limit resets on world load.
+
 Aim at terrain or a target before opening F8. Pick Orders. The arrows
 cycle through friendly soldiers within 250 m. Refresh updates the list.
 
@@ -284,6 +289,14 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Sudden turns, uneven frame timing, cover, sway
                     or custom rounds can still cause a miss.
                     NO LEAD means no prediction. The + disappears.
+  Auto fire         Off by default. Turn it on beside Aim lock and
+                    enable both. Raise a firearm. The assigned aim
+                    button fires when aligned and clear. AUTO appears
+                    on the HUD. Hold mode stops on release. In Toggle
+                    mode, tap again to stop. The lock can keep firing
+                    at new targets until you stop it. Launchers and
+                    underbarrel grenades are excluded. A burst can finish.
+                    Release the F8 close click before firing manually.
   Aim lock          In F8, pick Aim. Turn on Aim lock.
                     Toggle    Tap once to lock. Tap again to release.
                     Hold      Release the button to stop locking.

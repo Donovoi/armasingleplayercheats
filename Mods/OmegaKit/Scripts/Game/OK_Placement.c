@@ -205,7 +205,7 @@ class OK_Site
   if (affiliation && !affiliation.GetAffiliatedFaction()) affiliation.SetAffiliatedFaction(side);
  }
 
- protected static void FinishSide(SCR_AIGroup squad,Faction side)
+ static void FinishSide(SCR_AIGroup squad,Faction side)
  {
   if (!squad || !side || Replication.IsRunning() || RplSession.Mode()!=RplMode.None) return;
   if (squad.GetFaction() && squad.GetFaction()!=side) return;
@@ -227,10 +227,13 @@ class OK_Site
   Math3D.DirectionAndUpMatrix(forward,vector.Up,params.Transform);
   params.Transform[3]=pos;
   if (kind==0 || kind==1 || kind==2) params.Transform[3]=pos+"0 0.35 0";
+  if (kind==4) OK_Reinforcements.MakeRoom(1);
   IEntity obj=GetGame().SpawnEntityPrefab(res,GetGame().GetWorld(),params);
   if (!obj) {kit.Notice("Could not load this entry");return true;}
   kit.spawnDelay=0.55;
   ResolveSide(obj,prefab);
+  SCR_AIGroup group=SCR_AIGroup.Cast(obj);
+  if (group && kit.reinforcements.Begin(kit,group,label)) return true;
   ChimeraCharacter unit=ChimeraCharacter.Cast(obj);
   if (unit && unit.GetAIControlComponent() && !unit.GetAIControlComponent().IsAIActivated())
    unit.GetAIControlComponent().ActivateAI();
@@ -515,5 +518,101 @@ class OK_PlacementHud
   }
   caption.SetText(string.Format("OVERHEAD    /    %1    /    %2    /    Height %3 m    /    North up",site.label,status,Math.Round(altitude)));
   canvas.SetDrawCommands(lines);
+ }
+}
+
+// A group entity can exist indefinitely without a single soldier when the
+// scenario's spawn queue is saturated. Only take over groups placed by F8.
+class OK_TeamRequest
+{
+ SCR_AIGroup group;
+ string label;
+ int goal,stalls;
+}
+
+class OK_Reinforcements
+{
+ protected ref array<ref OK_TeamRequest> waiting={};
+ protected float timer;
+
+ static void MakeRoom(int needed)
+ {
+  if (Replication.IsRunning() || RplSession.Mode()!=RplMode.None || needed<1) return;
+  AIWorld world=GetGame().GetAIWorld();
+  if (!world) return;
+  int size=world.GetLimitOfActiveAIs();
+  int required=world.GetCurrentNumOfActiveAIs()+needed;
+  if (required<=size || (size<=0 && world.CanAIBeActivated())) return;
+  world.SetLimitOfActiveAIs(required);
+  PrintFormat("[Omega Kit] Local AI limit %1 -> %2",size,world.GetLimitOfActiveAIs());
+ }
+
+ bool Begin(OK_Kit kit,SCR_AIGroup group,string label)
+ {
+  if (!kit.Local() || !group || !group.m_aUnitPrefabSlots || group.m_aUnitPrefabSlots.IsEmpty()) return false;
+  ChimeraAIWorld world=ChimeraAIWorld.Cast(GetGame().GetAIWorld());
+  if (!world) return false;
+  OK_TeamRequest item=new OK_TeamRequest();
+  item.group=group;
+  item.goal=group.m_aUnitPrefabSlots.Count();
+  item.label=label;
+  world.PurgeSpawnRequestsForGroup(group);
+  waiting.Insert(item);
+  kit.Notice("Deploying "+label+"   /   "+item.goal.ToString()+" slots");
+  // Occupy the selected spot before another click searches for free ground.
+  Step(kit,item);
+  return true;
+ }
+
+ void Update(OK_Kit kit,float dt)
+ {
+  if (waiting.IsEmpty()) return;
+  timer-=dt;
+  if (timer>0 || !kit.Local()) return;
+  timer=0.06;
+  OK_TeamRequest item=waiting[0];
+  waiting.RemoveOrdered(0);
+  waiting.Insert(item);
+  Step(kit,item);
+ }
+
+ protected void Step(OK_Kit kit,OK_TeamRequest item)
+ {
+  SCR_AIGroup group=item.group;
+  if (!group)
+  {
+   waiting.RemoveItem(item);
+   kit.Notice("Group removed   /   "+item.label);
+   return;
+  }
+  if (!group.IsExpandComplete())
+  {
+   int before=group.GetAgentsCount();
+   MakeRoom(item.goal-before);
+   // Respect the prefab's formation, equipment, death bookkeeping and
+   // navigation retries. Do not clone the group or refill later casualties.
+   group.ExpandOneMember();
+   if (group.GetAgentsCount()>before) item.stalls=0;
+   else item.stalls++;
+   if (!group.IsExpandComplete() && item.stalls<45) return;
+  }
+  waiting.RemoveItem(item);
+  array<AIAgent> agents={};
+  group.GetAgents(agents);
+  int count;
+  foreach (AIAgent agent : agents)
+  {
+   if (!agent) continue;
+   ChimeraCharacter soldier=ChimeraCharacter.Cast(agent.GetControlledEntity());
+   if (!soldier || !soldier.GetAIControlComponent() || !soldier.GetCharacterController() || soldier.GetCharacterController().IsDead()) continue;
+   if (!soldier.GetAIControlComponent().IsAIActivated())
+   {
+    MakeRoom(1);
+    soldier.GetAIControlComponent().ActivateAI();
+   }
+   count++;
+  }
+  if (group.GetFaction()) OK_Site.FinishSide(group,group.GetFaction());
+  kit.Notice(string.Format("%1/%2 soldiers   /   %3",count,item.goal,item.label));
  }
 }
