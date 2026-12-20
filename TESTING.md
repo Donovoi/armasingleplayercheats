@@ -61,6 +61,28 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.8 checks
+
+- Start with 3.7 settings. Confirm that your previous binding, Aim point and Auto fire setting survive, with M82 assist and Hide followers on and Rapid fire off. Change each switch, close F8 and check after relaunch.
+- In offline Combat Ops on Arland, face an enemy at close range. Record its contact category and selected combat target before and after enabling Invisible to AI. Fire several rounds. Give a friendly group a Follow order. Toggle Hide followers and cancel Follow. Enter and exit a vehicle. Check both the occupant and the empty vehicle. Switch off Invisible to AI and check that normal perception returns.
+- Compare single presses and a held fire control with a semiautomatic weapon, with Rapid fire off and on. Repeat with Auto fire and Aim lock, and while holding the F8 close click. Check release, safety, reloading, launchers and opening a menu.
+- With a scoped M82 B, enable Aim lock, Head, M82 assist and Auto fire. Use a fresh crossing target for each trial. Record the first shot, damage zone and life state. Test an obstructed shot separately. Disable M82 assist, switch to Body or change weapons to check ordinary ballistics.
+
+### 3.8 observations on Windows, Reforger 1.9.0.42
+
+Tests ran in a separate offline diagnostic profile. In Combat Ops on Arland an enemy roughly 14 m away had the player selected as a hostile. After concealment the enemy classified the player as non-hostile and dropped the target, including during six shots. Turning off Hide followers exposed the following rifleman while the player stayed covered. Re-enabling it hid the rifleman again. An M1025 gained the perceived faction override while occupied and lost it on exit. Disabling concealment restored the player's hostile classification. These checks used the AI's contact and target state. They do not cover scripted mission alarms.
+
+A simulated held trigger with Auto fire disabled produced one M82 B shot with Rapid fire off and 28 with it on in a separate run (3.9 seconds between first and last shot). The F8 close click produced no shots. Cadence varies with frame rate and weapon.
+
+In Sabotage the player used a scoped M82 B, Head, Aim lock, Auto fire, M82 assist, No recoil, No weapon sway and No bullet spread. Invisible to AI was on. A scripted input selected each fresh rifleman for the normal eligibility check and engaged the lock. The riflemen crossed the sight in alternating directions at 2.6 to 3.8 m/s. Each trial required one shot, one Head damage event and a confirmed death.
+
+| Approximate range | Rapid fire | First-shot head hits |
+| --- | --- | ---: |
+| 402 m | Off | 16/16 |
+| 530 m | On | 16/16 |
+
+The head trace also rejected a separate path blocked by a friendly rifleman's helmet. M82 DIRECT resolves a clear head hit instantly, bypassing bullet flight and the target's helmet. This measures the assist under controlled conditions. It does not measure ordinary projectile accuracy, mouse input, choosing among multiple enemies or the effect of Rapid fire in isolation.
+
 ## 3.7 checks
 
 - Enable Aim lock and select Head. Follow a visible enemy at 300 to 500 m across a slope, through a stop and back in the other direction. Watch the brackets follow the head and the plus move ahead. Confirm the lead changes sides and clears on a stop. Release the lock and switch targets to check that the previous lead does not carry over.

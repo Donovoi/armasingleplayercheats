@@ -1,15 +1,51 @@
 // Everything in this module runs under the local, non-replicating controller.
+class OK_ConcealedUnit
+{
+ IEntity owner;
+ PerceivableComponent body;
+ Faction original;
+ bool wasActive,wasDisarmed;
+
+ void OK_ConcealedUnit(IEntity entity)
+ {
+  owner=entity;
+  body=PerceivableComponent.Cast(entity.FindComponent(PerceivableComponent));
+  if (!body) return;
+  original=body.GetPerceivedFactionOverride();
+  wasActive=body.IsActive();
+  wasDisarmed=body.IsDisarmed();
+ }
+
+ bool Apply(Faction mask)
+ {
+  if (!owner || !body) return false;
+  bool changed=mask && body.GetPerceivedFactionOverride()!=mask;
+  if (changed) body.SetPerceivedFactionOverride(mask);
+  if (!body.IsDisarmed()) body.SetDisarmed(true);
+  if (body.IsActive()) body.Deactivate(owner);
+  return changed;
+ }
+
+ void Restore(Faction mask)
+ {
+  if (!owner || !body) return;
+  body.SetDisarmed(wasDisarmed);
+  if (body.GetPerceivedFactionOverride()==mask) body.SetPerceivedFactionOverride(original);
+  if (wasActive && !body.IsActive()) body.Activate(owner);
+ }
+}
+
 class OK_Field
 {
  bool hasPin;
  vector pin;
  string worldName;
- protected bool masked;
- protected bool priorActive;
- protected bool priorDisarmed;
- protected Faction previousFaction, disguise;
- protected PerceivableComponent hidden;
- protected ChimeraCharacter subject;
+ bool hideFollowers=true;
+ protected static OK_Field current;
+ protected ref map<IEntity,ref OK_ConcealedUnit> covered=new map<IEntity,ref OK_ConcealedUnit>();
+ protected float refresh;
+ protected Faction disguise,sideAtStart;
+ protected IEntity ride;
  protected float supplyTimer;
  protected ref map<ResourceName,int> desired = new map<ResourceName,int>();
  protected ref map<ResourceName,int> observed = new map<ResourceName,int>();
@@ -81,20 +117,30 @@ class OK_Field
   else kit.Notice("Travel unavailable here");
  }
 
+ static bool Hidden(IEntity entity)
+ {
+  if (!entity || !current || Replication.IsRunning() || RplSession.Mode()!=RplMode.None) return false;
+  return current.covered.Contains(entity);
+ }
+
+ static bool HiddenSource(IEntity entity)
+ {
+  if (!entity || !current) return false;
+  return Hidden(entity) || Hidden(entity.GetRootParent());
+ }
+
  void Restore()
  {
-  if (masked && hidden && subject && GetGame())
-  {
-   hidden.SetDisarmed(priorDisarmed);
-   hidden.SetPerceivedFactionOverride(previousFaction);
-   if (priorActive && !hidden.IsActive()) hidden.Activate(subject);
-   if (GetGame().GetPerceptionManager()) GetGame().GetPerceptionManager().RequestUpdateAllTargetsFactions();
-  }
-  masked = false;
-  hidden = null;
-  subject = null;
-  previousFaction = null;
-  disguise = null;
+  if (current==this) current=null;
+  if (covered.IsEmpty()) return;
+  foreach (IEntity entity,OK_ConcealedUnit entry : covered)
+   if (entry) entry.Restore(disguise);
+  covered.Clear();
+  disguise=null;
+  sideAtStart=null;
+  ride=null;
+  refresh=0;
+  if (GetGame() && GetGame().GetPerceptionManager()) GetGame().GetPerceptionManager().RequestUpdateAllTargetsFactions();
  }
 
  // Some campaign worlds only register the opposing armies. Prefer a
@@ -120,27 +166,62 @@ class OK_Field
   return alternative;
  }
 
- void Cloak(ChimeraCharacter ch, bool enable)
+ protected IEntity VehicleOf(ChimeraCharacter ch)
  {
-  if (!enable) { if (masked) Restore(); return; }
-  if (!masked)
+  if (!ch || !ch.IsInVehicle() || !ch.GetCompartmentAccessComponent()) return null;
+  return ch.GetCompartmentAccessComponent().GetVehicleIn(ch);
+ }
+
+ protected void Include(IEntity entity,map<IEntity,ref OK_ConcealedUnit> next)
+ {
+  if (!entity || next.Contains(entity)) return;
+  OK_ConcealedUnit entry=covered.Get(entity);
+  if (!entry) entry=new OK_ConcealedUnit(entity);
+  next.Set(entity,entry);
+ }
+
+ void Cloak(OK_Kit kit,float dt,bool force=false)
+ {
+  if (!kit.ghost || !kit.Local()) {if (current==this) Restore();return;}
+  SCR_ChimeraCharacter ch=SCR_ChimeraCharacter.Cast(kit.player);
+  if (!ch || !ch.GetFaction()) {Restore();return;}
+  IEntity vehicle=VehicleOf(ch);
+  bool changed;
+  refresh-=dt;
+  if (force || current!=this || refresh<=0 || vehicle!=ride || sideAtStart!=ch.GetFaction())
   {
-   hidden = PerceivableComponent.Cast(ch.FindComponent(PerceivableComponent));
-   if (!hidden) return;
-   subject = ch;
-   previousFaction = hidden.GetPerceivedFactionOverride();
-   priorActive = hidden.IsActive();
-   priorDisarmed = hidden.IsDisarmed();
-   masked = true;
-   disguise=FindDisguise(SCR_ChimeraCharacter.Cast(ch));
+   if (sideAtStart && sideAtStart!=ch.GetFaction()) Restore();
+   refresh=0.2;
+   current=this;
+   sideAtStart=ch.GetFaction();
+   if (!disguise) disguise=FindDisguise(ch);
+   ride=vehicle;
+   map<IEntity,ref OK_ConcealedUnit> next=new map<IEntity,ref OK_ConcealedUnit>();
+   Include(ch,next);
+   Include(ride,next);
+   if (hideFollowers)
+   {
+    array<ChimeraCharacter> members={};
+    kit.orders.GetFollowers(ch,members);
+    foreach (ChimeraCharacter follower : members)
+    {
+     Include(follower,next);
+     Include(VehicleOf(follower),next);
+    }
+   }
+   foreach (IEntity old,OK_ConcealedUnit prior : covered)
+   {
+    if (old && next.Contains(old)) continue;
+    if (prior) prior.Restore(disguise);
+    changed=true;
+   }
+   covered=next;
   }
-  if (hidden && disguise && hidden.GetPerceivedFactionOverride()!=disguise)
-  {
-   hidden.SetPerceivedFactionOverride(disguise);
-   if (GetGame().GetPerceptionManager()) GetGame().GetPerceptionManager().RequestUpdateAllTargetsFactions();
-  }
-  if (hidden && !hidden.IsDisarmed()) hidden.SetDisarmed(true);
-  if (hidden && hidden.IsActive()) hidden.Deactivate(ch);
+  // Outfit changes and scenario scripts can refresh perceived affiliation.
+  // Reapply locally and batch the manager refresh across the entire squad.
+  foreach (IEntity entity,OK_ConcealedUnit entry : covered)
+   if (entry && entry.Apply(disguise)) changed=true;
+  if (changed && GetGame().GetPerceptionManager()) GetGame().GetPerceptionManager().RequestUpdateAllTargetsFactions();
  }
 
  void ClearSupply()
@@ -204,5 +285,72 @@ class OK_Field
    if (observed.Get(need)>=desired.Get(need)) continue;
    if (bag.CanInsertResource(need,EStoragePurpose.PURPOSE_DEPOSIT) && bag.TrySpawnPrefabToStorage(need,purpose:EStoragePurpose.PURPOSE_DEPOSIT)) break;
   }
+ }
+}
+
+// A low-level contact can survive a faction change. Drop only concealed
+// entries, including old group reports, before generating target clusters.
+modded class SCR_AIGroupPerception
+{
+ override SCR_AITargetInfo AddOrUpdateTarget(notnull BaseTarget target,out bool outNewTarget)
+ {
+  if (!OK_Field.Hidden(target.GetTargetEntity())) return super.AddOrUpdateTarget(target,outNewTarget);
+  outNewTarget=false;
+  return null;
+ }
+
+ override void AddOrUpdateGunshot(notnull IEntity shooter,vector worldPos,Faction faction,float timestamp,bool endangering)
+ {
+  if (!OK_Field.HiddenSource(shooter)) super.AddOrUpdateGunshot(shooter,worldPos,faction,timestamp,endangering);
+ }
+
+ protected override void MaintainTargets()
+ {
+  for (int i=m_aTargetEntities.Count()-1;i>=0;i--)
+   if (OK_Field.Hidden(m_aTargetEntities[i])) RemoveTarget(m_aTargetEntities[i]);
+  super.MaintainTargets();
+ }
+}
+
+modded class SCR_AICombatComponent
+{
+ override BaseTarget GetCurrentTarget()
+ {
+  BaseTarget selected=super.GetCurrentTarget();
+  if (selected && OK_Field.Hidden(selected.GetTargetEntity())) return null;
+  return selected;
+ }
+
+ override bool IsEnemyKnown(IEntity ent)
+ {
+  return !OK_Field.Hidden(ent) && super.IsEnemyKnown(ent);
+ }
+
+ override void EvaluateWeaponAndTarget(out bool outWeaponEvent,out bool outSelectedTargetChanged,
+  out BaseTarget outPrevTarget,out BaseTarget outCurrentTarget,out bool outRetreatTargetChanged,out bool outCompartmentChanged)
+ {
+  super.EvaluateWeaponAndTarget(outWeaponEvent,outSelectedTargetChanged,outPrevTarget,outCurrentTarget,outRetreatTargetChanged,outCompartmentChanged);
+  if (!outCurrentTarget || !OK_Field.Hidden(outCurrentTarget.GetTargetEntity())) return;
+  outCurrentTarget=null;
+  outSelectedTargetChanged=outPrevTarget!=null;
+ }
+}
+
+modded class SCR_AIDangerReaction_WeaponFired
+{
+ override bool PerformReaction(notnull SCR_AIUtilityComponent utility,notnull SCR_AIThreatSystem threatSystem,AIDangerEvent dangerEvent,int dangerEventCount)
+ {
+  AIDangerEventWeaponFire shot=AIDangerEventWeaponFire.Cast(dangerEvent);
+  if (shot && (OK_Field.HiddenSource(shot.GetInstigatorEntity()) || OK_Field.HiddenSource(shot.GetObject()))) return false;
+  return super.PerformReaction(utility,threatSystem,dangerEvent,dangerEventCount);
+ }
+}
+
+modded class SCR_AIDangerReaction_DamageTaken
+{
+ override bool PerformReaction(notnull SCR_AIUtilityComponent utility,notnull SCR_AIThreatSystem threatSystem,AIDangerEvent dangerEvent,int dangerEventCount)
+ {
+  if (dangerEvent && OK_Field.HiddenSource(dangerEvent.GetObject())) return false;
+  return super.PerformReaction(utility,threatSystem,dangerEvent,dangerEventCount);
  }
 }

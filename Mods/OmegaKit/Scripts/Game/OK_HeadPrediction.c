@@ -8,7 +8,7 @@ class OK_HeadPrediction
  protected bool ads;
 
  float distance,flight,windSpeed;
- bool valid,aligned;
+ bool valid,aligned,instant;
  protected BaseMuzzleComponent lastMuzzle;
  protected float lastSpeed,firstTime,linearRange;
 
@@ -219,9 +219,10 @@ class OK_HeadPrediction
   return true;
  }
 
- void Update(ChimeraCharacter player,ChimeraCharacter unit,vector now,OK_Pace pace,vector previousAxis=vector.Zero)
+ void Update(ChimeraCharacter player,ChimeraCharacter unit,vector now,OK_Pace pace,vector previousAxis=vector.Zero,bool direct=false)
  {
   valid=false;
+  instant=direct;
   aligned=false;
   anchor=now;
   point=now;
@@ -253,7 +254,13 @@ class OK_HeadPrediction
   valid=Predict(muzzle,speed,gun.GetCurrentSightsZeroing(),sightHeight,barrel[3],now,relative,Wind());
   if (!valid) {ClearAlignment();return;}
 
-  if (tracked && sampling)
+  if (direct)
+  {
+   point+=now-trajectory;
+   trajectory=now;
+   flight=0;
+  }
+  else if (tracked && sampling)
   {
    CorrectGround(unit,speedTarget);
    if (speedTarget.LengthSq()>0.25 && !unit.IsInVehicle())
@@ -287,7 +294,9 @@ class OK_HeadPrediction
   // settled colour only when the barrel itself is close to the solution.
   vector toGoal=trajectory-barrel[3];
   vector lateral=toGoal-barrel[2]*vector.Dot(toGoal,barrel[2]);
-  aligned=lateral.LengthSq()<=0.0064 && previousAxis!=vector.Zero && (distance<=150 || (sampling && tracked==unit));
+  float tolerance=0.08;
+  if (direct) tolerance=Math.Clamp(distance*0.001,0.08,0.5);
+  aligned=lateral.LengthSq()<=tolerance*tolerance && previousAxis!=vector.Zero && (distance<=150 || (sampling && tracked==unit));
   float depth=vector.Dot(trajectory-eye,axis);
   if (depth<1) return;
   float travel=vector.Dot(trajectory-barrel[3],axis)/alignment;

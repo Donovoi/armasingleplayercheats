@@ -1,4 +1,4 @@
-OMEGA KIT 3.7    /    Arma Reforger for Windows
+OMEGA KIT 3.8    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -122,7 +122,7 @@ AIM
 Open F8 and select Aim. The three switches work independently on foot.
   No recoil           Remove kick and aim turn on supported weapons.
   No weapon sway      Steady a raised weapon. Slight motion can remain.
-  No bullet spread    Remove random dispersion. Wind and drop still apply.
+  No bullet spread    Remove random dispersion. Normal rounds still drop.
 
 The switches start off. Custom weapons may lack the required components.
 The kit launcher adds Omega Sight when WCS Armaments is enabled.
@@ -260,11 +260,20 @@ The map centres on you. Look for the green + and the amber return pin.
 When you pan away, a green indicator shows which way to look. Press Home
 to centre the map again. Toggle the other overlays from the F8 menu.
 
-  Invisible to AI   Masks your character through AI perception. Your
-                    soldier remains visible in third person. In worlds with
-                    no neutral faction, enemies can see you as one of
-                    their own and allies may react to that disguise.
-                    Existing fire and mission triggers still apply.
+  Invisible to AI   On the Player page, mask yourself and your current
+                    vehicle from enemy targeting. AI may still see you
+                    as a non-hostile contact. Your character stays visible.
+  Hide followers    On by default under Team. With Invisible to AI on,
+                    this also covers your side's soldiers under Follow
+                    group or Follow all and the vehicles they occupy.
+                    Stop following ends their cover. Turn Hide followers
+                    off to keep just yourself and your vehicle covered.
+
+                    Existing shots, other allies and scripted alarms can
+                    still alert enemies. Without a neutral faction, the
+                    kit may disguise you as the other side. Allies can
+                    react to that disguise. Turn off Invisible to AI
+                    before a mission step that requires detection.
   Enemy markers     Shows nearby hostile AI on screen and on the map.
                     Tracks up to 24 of the closest soldiers within 650 m.
   Aim point         Open F8 and choose Aim. Select Head (default), Body,
@@ -281,14 +290,25 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Range, estimated flight time and available wind speed
                     appear below. The guide works with Aim lock off.
 
-                    Both features use the current round's travel time
-                    and drop, sight zero, your movement, enemy movement
+                    Outside M82 DIRECT, both use travel time and drop,
+                    sight zero, your movement, enemy movement
                     and estimated wind drift. At long range the lock
                     also estimates the slope and smooths head movement.
                     Allow a moment to settle after a change of direction.
                     Sudden turns, uneven frame timing, cover, sway
                     or custom rounds can still cause a miss.
                     NO LEAD means no prediction. The + disappears.
+  M82 assist        On by default. Select Head and enable Aim lock.
+                    Use a Barrett M82 or M82 B on foot. Look for
+                    M82 DIRECT. Fire normally or turn on Auto fire.
+                    A clear shot to the head gives an instant hit,
+                    bypassing helmet protection and bullet travel.
+                    Cover and other characters block the assist.
+                    Switch it off for ordinary bullet flight.
+  Rapid fire        Off by default. Hold the normal fire button to
+                    repeat shots with a semiautomatic firearm. Also
+                    works with Auto fire when the lock lines up.
+                    Reloads, safety and the weapon's cycle still apply.
   Auto fire         Off by default. Turn it on beside Aim lock and
                     enable both. Raise a firearm. The assigned aim
                     button fires when aligned and clear. AUTO appears

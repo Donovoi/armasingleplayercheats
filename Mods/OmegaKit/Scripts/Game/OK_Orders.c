@@ -306,6 +306,26 @@ class OK_Orders
   if (gatherTime<=0) gathered.Clear();
  }
 
+ // Only include living members of the player's active kit follow orders.
+ void GetFollowers(SCR_ChimeraCharacter player,out array<ChimeraCharacter> members)
+ {
+  if (!player || !player.GetFaction()) return;
+  array<AIAgent> agents={};
+  foreach (int i,AIGroup grp : groups)
+  {
+   if (!grp || !following[i] || !issued[i]) continue;
+   agents.Clear();
+   grp.GetAgents(agents);
+   foreach (AIAgent agent : agents)
+   {
+    if (!agent) continue;
+    SCR_ChimeraCharacter ch=SCR_ChimeraCharacter.Cast(agent.GetControlledEntity());
+    if (!ch || ch==player || ch.GetFaction()!=player.GetFaction() || !ch.GetCharacterController()) continue;
+    if (ch.GetCharacterController().GetLifeState()==ECharacterLifeState.ALIVE) members.Insert(ch);
+   }
+  }
+ }
+
  protected void StopFollowing(OK_Kit kit)
  {
   int count=0;

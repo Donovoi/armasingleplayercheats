@@ -390,7 +390,8 @@ class OK_Hud
    if (!precision && x*x+yOffset*yOffset<64) tint=GREEN;
    At(lead,marker[0],marker[1],"+",tint);
   }
-  detail+="    /    "+Math.Round(prediction.flight*1000).ToString()+" ms";
+  if (prediction.instant) detail+="    /    M82 DIRECT";
+  else detail+="    /    "+Math.Round(prediction.flight*1000).ToString()+" ms";
   if (prediction.windSpeed>=0)
    detail+="    /    WIND "+(Math.Round(prediction.windSpeed*10)*0.1).ToString()+" m/s";
   At(lockStatus,width/2,height/2+56,detail,tint);

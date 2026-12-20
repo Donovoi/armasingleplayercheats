@@ -1,12 +1,18 @@
-// Offline character input only. Hold and Toggle share target selection and interruption handling.
+// Single-player only. Hold and Toggle share target selection and interruption handling.
 class OK_HeadLock
 {
  static const float RANGE = 650;
  SCR_ChimeraCharacter target;
  ref OK_HeadPrediction prediction=new OK_HeadPrediction();
  bool active,autoFire;
+ bool rapidFire;
+ bool barrettAssist=true;
+ protected SCR_ChimeraCharacter shooter;
+ protected EventHandlerManagerComponent receiver;
+ protected BaseWeaponComponent precisionGun;
+ protected bool wasPressed;
  protected bool pressed;
- protected float nextPress;
+ protected float nextPress,awaitShot;
  protected ChimeraCharacter triggerOwner;
  protected int releaseFrames;
  bool toggleMode=true;
@@ -114,6 +120,8 @@ class OK_HeadLock
  bool BeginFrame(ChimeraCharacter ch,float dt,bool menu)
  {
   nextPress=Math.Max(0,nextPress-dt);
+  awaitShot=Math.Max(0,awaitShot-dt);
+  wasPressed=pressed;
   ReleaseTrigger();
   if (menu)
   {
@@ -133,27 +141,181 @@ class OK_HeadLock
   return true;
  }
 
+ protected BaseWeaponComponent ReadyGun(ChimeraCharacter ch,CharacterControllerComponent cc)
+ {
+  if (!cc || !cc.GetInputContext() || !cc.IsWeaponRaised() || ch.IsInVehicle() || cc.IsFreeLookEnabled()) return null;
+  if (cc.GetLifeState()!=ECharacterLifeState.ALIVE || cc.IsChangingItem() || cc.IsReloading() || cc.IsChangingFireMode()) return null;
+  BaseWeaponManagerComponent mgr=ch.GetWeaponManager();
+  if (!mgr) return null;
+  BaseWeaponComponent gun=mgr.GetCurrentWeapon();
+  if (!gun || OK_Kit.SpecialWeapon(gun) || gun.GetCurrentFireModeType()==EWeaponFiremodeType.Safety) return null;
+  EWeaponType type=gun.GetWeaponType();
+  if (type!=EWeaponType.WT_RIFLE && type!=EWeaponType.WT_SNIPERRIFLE && type!=EWeaponType.WT_MACHINEGUN && type!=EWeaponType.WT_HANDGUN) return null;
+  BaseMuzzleComponent muzzle=gun.GetCurrentMuzzle();
+  if (!muzzle || muzzle.GetMuzzleType()!=EMuzzleType.MT_BaseMuzzle || muzzle.IsDisposable()) return null;
+  return gun;
+ }
+
+ // Feed the normal fire action. A semiautomatic needs a released
+ // input frame between pulls. The weapon still enforces its cycle.
+ protected void Pull(ChimeraCharacter ch,BaseWeaponComponent gun)
+ {
+  if (rapidFire && gun.GetCurrentFireModeType()!=EWeaponFiremodeType.Auto && wasPressed) return;
+  Trigger(ch,true);
+  triggerOwner=ch;
+  pressed=true;
+  if (!rapidFire) {nextPress=0.14;return;}
+  nextPress=0;
+  if (gun.GetCurrentFireModeType()==EWeaponFiremodeType.Auto) return;
+  BaseFireMode mode=gun.GetCurrentMuzzle().GetCurrentFireMode();
+  if (mode) nextPress=Math.Max(0,mode.GetShotSpan()-0.002);
+ }
+
+ void ManualFire(OK_Kit kit,InputManager input)
+ {
+  if (!rapidFire || !kit.Local() || (active && autoFire) || input.GetActionValue("CharacterFire")<=0) return;
+  ChimeraCharacter ch=kit.player;
+  BaseWeaponComponent gun=ReadyGun(ch,ch.GetCharacterController());
+  if (!gun || gun.GetCurrentFireModeType()!=EWeaponFiremodeType.Semiauto) return;
+  // Never add shots after the user releases the normal fire action.
+  if (nextPress>0 || wasPressed) {Trigger(ch,false);return;}
+  Pull(ch,gun);
+ }
+
+ // M82 assist converts an actual fired round into a local hitscan.
+ // The shot must cross a real head collider. No delayed projectiles,
+ // remote characters, ordinary rifles or shots through cover qualify.
+ protected bool IsBarrett(BaseWeaponComponent gun)
+ {
+  if (!gun || !gun.GetOwner() || !gun.GetOwner().GetPrefabData()) return false;
+  string name=gun.GetOwner().GetPrefabData().GetPrefabName().GetPath();
+  return name=="Prefabs/Weapons/Rifles/M14/Rifle_BaconBarrettM82.et" || name=="Prefabs/Weapons/Rifles/M14/Rifle_BaconBarrettM82_B.et";
+ }
+
+ protected void UnbindShot()
+ {
+  if (receiver) receiver.RemoveScriptHandler("OnProjectileShot",this,OnBarrettShot);
+  receiver=null;
+  shooter=null;
+  precisionGun=null;
+ }
+
+ protected bool BindShot(SCR_ChimeraCharacter ch,CharacterControllerComponent cc)
+ {
+  BaseWeaponComponent gun;
+  if (barrettAssist && part==HEAD && !target.IsInVehicle()) gun=ReadyGun(ch,cc);
+  if (!IsBarrett(gun))
+  {
+   if (receiver) UnbindShot();
+   return false;
+  }
+  if (receiver && shooter==ch && precisionGun==gun) return true;
+  UnbindShot();
+  receiver=EventHandlerManagerComponent.Cast(ch.FindComponent(EventHandlerManagerComponent));
+  if (!receiver) return false;
+  shooter=ch;
+  precisionGun=gun;
+  receiver.RegisterScriptHandler("OnProjectileShot",this,OnBarrettShot);
+  return true;
+ }
+
+ protected bool ShotFilter(IEntity obj)
+ {
+  if (!obj) return true;
+  // Test the actual anatomical zone beneath worn equipment. Other
+  // characters and the world remain blocking contacts.
+  IEntity parent=obj.GetRootParent();
+  if (parent==shooter) return false;
+  return obj==target || parent!=target;
+ }
+
+ // A running pose can shift the head collider slightly away from the
+ // animated joint. Try nearby points only on a clear ray or this character.
+ // Stop immediately on another entity or terrain.
+ protected bool HeadContact(TraceParam path,vector start,vector head)
+ {
+  HitZone zone=target.GetDamageManager().GetHitZoneByName("Head");
+  if (!zone) return false;
+  path.Flags=TraceFlags.ENTS|TraceFlags.WORLD;
+  path.LayerMask=EPhysicsLayerPresets.Projectile;
+  path.Start=start;
+  vector dir=(head-start).Normalized();
+  vector lateral=Vector(dir[2],0,-dir[0])*0.05;
+  for (int i=0;i<5;i++)
+  {
+   vector spot=head;
+   if (i==1) spot+=vector.Up*0.05;
+   if (i==2) spot-=vector.Up*0.05;
+   if (i==3) spot+=lateral;
+   if (i==4) spot-=lateral;
+   path.End=spot+dir*0.16;
+   float fraction=shooter.GetWorld().TraceMove(path,ShotFilter);
+   if (fraction>=1) continue;
+   if (path.TraceEnt!=target) return false;
+   if (target.GetDamageManager().GetHitZoneByColliderID(path.ColliderIndex)==zone)
+   {
+    path.End=start+(path.End-start)*fraction;
+    return true;
+   }
+  }
+  return false;
+ }
+
+ protected void OnBarrettShot(int playerId,BaseWeaponComponent gun,IEntity round)
+ {
+  if (!active || !barrettAssist || part!=HEAD || !shooter || !target || !gun || gun!=precisionGun || !round) return;
+  awaitShot=0;
+  if (Replication.IsRunning() || RplSession.Mode()!=RplMode.None) return;
+  PlayerController pc=GetGame().GetPlayerController();
+  if (!pc || pc.GetControlledEntity()!=shooter || !Hostile(shooter,target) || target.IsInVehicle()) return;
+  if (GetGame().GetMenuManager().IsAnyMenuOpen() || GetGame().GetMenuManager().IsAnyDialogOpen()) return;
+  if (!shooter.GetWeaponManager() || shooter.GetWeaponManager().GetCurrentWeapon()!=gun) return;
+  if (!gun.GetCurrentMuzzle() || gun.GetCurrentMuzzle().GetMuzzleType()!=EMuzzleType.MT_BaseMuzzle) return;
+  ProjectileMoveComponent move=ProjectileMoveComponent.Cast(round.FindComponent(ProjectileMoveComponent));
+  if (!move || !target.GetDamageManager()) return;
+  vector start=round.GetOrigin();
+  if (vector.Distance(start,shooter.EyePosition())>3) return;
+  vector head=Head(target);
+  vector dir=(head-start).Normalized();
+  if (vector.Distance(shooter.GetOrigin(),target.GetOrigin())>RANGE || vector.Dot(dir,move.GetVelocity().Normalized())<0.9998) return;
+  if (!ClearView(shooter,target,head)) return;
+  TraceParam path=new TraceParam();
+  path.Exclude=round;
+  if (!HeadContact(path,start,head)) return;
+  HitZone zone=target.GetDamageManager().GetHitZoneByName("Head");
+  vector hit[3];
+  hit[0]=path.End;
+  hit[1]=(hit[0]-start).Normalized();
+  hit[2]=path.TraceNorm;
+  SCR_DamageContext damage=new SCR_DamageContext(EDamageType.KINETIC,zone.GetMaxHealth(),hit,target,zone,Instigator.CreateInstigator(shooter),null,path.ColliderIndex,path.NodeIndex);
+  damage.damageSource=gun.GetOwner();
+  // Consume this one round. There must be no second impact downrange.
+  SCR_EntityHelper.DeleteEntityAndChildren(round);
+  target.GetDamageManager().HandleDamage(damage);
+ }
+
  protected void FireIfReady(SCR_ChimeraCharacter ch,CharacterControllerComponent cc)
  {
-  if (!autoFire || nextPress>0 || !active || !target || !prediction.valid || !prediction.aligned) return;
-  if (cc.IsChangingItem() || cc.IsReloading() || cc.IsChangingFireMode() || !cc.IsWeaponRaised()) return;
+  if (!autoFire || nextPress>0 || awaitShot>0 || !active || !target || !prediction.valid || !prediction.aligned) return;
+  BaseWeaponComponent gun=ReadyGun(ch,cc);
+  if (!gun) return;
   BaseWeaponManagerComponent mgr=ch.GetWeaponManager();
-  if (!mgr) return;
-  BaseWeaponComponent gun=mgr.GetCurrentWeapon();
-  if (!gun || OK_Kit.SpecialWeapon(gun) || gun.GetCurrentFireModeType()==EWeaponFiremodeType.Safety) return;
-  EWeaponType type=gun.GetWeaponType();
-  if (type!=EWeaponType.WT_RIFLE && type!=EWeaponType.WT_SNIPERRIFLE && type!=EWeaponType.WT_MACHINEGUN && type!=EWeaponType.WT_HANDGUN) return;
-  BaseMuzzleComponent muzzle=gun.GetCurrentMuzzle();
-  if (!muzzle || muzzle.GetMuzzleType()!=EMuzzleType.MT_BaseMuzzle) return;
   vector barrel[4];
   if (!mgr.GetCurrentMuzzleTransform(barrel)) return;
   // The eye can see over cover when the actual muzzle cannot.
   if (!VisibleFrom(ch,target,barrel[3],prediction.anchor)) return;
   if (!VisibleFrom(ch,target,barrel[3],barrel[3]+barrel[2]*prediction.distance)) return;
-  Trigger(ch,true);
-  triggerOwner=ch;
-  pressed=true;
-  nextPress=0.14;
+  if (prediction.instant)
+  {
+   if (shooter!=ch || precisionGun!=gun || !target.GetDamageManager()) return;
+   TraceParam path=new TraceParam();
+   path.Exclude=ch;
+   if (!HeadContact(path,barrel[3],prediction.anchor)) return;
+  }
+  Pull(ch,gun);
+  // The fire event can arrive several frames after the request. Do
+  // not queue a second round while waiting for the direct hit result.
+  if (prediction.instant && pressed) awaitShot=0.32;
  }
 
  void Reset()
@@ -166,6 +328,7 @@ class OK_HeadLock
  protected void Stop()
  {
   ReleaseTrigger();
+  UnbindShot();
   if (active) prediction.Reset();
   active=false;
   previousAxis=vector.Zero;
@@ -462,12 +625,14 @@ class OK_HeadLock
   if (!target)
   {
    previousAxis=vector.Zero;
+   UnbindShot();
    prediction.Reset();
    Acquire(player,point);
    if (!target) {retry=0.15; return;}
    retry=0;
   }
-  prediction.Update(player,target,point,kit.pace,previousAxis);
+  bool direct=BindShot(player,cc);
+  prediction.Update(player,target,point,kit.pace,previousAxis,direct);
   Aim(player,cc,prediction.point,view[3]);
   FireIfReady(player,cc);
  }

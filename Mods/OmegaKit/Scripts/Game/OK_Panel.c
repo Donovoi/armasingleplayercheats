@@ -86,7 +86,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.7",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.8",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -199,7 +199,12 @@ class OK_Panel
   Control(90,"No recoil","",kit.handling.noRecoil,1);
   Control(91,"No weapon sway","",kit.handling.noSway,2);
   Control(92,"No bullet spread","",kit.handling.noSpread,3);
-  Line("Applies to your equipped weapon.",1078,ControlY(4),308,18,MUTED);
+  string rapid="Rapid fire OFF";
+  if (kit.lockOn.rapidFire) rapid="Rapid fire ON";
+  string assist="M82 assist OFF";
+  if (kit.lockOn.barrettAssist) assist="M82 assist ON";
+  Choice(4,99,kit.lockOn.rapidFire,rapid,1078,152);
+  Choice(4,29,kit.lockOn.barrettAssist,assist,1233,153);
   Line("AIM LOCK",1078,ControlY(5),308,19,GREEN,true);
   LockChoices(kit,6);
   Control(9,"Aim guide","",kit.guide,10);
@@ -229,6 +234,7 @@ class OK_Panel
   Control(23,"Faction god mode","",kit.team.shield);
   Control(24,"Faction ammo","",kit.team.supply);
   Control(26,"Bottomless pack","",kit.carry.enabled);
+  Control(86,"Hide followers","",kit.field.hideFollowers,5);
 
   Line("MOVEMENT SPEED    /    ON FOOT",1078,ControlY(6),308,19,GREEN,true);
   array<string> sides={"Me","My faction","Enemies"};
@@ -609,7 +615,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.7     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.8     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -820,7 +826,7 @@ class OK_Panel
   if (action==70) {kit.Close(); return;}
   if (action==76 && !list.matches.IsEmpty()) {kit.placement.Begin(kit,list.matches[list.selected],true);return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if (OK_HeadLock.IsChoice(action) || (action>=81 && action<=85) || action<=28 || (action>=60 && action<=66) || (action>=90 && action<=98)) {kit.Command(action); return;}
+  if (OK_HeadLock.IsChoice(action) || (action>=81 && action<=86) || action<=29 || (action>=60 && action<=66) || (action>=90 && action<=99)) {kit.Command(action); return;}
   if ((action>=30 && action<=33) || action==46)
   {
    kit.tab=action-30;

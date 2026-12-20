@@ -1,4 +1,4 @@
-# Omega Kit 3.7
+# Omega Kit 3.8
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -23,7 +23,7 @@ The launcher reuses the separate local profile from previous versions of Omega K
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
-| Weapon controls | Open **Aim** for No recoil, No weapon sway, No bullet spread and Crosshair radius. |
+| Weapon controls | Open **Aim** for No recoil, No weapon sway, No bullet spread, Rapid fire, M82 assist and Crosshair radius. |
 | Select an aim point | Choose **F8 → Aim**, select a body part and enable **Aim lock**. Choose **Toggle** to tap once to lock and again to release, or **Hold** to lock only while pressed. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, aim guide, detection or objectives. |
 
@@ -139,7 +139,7 @@ The kit suspends infantry aim lock while you use the launcher. WCS still control
 
 ### Aim
 
-In **F8 → Aim**, the independent weapon switches start off. They follow your equipped weapon on foot. The kit removes its changes when you switch weapons or turn them off.
+In **F8 → Aim**, No recoil, No weapon sway and No bullet spread start off. They follow your equipped weapon on foot. The kit removes its changes when you switch weapons or turn them off.
 
 - **No recoil** disables the weapon's linear kick, angular kick and aim turn.
 - **No weapon sway** compensates the measured movement of a raised weapon. Small animation and frame-to-frame movement can remain.
@@ -153,6 +153,12 @@ Recoil and dispersion require a compatible weapon stats component. The add-on su
 
 Open **F8 → Aim**. Enable **Aim lock**, choose **Toggle**, then close F8. Tap **Mouse 5** (the forward thumb button) to start tracking. Tap again to release. **Hold** tracks only while the button is down. New profiles start with Aim lock off and Toggle selected. Existing profiles keep Hold until you change it.
 
+**M82 assist** is on by default. Choose **Head**, turn on **Aim lock** and raise a Barrett M82 or M82 B. Look for **M82 DIRECT** on the HUD. Use the normal trigger or enable **Auto fire**. The 650 m lock range and visibility checks still apply.
+
+In this mode, a real trigger pull consumes one round. A clear trace from the fired round to the locked character's head replaces the usual bullet flight with an instant hit. The trace checks the head beneath worn gear, so the helmet's normal ballistic protection and the round's drop, travel time and wind drift are bypassed. Other characters, vehicles and terrain still block the trace. The game handles kinetic damage to the head. A missed trace leaves the original projectile alone. For ordinary ballistics turn **M82 assist** off. Other weapons, other aim points and enemies in vehicles use the usual prediction.
+
+**Rapid fire** starts off. Hold the normal fire control to repeat shots with a compatible semiautomatic firearm. With **Auto fire** active it also requests follow-up shots as the weapon cycles and the lock lines up. Release the trigger or disengage the lock to stop its respective mode. The weapon's safety, magazine, cycle, reload and the game frame rate still matter. A burst or a shot already requested can finish. Launchers are excluded.
+
 **Auto fire** sits beside **Aim lock** on the Player and Aim pages. It starts off. Enable both, raise a compatible firearm and use the assigned aim button. In **Hold**, release the button to stop. In **Toggle**, tap again to stop. While engaged, the lock can move to another eligible enemy and continue firing. The HUD shows **AUTO**. Opening F8 cancels tracking. A click used to close F8 stays blocked until you let go.
 
 The kit sends short trigger presses only when the prediction is valid, the barrel is aligned and the muzzle has a clear line. It respects the selected fire mode and skips safety, reloads, weapon switches, launchers and underbarrel grenades. A burst already started can finish. Aiming and firing manually are still available. If Left click is assigned, it also remains the game's normal fire button.
@@ -163,17 +169,25 @@ Select **Head** (default), **Body**, **Arm**, **Hand**, **Leg** or **Foot** unde
 - **Nearest to me** picks the closest eligible hostile and the side nearest you. It can turn you around.
 - Both modes require a conscious enemy within 650 m and a clear line of sight. The lock keeps its target while eligible, then looks again until released. Opening a menu or map, entering a vehicle, losing consciousness, free look and cutscenes cancel tracking. The kit saves your preferences. You must engage the lock again after an interruption.
 
-**Mouse 4** (Back) and **Mouse 5** (Forward) leave right-click free for aiming. To rebind, click **Assign**, release the click, and press a standard mouse button. Esc cancels. The normal game actions still work, including fire on left click and melee on middle click. The kit never fires for you.
+**Mouse 4** (Back) and **Mouse 5** (Forward) leave right-click free for aiming. To rebind, click **Assign**, release the click, and press a standard mouse button. Esc cancels. The normal game actions still work, including fire on left click and melee on middle click. Turn off **Auto fire** and **Rapid fire** for normal trigger control.
 
 #### Reading the marker
 
 Enable **Aim guide** to see the marker while aiming manually. The lock also shows it while active. Amber brackets track the selected body part. The **+** marks the predicted aim point. The line below shows range, estimated flight time and wind speed when available.
 
-For **Head** with **Aim lock** active beyond 150 m, the **+** stays amber until the raised barrel is pointing within 8 cm of the predicted path at the target's range. Watch for green before firing. Green describes the current alignment only. A target can still change direction while a shot is in flight. In manual guide mode, up close or with another body part selected, green still means the marker is near screen centre.
+With ordinary ballistics, **Head** and **Aim lock** active beyond 150 m, the **+** stays amber until the raised barrel is pointing within 8 cm of the predicted path at the target's range. Watch for green before firing. Green describes the current alignment only. A target can still change direction while a shot is in flight. In manual guide mode, up close or with another body part selected, green still means the marker is near screen centre.
 
 At longer distances, tracking estimates movement separately from the animation of the selected body part. It uses changes in terrain height for characters on open ground and adjusts lead as the game frame rate changes. Aim down the sights and give the lock a moment to settle, especially after a turn. **No recoil**, **No weapon sway** and **No bullet spread** remain independent options.
 
 The guide and lock account for the offset between the sight and the raised barrel. They use the same estimate from the current muzzle's Reforger flight table, sight zero, relative movement and mission wind. Wind drift is approximate. Targets can turn, and sway, recoil, obstructions and custom ammunition can change where the round lands. **NO LEAD** means no usable prediction is available. The lock follows the selected part directly and the plus disappears.
+
+### AI concealment
+
+**F8 → Player → Invisible to AI** masks you and the vehicle you occupy. The kit filters enemy target selection, group reports and gunfire reactions. An AI soldier may still see you as a non-hostile contact. Leaving a vehicle restores its normal visibility once the last covered occupant gets out.
+
+**F8 → Team → Hide followers** starts on. With Invisible to AI enabled, it covers living soldiers on your side under the kit's **Follow group** or **Follow all** orders and their vehicles. Choose **Stop following** to end their orders and cover. Switch off **Hide followers** to keep following soldiers exposed while you stay hidden.
+
+Other allies, shots already in progress and scripted alarms can still trigger reactions. Where no neutral faction is available, allied AI may react to your disguise. If a mission needs you to be detected, turn off **Invisible to AI**.
 
 ### Other field controls
 
@@ -188,7 +202,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.7.zip
+python tools/build.py --zip Omega-Kit-3.8.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
