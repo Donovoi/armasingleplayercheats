@@ -86,7 +86,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.11",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.12",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -622,7 +622,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.11     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.12     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);

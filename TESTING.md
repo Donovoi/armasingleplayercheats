@@ -61,6 +61,18 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.12 checks
+
+- Pilot the ACM F-35B with the kit instruments on. Tap Z, hold it and release. Check the BRAKE label, throttle, canopy and door. On the runway, Space and the wheel brake should still work. Verify Z still works on foot, in other vehicles and in the kit search field.
+- Click Airbrake in F8, close the menu and hold and release Z. The brake should stay on until you click Airbrake again. Try opening the menu during a hold and using Park & exit. The next pilot must start without a held key or latched airbrake.
+- Compare unpowered glides with and without braking. Check the flight model's brake fraction and speed, with matching altitude and starting velocity. A future ACM model with an AIRBRAKE surface should use its own drag.
+
+### 3.12 observations on Windows, Reforger 1.9.0.42
+
+A separate diagnostic profile ran Combat Ops on Arland with ACM F-35B 1.0.3, its dependencies and Omega Flight. The engine reported keyboard:KC_Z for OK_Airbrake. A temporary script supplied the input values. A one-frame tap and a longer hold switched the control from 0 to 1 and back to 0, with the canopy closed and throttle unchanged. Injected compartment door and turn-out flags cleared before controls were applied. The input context was inactive on foot, in F8 and after Park & exit. F8 stayed latched through a key release and cleared on a second click. The cockpit page and the airborne BRAKE label were checked in captures.
+
+The diagnostic placed the aircraft in an engine-off glide at 120 m/s. Over roughly 3.2 seconds starting near 94 m/s, speed fell to 64.8 m/s with Z held and 78.3 m/s without it. With the brake command on and only the extra drag disabled, speed fell to 78.5 m/s. The F8 switch also engaged and released the flight model in the air. The added drag uses an effective area of 4 square metres and limits the extra deceleration to 5 m/s². These are gameplay settings. Physical keyboard input, custom rebindings and a full takeoff and landing remain unverified.
+
 ## 3.11 checks
 
 - Run Combat Ops on Arland with all optional packs. Let hostile AI acquire the player. Enable Invisible to AI, fire, move and disable it. Check the perceived side, target category, underlying selection, meter and continued visibility of enemy markers. Repeat on boarding and leaving a vehicle. Look for missing damage and gunshot reaction classes during agent creation.

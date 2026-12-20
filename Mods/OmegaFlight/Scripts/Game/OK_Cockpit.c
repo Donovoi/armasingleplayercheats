@@ -20,6 +20,45 @@ modded class F35_HudComponent
  }
 }
 
+// ACM writes the airbrake fraction only while it changes. Restore that
+// fraction when releasing our override, even if the native key is held.
+modded class ACMF_FlightInputComponent
+{
+ float OK_NativeAirbrake() {return m_fAirbrake;}
+}
+
+// ACM 1.0.3 passes the brake command to the eight-surface F-35B model,
+// but none of those surfaces is assigned AIRBRAKE. Use centre-of-mass
+// drag only while the local pilot requests it on that kind of airframe.
+modded class ACMF_APEX_FlightModelComponent
+{
+ bool OK_BrakeDrag;
+
+ bool OK_NeedsBrakeDrag()
+ {
+  if (!m_Config || !m_Config.m_aSurfaces || m_Config.m_aSurfaces.IsEmpty()) return false;
+  foreach (ACMF_FlightSurfaceDef surface : m_Config.m_aSurfaces)
+   if (surface && surface.m_eControl==ACMF_EFlightControl.AIRBRAKE) return false;
+  return true;
+ }
+
+ override void EOnSimulate(IEntity owner,float timeSlice)
+ {
+  super.EOnSimulate(owner,timeSlice);
+  if (!OK_BrakeDrag || m_fAirbrake<=0 || ACMF_GroundTaxiComponent.SuppressesFlight(owner)) return;
+  Physics phys=owner.GetPhysics();
+  if (!phys || !phys.IsDynamic()) return;
+  vector tm[4];
+  owner.GetWorldTransform(tm);
+  vector air=phys.GetVelocity()-ACMF_FlightMath.LocalToWorld(tm,m_vWindLS);
+  float speed=air.Length();
+  if (speed<1) return;
+  // Simulation tuning. Effective drag area 4 m^2, capped at 5 m/s^2.
+  float drag=0.5*ACMF_FlightMath.AirDensity(tm[3][1])*speed*speed*4.0;
+  phys.ApplyForce(air.Normalized()*(-Math.Min(drag,phys.GetMass()*5.0)*m_fAirbrake));
+ }
+}
+
 class OK_Cockpit
 {
  IEntity jet;
@@ -29,6 +68,9 @@ class OK_Cockpit
  ACMF_LandingGear gear;
  ACMF_GroundTaxiComponent taxi;
  ACMF_FlightControlComponent controls;
+ protected ACMF_FlightInputComponent flightInput;
+ protected bool brakeHeld;
+ protected ACMF_APEX_FlightModelComponent brakeModel;
  ACMF_RampController glass,hatch,bay;
  F35_HudComponent helmet;
  SAVI_ScreenComponent mainScreen,standby;
@@ -63,6 +105,9 @@ class OK_Cockpit
   nozzle=ACMF_EngineTiltComponent.Cast(jet.FindComponent(ACMF_EngineTiltComponent));
   taxi=ACMF_GroundTaxiComponent.Cast(jet.FindComponent(ACMF_GroundTaxiComponent));
   gear=ACMF_LandingGear.Cast(jet.FindComponent(ACMF_LandingGear));
+  brakeModel=ACMF_APEX_FlightModelComponent.Cast(jet.FindComponent(ACMF_APEX_FlightModelComponent));
+  if (brakeModel && !brakeModel.OK_NeedsBrakeDrag()) brakeModel=null;
+  flightInput=ACMF_FlightInputComponent.Cast(jet.FindComponent(ACMF_FlightInputComponent));
   controls=ACMF_FlightControlComponent.Cast(jet.FindComponent(ACMF_FlightControlComponent));
   arm=SOKA_RearmComponent.Cast(jet.FindComponent(SOKA_RearmComponent));
   helmet=F35_HudComponent.Cast(jet.FindComponent(F35_HudComponent));
@@ -81,9 +126,54 @@ class OK_Cockpit
   feedback="Choose Start aircraft for automatic startup. Release the brake before taxiing.";
  }
 
+ protected bool BrakeKey(OK_Kit kit,InputManager input)
+ {
+  if (!input || kit.open || exiting || OK_Field.InventoryActive()) return false;
+  if (GetGame().GetMenuManager().IsAnyMenuOpen() || GetGame().GetMenuManager().IsAnyDialogOpen() || input.IsContextActive("CutsceneContext")) return false;
+  SCR_MapEntity mapUI=SCR_MapEntity.GetMapInstance();
+  if (mapUI && mapUI.IsOpen()) return false;
+  input.ActivateContext("OK_FlightBrakeContext");
+  return input.GetActionValue("OK_Airbrake")>0.5;
+ }
+
+ protected void ApplyBrake()
+ {
+  bool engaged=brakeHeld || speedBrake;
+  if (brakeModel) brakeModel.OK_BrakeDrag=engaged && gear && gear.ACMF_IsAirborneState();
+  if (!controls) return;
+  if (engaged) controls.SetAirbrake(1);
+  else if (flightInput) controls.SetAirbrake(flightInput.OK_NativeAirbrake());
+  else controls.SetAirbrake(0);
+ }
+
+ protected void UpdateBrake(OK_Kit kit)
+ {
+  if (!controls) return;
+  InputManager input=GetGame().GetInputManager();
+  bool wasHeld=brakeHeld;
+  brakeHeld=BrakeKey(kit,input);
+  // Compartment Z has both a hold and a click on release. Consume both
+  // only for the pilot's brake gesture, leaving other vehicles alone.
+  if (brakeHeld || wasHeld)
+  {
+   CharacterInputContext ctx=kit.player.GetCharacterController().GetInputContext();
+   if (ctx)
+   {
+    ctx.SetVehicleTurnOutToggle(false);
+    ctx.SetVehicleDoorToggle(false);
+   }
+  }
+  if (brakeHeld || wasHeld || speedBrake) ApplyBrake();
+ }
+
  void Release()
  {
-  if (speedBrake && controls) controls.SetAirbrake(0);
+  if (brakeHeld || speedBrake)
+  {
+   brakeHeld=false;
+   speedBrake=false;
+   ApplyBrake();
+  }
   if (parking && drive && !Ground()) drive.SetPersistentWheelBrake(false);
  }
 
@@ -301,7 +391,7 @@ class OK_Cockpit
    bool hatchReady=Move(hatch,canopyOrder>0);
    if (glassReady && hatchReady) canopyOrder=0;
   }
-  if (speedBrake && controls) controls.SetAirbrake(1);
+  UpdateBrake(kit);
   if (parking && drive)
   {
    if (!Ground()) {parking=false;exiting=false;drive.SetPersistentWheelBrake(false);}
@@ -357,7 +447,7 @@ class OK_Cockpit
   string lever;
   if (nozzle) lever=Math.Round(nozzle.GetThrottleFraction()*100).ToString()+"%";
   if (parking) lever="PARK";
-  else if (speedBrake) lever="BRAKE";
+  else if (brakeHeld || speedBrake) lever="BRAKE";
   return "F8    /    "+lever+"     "+label;
  }
 
@@ -398,7 +488,13 @@ class OK_Cockpit
     feedback="Idle selected. Use the airbrake to slow down or the wheel brake on the runway.";
     break;
    case 7:
-    if (controls) {speedBrake=!speedBrake;if (!speedBrake) controls.SetAirbrake(0);}
+    if (controls)
+    {
+     speedBrake=!speedBrake;
+     ApplyBrake();
+     if (speedBrake) feedback="Airbrake stays on until you click Airbrake again.";
+     else feedback="Airbrake off. Hold Z with F8 closed to brake briefly.";
+    }
     break;
    case 8:
     if (!Ground() || !drive) {feedback="Lower the gear and touch down before setting the wheel brake.";break;}

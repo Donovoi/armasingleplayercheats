@@ -200,14 +200,17 @@ for number in (4,5):
     block=conf.split(f'ActionContext OK_Side{number}Context {{',1)[1].split('ActionContext ',1)[0]
     assert f'Action OK_Mouse{number} {{' in block and f'Input "mouse:button{number-1}"' in block
     assert f'ActivateContext("OK_Side{number}Context")' in allcode
-assert bindings==mouse_actions | set(re.findall(r'bindings.Insert\(KeyCode\.\w+, "(OK_\w+)"',allcode))
+brake=conf.split('ActionContext OK_FlightBrakeContext {',1)[1].split('ActionContext ',1)[0]
+assert 'Action OK_Airbrake {' in brake and 'Input "keyboard:KC_Z"' in brake
+assert 'ActivateContext("OK_FlightBrakeContext")' in allcode and 'GetActionValue("OK_Airbrake")' in allcode
+assert bindings==mouse_actions | {'OK_Airbrake'} | set(re.findall(r'bindings.Insert\(KeyCode\.\w+, "(OK_\w+)"',allcode))
 print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes in index.')
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.11/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.12/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for addon in (mod,sight,campaign,barrett,flight):
-            assert f'Omega Kit 3.11/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.12/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

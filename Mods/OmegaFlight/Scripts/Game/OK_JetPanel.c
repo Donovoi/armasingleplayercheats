@@ -52,9 +52,9 @@ modded class OK_Panel
   string park="Park & exit";
   if (c.exiting) park="Cancel exit";
   Button(34,632,432,9,park);
-  Line("Tap L Ctrl to slow down. L Shift adds thrust.",34,705,432,20,PAPER);
-  Line("Space brakes on the ground. Park & exit",34,741,432,20,MUTED);
-  Line("stops the engine and opens the canopy.",34,773,432,20,MUTED);
+  Line("Hold Z for airbrake. Click to keep it on.",34,705,432,20,PAPER);
+  Line("L Ctrl cuts thrust. L Shift adds thrust.",34,741,432,20,MUTED);
+  Line("Hold Space to brake on the runway.",34,773,432,20,MUTED);
 
   PilotHeading(494,117,"SYSTEMS");
   PilotButton(494,173,210,10,"Helmet HUD",c.helmet && c.helmet.OK_Visible());

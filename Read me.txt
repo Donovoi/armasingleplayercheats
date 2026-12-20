@@ -1,4 +1,4 @@
-OMEGA KIT 3.11    /    Arma Reforger for Windows
+OMEGA KIT 3.12    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -36,8 +36,10 @@ ACM F-35B LIGHTNING II
   Use Taxi mode when stationary on level ground with the engine running.
   Close F8 and use W or S. Stop and disable taxi mode before flight.
   Release the wheel brake and tap Left Shift to add thrust.
-  Tap Left Ctrl up to four times to reach idle, or click Idle. Use the
-  Airbrake toggle to slow down in flight. Turn it off to release it.
+  Tap Left Ctrl up to four times to reach idle, or click Idle.
+  Hold Z with the menu closed to extend the airbrake. Release Z to
+  retract it. For hands-free braking, click Airbrake in F8. It stays
+  on until you click it again, even if you press and release Z.
   On the runway, release forward input and hold Space to brake. With
   gear down, Park & exit brakes, waits for low speed, stops the engine
   and opens the canopy before moving you to clear ground beside the jet.

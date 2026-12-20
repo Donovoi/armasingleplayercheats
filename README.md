@@ -1,4 +1,4 @@
-# Omega Kit 3.11
+# Omega Kit 3.12
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -46,10 +46,13 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 | Start | Boarding closes the canopy and hatch together, switches on the helmet HUD and powers both screens. Choose **Start aircraft**. Wait for the auxiliary power unit (APU) countdown and **RUNNING**. The centre screen has its own boot animation. |
 | Taxi | With the engine running and gear down, stop on level ground. Choose **Taxi mode**, close F8, and use W or S. Release the key to brake. Stop and switch taxi mode off before flight. |
 | Adjust displays | Toggle the helmet HUD, screen power and Omega instruments independently. Use the page and brightness buttons for the centre screen. |
-| Slow down | Choose **Idle** or tap **Left Ctrl** once per thrust level. From full thrust it takes four taps. Use **Airbrake** to increase drag, then turn it off. Tap **Left Shift** to add thrust. |
+| Slow down | Choose **Idle** or tap **Left Ctrl** once per thrust level. From full thrust it takes four taps. Tap **Left Shift** to add thrust. |
+| Airbrake | With the menu closed, **hold Z** for more drag and release it to retract. The flight instruments show **BRAKE**. For hands-free braking, toggle **F8 → Airbrake**. If you turned it on there, click it again to release it. Z only takes over in the ACM F-35B pilot seat. |
 | Stop and get out | Land with the gear down, release forward input and hold **Space** for wheel braking. Choose **Park & exit** on the ground. The kit idles the engine and brakes, waits for the aircraft to settle, shuts down, opens the canopy and finds a clear spot beside the aircraft. Keep watching for a blocked exit. **Cancel exit** leaves the brake on. |
 | Select weapons | Boarding selects a loaded station, preferring the gun if the current station is empty. Select a loaded row in **Weapon stations**, then close F8 to use the game's fire control. Selecting a bay weapon requests open bay doors. The count is for that station. |
 | Change stores | Stop on the ground and choose a loadout. Air Patrol carries missiles. Strike carries bombs. Clean leaves the gun fitted. This offline control uses ACM's loadout system and works away from a support station. |
+
+ACM F-35B 1.0.3 accepts the brake command but has no flight surface assigned to it. Omega Flight adds drag during airborne braking on this model. If a model includes an airbrake surface, the kit leaves drag to ACM.
 
 The displayed speed is ground speed in knots. Vertical speed is in feet per minute. Terrain height excludes structures. The key hints assume default bindings. The aircraft mod supplies the flight model, weapons, avionics and cockpit graphics. In the runway test the jet moved under **Taxi mode**. A full-thrust test from rest with that mode off barely moved the jet. A complete takeoff and landing remains unverified.
 
@@ -226,7 +229,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.11.zip
+python tools/build.py --zip Omega-Kit-3.12.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
