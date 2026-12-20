@@ -6,7 +6,7 @@ class OK_HeadLock
  ref OK_HeadPrediction prediction=new OK_HeadPrediction();
  bool active,autoFire;
  bool rapidFire;
- bool barrettAssist=true;
+ bool directAssist=true;
  protected SCR_ChimeraCharacter shooter;
  protected EventHandlerManagerComponent receiver;
  protected BaseWeaponComponent precisionGun;
@@ -119,6 +119,7 @@ class OK_HeadLock
 
  bool BeginFrame(ChimeraCharacter ch,float dt,bool menu)
  {
+  showCount=Math.Max(0,showCount-dt);
   nextPress=Math.Max(0,nextPress-dt);
   awaitShot=Math.Max(0,awaitShot-dt);
   wasPressed=pressed;
@@ -182,121 +183,316 @@ class OK_HeadLock
   Pull(ch,gun);
  }
 
- // M82 assist converts an actual fired round into a local hitscan.
- // The shot must cross a real head collider. No delayed projectiles,
- // remote characters, ordinary rifles or shots through cover qualify.
- protected bool IsBarrett(BaseWeaponComponent gun)
- {
-  if (!gun || !gun.GetOwner() || !gun.GetOwner().GetPrefabData()) return false;
-  string name=gun.GetOwner().GetPrefabData().GetPrefabName().GetPath();
-  return name=="Prefabs/Weapons/Rifles/M14/Rifle_BaconBarrettM82.et" || name=="Prefabs/Weapons/Rifles/M14/Rifle_BaconBarrettM82_B.et";
- }
-
+ // One listener on the local character serves all handheld firearms.
+ // A native shot identifies the actual round, including Workshop ammo.
  protected void UnbindShot()
  {
-  if (receiver) receiver.RemoveScriptHandler("OnProjectileShot",this,OnBarrettShot);
+  EndStream();
+  if (receiver) receiver.RemoveScriptHandler("OnProjectileShot",this,OnGunShot);
   receiver=null;
   shooter=null;
   precisionGun=null;
+  boundMuzzle=null;
+  awaitShot=0;
  }
 
  protected bool BindShot(SCR_ChimeraCharacter ch,CharacterControllerComponent cc)
  {
-  BaseWeaponComponent gun;
-  if (barrettAssist && part==HEAD && !target.IsInVehicle()) gun=ReadyGun(ch,cc);
-  if (!IsBarrett(gun))
+  BaseWeaponComponent gun=ReadyGun(ch,cc);
+  if (!gun || (!rapidFire && !directAssist))
   {
    if (receiver) UnbindShot();
    return false;
   }
-  if (receiver && shooter==ch && precisionGun==gun) return true;
+  if (receiver && shooter==ch && precisionGun==gun && boundMuzzle==gun.GetCurrentMuzzle()) return true;
   UnbindShot();
   receiver=EventHandlerManagerComponent.Cast(ch.FindComponent(EventHandlerManagerComponent));
   if (!receiver) return false;
   shooter=ch;
   precisionGun=gun;
-  receiver.RegisterScriptHandler("OnProjectileShot",this,OnBarrettShot);
+  boundMuzzle=gun.GetCurrentMuzzle();
+  receiver.RegisterScriptHandler("OnProjectileShot",this,OnGunShot);
   return true;
  }
 
  protected bool ShotFilter(IEntity obj)
  {
   if (!obj) return true;
-  // Test the actual anatomical zone beneath worn equipment. Other
-  // characters and the world remain blocking contacts.
   IEntity parent=obj.GetRootParent();
   if (parent==shooter) return false;
   return obj==target || parent!=target;
  }
 
- // A running pose can shift the head collider slightly away from the
- // animated joint. Try nearby points only on a clear ray or this character.
- // Stop immediately on another entity or terrain.
- protected bool HeadContact(TraceParam path,vector start,vector head)
+ protected bool SelectedZone(HitZone zone)
  {
-  HitZone zone=target.GetDamageManager().GetHitZoneByName("Head");
   if (!zone) return false;
-  path.Flags=TraceFlags.ENTS|TraceFlags.WORLD;
-  path.LayerMask=EPhysicsLayerPresets.Projectile;
-  path.Start=start;
-  vector dir=(head-start).Normalized();
-  vector lateral=Vector(dir[2],0,-dir[0])*0.05;
-  for (int i=0;i<5;i++)
+  string name=zone.GetName();
+  switch (part)
   {
-   vector spot=head;
-   if (i==1) spot+=vector.Up*0.05;
-   if (i==2) spot-=vector.Up*0.05;
-   if (i==3) spot+=lateral;
-   if (i==4) spot-=lateral;
-   path.End=spot+dir*0.16;
-   float fraction=shooter.GetWorld().TraceMove(path,ShotFilter);
-   if (fraction>=1) continue;
-   if (path.TraceEnt!=target) return false;
-   if (target.GetDamageManager().GetHitZoneByColliderID(path.ColliderIndex)==zone)
-   {
-    path.End=start+(path.End-start)*fraction;
-    return true;
-   }
+   case HEAD: return name=="Head";
+   case BODY: return name=="Chest";
+   case ARM: return name=="LArm" || name=="RArm" || name=="LForearm" || name=="RForearm";
+   case HAND: return name=="LHand" || name=="RHand";
+   case LEG: return name=="LThigh" || name=="RThigh" || name=="LCalf" || name=="RCalf";
+   case FOOT: return name=="LFoot" || name=="RFoot";
   }
   return false;
  }
 
- protected void OnBarrettShot(int playerId,BaseWeaponComponent gun,IEntity round)
+ // A pivot can fall just outside an animated collider. Probe its immediate
+ // neighbourhood. Gear on the intended target is transparent to the assist.
+ protected HitZone ContactAt(TraceParam path,vector start,vector point)
  {
-  if (!active || !barrettAssist || part!=HEAD || !shooter || !target || !gun || gun!=precisionGun || !round) return;
-  awaitShot=0;
-  if (Replication.IsRunning() || RplSession.Mode()!=RplMode.None) return;
-  PlayerController pc=GetGame().GetPlayerController();
-  if (!pc || pc.GetControlledEntity()!=shooter || !Hostile(shooter,target) || target.IsInVehicle()) return;
-  if (GetGame().GetMenuManager().IsAnyMenuOpen() || GetGame().GetMenuManager().IsAnyDialogOpen()) return;
-  if (!shooter.GetWeaponManager() || shooter.GetWeaponManager().GetCurrentWeapon()!=gun) return;
-  if (!gun.GetCurrentMuzzle() || gun.GetCurrentMuzzle().GetMuzzleType()!=EMuzzleType.MT_BaseMuzzle) return;
-  ProjectileMoveComponent move=ProjectileMoveComponent.Cast(round.FindComponent(ProjectileMoveComponent));
-  if (!move || !target.GetDamageManager()) return;
-  vector start=round.GetOrigin();
-  if (vector.Distance(start,shooter.EyePosition())>3) return;
-  vector head=Head(target);
-  vector dir=(head-start).Normalized();
-  if (vector.Distance(shooter.GetOrigin(),target.GetOrigin())>RANGE || vector.Dot(dir,move.GetVelocity().Normalized())<0.9998) return;
-  if (!ClearView(shooter,target,head)) return;
+  path.Flags=TraceFlags.ENTS|TraceFlags.WORLD;
+  path.LayerMask=EPhysicsLayerPresets.Projectile;
+  path.Start=start;
+  vector dir=(point-start).Normalized();
+  float size=0.05;
+  if (part==BODY) size=0.11;
+  if (part==HAND || part==FOOT) size=0.035;
+  vector lateral=Vector(dir[2],0,-dir[0])*size;
+  int samples=5;
+  if (part==BODY) samples=15;
+  for (int i=0;i<samples;i++)
+  {
+   vector spot=point;
+   if (i==1) spot+=vector.Up*size;
+   if (i==2) spot-=vector.Up*size;
+   if (i==3) spot+=lateral;
+   if (i==4) spot-=lateral;
+   // A running character can have both forearms across the chest.
+   // Look for exposed chest corners, still requiring a Chest collider.
+   if (i>=5)
+   {
+    float offset=0.075;
+    if (i>=9) offset=0.145;
+    if (i%2==0) offset=-offset;
+    spot+=vector.Up*offset;
+    if (i<=12)
+    {
+     if ((i-5)%4<2) spot+=lateral*0.73;
+     else spot-=lateral*0.73;
+    }
+   }
+   path.End=spot+dir*0.16;
+   float fraction=shooter.GetWorld().TraceMove(path,ShotFilter);
+   if (fraction>=1) continue;
+   if (path.TraceEnt!=target) return null;
+   HitZone zone=target.GetDamageManager().GetHitZoneByColliderID(path.ColliderIndex);
+   if (SelectedZone(zone))
+   {
+    path.End=start+(path.End-start)*fraction;
+    return zone;
+   }
+  }
+  return null;
+ }
+
+ // Match the moving joint to the lock at shot time. Never substitute
+ // a different body part for an obscured limb.
+ protected HitZone PartContact(TraceParam path,vector start)
+ {
+  if (!target || !target.GetDamageManager()) return null;
+  int count=CandidateCount();
+  vector eyes=shooter.EyePosition();
+  float best=float.MAX;
+  vector preferred;
+  int chosen=-1;
+  for (int i=0;i<count;i++)
+  {
+   vector point;
+   if (!Resolve(target,i,point)) continue;
+   float d=vector.DistanceSq(point,prediction.anchor);
+   if (d>=best) continue;
+   best=d;
+   chosen=i;
+   preferred=point;
+  }
+  if (chosen<0) return null;
+  HitZone zone;
+  if (ClearView(shooter,target,preferred)) zone=ContactAt(path,start,preferred);
+  if (zone || count==1) return zone;
+  // If a limb crossed behind the body, try the next visible segment of
+  // the selected type, respecting the user's crosshair radius.
+  best=float.MAX;
+  vector alternate;
+  for (int j=0;j<count;j++)
+  {
+   if (j==chosen) continue;
+   vector other;
+   if (!Resolve(target,j,other)) continue;
+   float metric=vector.DistanceSq(eyes,other);
+   if (crosshair)
+   {
+    metric=Gap(other);
+    float limit=Radius(width,height);
+    if (metric<0 || (radiusPercent>0 && metric>limit*limit)) continue;
+   }
+   if (metric>=best || !ClearView(shooter,target,other) || !ContactAt(path,start,other)) continue;
+   best=metric;
+   alternate=other;
+  }
+  if (best==float.MAX) return null;
+  return ContactAt(path,start,alternate);
+ }
+
+ protected bool DirectHit(vector start,vector direction,IEntity round)
+ {
+  if (!active || !directAssist || !prediction.instant || !Hostile(shooter,target) || target.IsInVehicle()) return false;
+  if (vector.Distance(shooter.GetOrigin(),target.GetOrigin())>RANGE) return false;
   TraceParam path=new TraceParam();
   path.Exclude=round;
-  if (!HeadContact(path,start,head)) return;
-  HitZone zone=target.GetDamageManager().GetHitZoneByName("Head");
+  HitZone zone=PartContact(path,start);
+  if (!zone) return false;
   vector hit[3];
   hit[0]=path.End;
   hit[1]=(hit[0]-start).Normalized();
+  if (vector.Dot(hit[1],direction)<0.9998) return false;
   hit[2]=path.TraceNorm;
   SCR_DamageContext damage=new SCR_DamageContext(EDamageType.KINETIC,zone.GetMaxHealth(),hit,target,zone,Instigator.CreateInstigator(shooter),null,path.ColliderIndex,path.NodeIndex);
-  damage.damageSource=gun.GetOwner();
-  // Consume this one round. There must be no second impact downrange.
-  SCR_EntityHelper.DeleteEntityAndChildren(round);
+  damage.damageSource=precisionGun.GetOwner();
+  // Never allow a confirmed direct round to hit another object downrange.
+  if (round) SCR_EntityHelper.DeleteEntityAndChildren(round);
   target.GetDamageManager().HandleDamage(damage);
+  return true;
+ }
+
+ protected BaseMuzzleComponent boundMuzzle;
+ protected BaseMagazineComponent sourceMagazine;
+ protected ref Resource payload;
+ protected ResourceName payloadName;
+ protected SCR_ChimeraCharacter streamTarget;
+ protected float credit;
+ protected bool automaticStream,autoReady;
+ int rateIndex=1;
+ int extraCount;
+ float showCount;
+
+ int Rate()
+ {
+  if (rateIndex==0) return 20;
+  if (rateIndex==2) return 80;
+  return 40;
+ }
+
+ protected void EndStream()
+ {
+  sourceMagazine=null;
+  streamTarget=null;
+  automaticStream=false;
+  credit=0;
+ }
+
+ protected void OnGunShot(int playerId,BaseWeaponComponent gun,IEntity round)
+ {
+  if (!shooter || !gun || !round || gun!=precisionGun || !boundMuzzle || boundMuzzle!=gun.GetCurrentMuzzle()) return;
+  awaitShot=0;
+  if (Replication.IsRunning() || RplSession.Mode()!=RplMode.None) return;
+  PlayerController pc=GetGame().GetPlayerController();
+  if (!pc || pc.GetControlledEntity()!=shooter || shooter.IsInVehicle()) return;
+  if (GetGame().GetMenuManager().IsAnyMenuOpen() || GetGame().GetMenuManager().IsAnyDialogOpen()) return;
+  if (!shooter.GetWeaponManager() || shooter.GetWeaponManager().GetCurrentWeapon()!=gun) return;
+  ProjectileMoveComponent move=ProjectileMoveComponent.Cast(round.FindComponent(ProjectileMoveComponent));
+  if (!move || MissileMoveComponent.Cast(move) || GrenadeMoveComponent.Cast(move)) return;
+  vector start=round.GetOrigin();
+  if (vector.Distance(start,shooter.EyePosition())>3) return;
+  if (rapidFire && round.GetPrefabData())
+  {
+   BaseMagazineComponent mag=boundMuzzle.GetMagazine();
+   ResourceName name=round.GetPrefabData().GetPrefabName();
+   if (mag && !name.IsEmpty())
+   {
+    if (!payload || name!=payloadName)
+    {
+     payloadName=name;
+     payload=Resource.Load(name);
+    }
+    if (sourceMagazine==mag) credit=Math.Max(-1.0,credit-1.0);
+    else credit=0;
+    sourceMagazine=mag;
+    automaticStream=active && autoFire;
+    streamTarget=target;
+   }
+  }
+  DirectHit(start,move.GetVelocity().Normalized(),round);
+ }
+
+ // Additional rounds are independent entities, never a re-launch of
+ // the engine's live projectile. Start only after a real firearm shot.
+ protected bool ExtraRound(vector barrel[4])
+ {
+  if (!payload || !payload.IsValid() || !precisionGun || !boundMuzzle) return false;
+  if (active && directAssist && prediction.instant)
+  {
+   if (DirectHit(barrel[3],barrel[2],null)) return true;
+   if (automaticStream) return false;
+  }
+  vector origin=barrel[3]+barrel[2]*0.18;
+  if (!VisibleFrom(shooter,null,barrel[3],origin)) return false;
+  EntitySpawnParams params=new EntitySpawnParams();
+  params.TransformMode=ETransformMode.WORLD;
+  params.Transform=barrel;
+  params.Transform[3]=origin;
+  IEntity fresh=GetGame().SpawnEntityPrefab(payload,shooter.GetWorld(),params);
+  if (!fresh) return false;
+  ProjectileMoveComponent move=ProjectileMoveComponent.Cast(fresh.FindComponent(ProjectileMoveComponent));
+  if (!move)
+  {
+   SCR_EntityHelper.DeleteEntityAndChildren(fresh);
+   return false;
+  }
+  move.Launch(barrel[2],vector.Zero,boundMuzzle.GetBulletInitSpeedCoef(),fresh,shooter,precisionGun.GetOwner(),null,null);
+  return true;
+ }
+
+ protected void Stream(OK_Kit kit,float dt,bool held)
+ {
+  if (!sourceMagazine) return;
+  if (!rapidFire || !shooter || !boundMuzzle || !precisionGun || !kit.Local() ||
+      boundMuzzle.GetMagazine()!=sourceMagazine || automaticStream!=(active && autoFire) ||
+      (automaticStream && (!target || target!=streamTarget)) || (!automaticStream && !held))
+  {
+   EndStream();
+   return;
+  }
+  if (automaticStream && !autoReady) {credit=0;return;}
+  vector barrel[4];
+  if (!shooter.GetWeaponManager().GetCurrentMuzzleTransform(barrel)) {EndStream();return;}
+  // Count native shots toward the requested rate. Limit catch-up after a
+  // stalled frame and never accumulate a burst while the lock is blocked.
+  credit=Math.Min(5.0,credit+Math.Min(dt,0.08)*Rate());
+  while (credit>=1.0)
+  {
+   if (!sourceMagazine || sourceMagazine.GetAmmoCount()<=0) {EndStream();return;}
+   if (automaticStream && !Hostile(shooter,target)) {EndStream();return;}
+   if (!ExtraRound(barrel)) {credit=0;return;}
+   if (!kit.ammo && !kit.team.supply && sourceMagazine)
+    sourceMagazine.SetAmmoCount(Math.Max(0,sourceMagazine.GetAmmoCount()-1));
+   if (showCount<=0) extraCount=0;
+   extraCount++;
+   showCount=0.65;
+   credit-=1.0;
+  }
+ }
+
+ void Controls(OK_Kit kit,float dt,InputManager input)
+ {
+  SCR_ChimeraCharacter ch=SCR_ChimeraCharacter.Cast(kit.player);
+  if (!ch || !kit.Local()) {Reset();return;}
+  BindShot(ch,ch.GetCharacterController());
+  autoReady=false;
+  if (kit.headLock) Update(kit,dt);
+  else Stop();
+  if (!rapidFire || !precisionGun) return;
+  bool held=input.GetActionValue("CharacterFire")>0;
+  if (held) ManualFire(kit,input);
+  Stream(kit,dt,held);
  }
 
  protected void FireIfReady(SCR_ChimeraCharacter ch,CharacterControllerComponent cc)
  {
-  if (!autoFire || nextPress>0 || awaitShot>0 || !active || !target || !prediction.valid || !prediction.aligned) return;
+  if (!autoFire || !active || !target || !prediction.valid || !prediction.aligned) return;
+  if (!rapidFire && (nextPress>0 || awaitShot>0)) return;
   BaseWeaponComponent gun=ReadyGun(ch,cc);
   if (!gun) return;
   BaseWeaponManagerComponent mgr=ch.GetWeaponManager();
@@ -310,8 +506,10 @@ class OK_HeadLock
    if (shooter!=ch || precisionGun!=gun || !target.GetDamageManager()) return;
    TraceParam path=new TraceParam();
    path.Exclude=ch;
-   if (!HeadContact(path,barrel[3],prediction.anchor)) return;
+   if (!PartContact(path,barrel[3])) return;
   }
+  autoReady=true;
+  if (nextPress>0 || awaitShot>0) return;
   Pull(ch,gun);
   // The fire event can arrive several frames after the request. Do
   // not queue a second round while waiting for the direct hit result.
@@ -321,6 +519,7 @@ class OK_HeadLock
  void Reset()
  {
   Stop();
+  UnbindShot();
   rearming=true;
   wasDown=true;
  }
@@ -328,7 +527,6 @@ class OK_HeadLock
  protected void Stop()
  {
   ReleaseTrigger();
-  UnbindShot();
   if (active) prediction.Reset();
   active=false;
   previousAxis=vector.Zero;
@@ -381,6 +579,13 @@ class OK_HeadLock
    if (delta.Length()<0.32) p+=delta*0.53;
   }
   return true;
+ }
+
+ protected int CandidateCount()
+ {
+  if (part==ARM || part==LEG) return 4;
+  if (part==HAND || part==FOOT) return 2;
+  return 1;
  }
 
  bool Resolve(ChimeraCharacter unit,int candidate,out vector p)
@@ -470,9 +675,7 @@ class OK_HeadLock
    if (forward[0]*offset[0]+forward[2]*offset[2]<=0) return -1;
   }
   float best=float.MAX;
-  int count=1;
-  if (part>=ARM) count=2;
-  if (part==ARM || part==LEG) count=4;
+  int count=CandidateCount();
   float radius=Radius(width,height);
   for (int i=0;i<count;i++)
   {
@@ -625,13 +828,12 @@ class OK_HeadLock
   if (!target)
   {
    previousAxis=vector.Zero;
-   UnbindShot();
    prediction.Reset();
    Acquire(player,point);
    if (!target) {retry=0.15; return;}
    retry=0;
   }
-  bool direct=BindShot(player,cc);
+  bool direct=directAssist && shooter==player && precisionGun && !target.IsInVehicle();
   prediction.Update(player,target,point,kit.pace,previousAxis,direct);
   Aim(player,cc,prediction.point,view[3]);
   FireIfReady(player,cc);

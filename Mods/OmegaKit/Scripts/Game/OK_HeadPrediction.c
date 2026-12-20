@@ -251,12 +251,15 @@ class OK_HeadPrediction
   else {tracked=null;sampling=false;cadence=0;}
   vector relative=speedTarget-Velocity(player)-pace.ExtraVelocity(player);
   float speed=gun.GetInitialProjectileSpeed()*muzzle.GetBulletInitSpeedCoef();
-  valid=Predict(muzzle,speed,gun.GetCurrentSightsZeroing(),sightHeight,barrel[3],now,relative,Wind());
+  if (!direct) valid=Predict(muzzle,speed,gun.GetCurrentSightsZeroing(),sightHeight,barrel[3],now,relative,Wind());
+  else valid=distance>=1;
   if (!valid) {ClearAlignment();return;}
 
   if (direct)
   {
-   point+=now-trajectory;
+   // The direct path requires no ballistic table from a weapon mod.
+   // Learn the sight offset from the current muzzle transform below.
+   point=now;
    trajectory=now;
    flight=0;
   }

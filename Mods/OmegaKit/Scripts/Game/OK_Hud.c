@@ -14,7 +14,7 @@ class OK_Hud
  protected Widget flightBox;
  protected TextWidget navigationTape,altitudeTape;
  protected Widget root, bar, track, noticeBox, objectiveBox;
- protected TextWidget status, objective, direction, destination, here, saved, notice, sight, lead, lockStatus;
+ protected TextWidget status, objective, direction, destination, here, saved, notice, sight, lead, lockStatus, rapidCount;
  protected ref array<TextWidget> labels = {};
  protected ref array<SCR_ChimeraCharacter> hostiles = {};
  protected ref array<float> distances = {};
@@ -101,6 +101,7 @@ class OK_Hud
   sight=Text(80,29,ORANGE);
   lead=Text(46,25,WHITE);
   lockStatus=Text(620,17,GREEN);
+  rapidCount=Text(360,16,ORANGE);
   noticeBox=Rect(width/2-335,height-155,670,42,DARK);
   notice=Text(650,21,WHITE);
   for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
@@ -377,7 +378,7 @@ class OK_Hud
   }
   vector marker=Project(prediction.point,null);
   int tint=WHITE;
-  bool precision=kit.lockOn.active && kit.lockOn.part==OK_HeadLock.HEAD && prediction.distance>150;
+  bool precision=kit.lockOn.active && (prediction.instant || (kit.lockOn.part==OK_HeadLock.HEAD && prediction.distance>150));
   if (precision)
   {
    tint=ORANGE;
@@ -390,7 +391,7 @@ class OK_Hud
    if (!precision && x*x+yOffset*yOffset<64) tint=GREEN;
    At(lead,marker[0],marker[1],"+",tint);
   }
-  if (prediction.instant) detail+="    /    M82 DIRECT";
+  if (prediction.instant) detail+="    /    DIRECT";
   else detail+="    /    "+Math.Round(prediction.flight*1000).ToString()+" ms";
   if (prediction.windSpeed>=0)
    detail+="    /    WIND "+(Math.Round(prediction.windSpeed*10)*0.1).ToString()+" m/s";
@@ -401,7 +402,8 @@ class OK_Hud
  {
   bool showRadius=kit.launcherNote.IsEmpty() && !mapUI && kit.headLock && kit.lockOn.crosshair && kit.lockOn.showRing && kit.lockOn.radiusPercent>0 && !kit.player.IsInVehicle();
   bool flying=!mapUI && !kit.open && kit.flight.Update(kit.player,dt);
-  if (kit.open || (!flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
+  bool showRapid=!mapUI && !flying && kit.lockOn.rapidFire && kit.lockOn.showCount>0;
+  if (kit.open || (!showRapid && !flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;
@@ -426,6 +428,8 @@ class OK_Hud
    At(navigationTape,256,115,kit.flight.navigation,GREEN);
    At(altitudeTape,256,144,kit.flight.altitude,WHITE);
   }
+  rapidCount.SetVisible(showRapid);
+  if (showRapid) At(rapidCount,width/2,height/2+82,"RAPID    +"+kit.lockOn.extraCount.ToString()+" ROUNDS",ORANGE);
   DrawRadius(kit.lockOn,showRadius);
   scanTimer-=dt;
   goalTimer-=dt;

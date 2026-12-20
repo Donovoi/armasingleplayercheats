@@ -1,4 +1,4 @@
-# Omega Kit 3.8
+# Omega Kit 3.9
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -23,7 +23,7 @@ The launcher reuses the separate local profile from previous versions of Omega K
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
 | Travel on foot | Press F9 to open the map, point at your destination and press F9 again. Home recenters the map and F8 closes it. |
-| Weapon controls | Open **Aim** for No recoil, No weapon sway, No bullet spread, Rapid fire, M82 assist and Crosshair radius. |
+| Weapon controls | Open **Aim** for No recoil, No weapon sway, No bullet spread, Rapid fire, rounds per second, Direct and Crosshair radius. |
 | Select an aim point | Choose **F8 → Aim**, select a body part and enable **Aim lock**. Choose **Toggle** to tap once to lock and again to release, or **Hold** to lock only while pressed. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, aim guide, detection or objectives. |
 
@@ -153,11 +153,15 @@ Recoil and dispersion require a compatible weapon stats component. The add-on su
 
 Open **F8 → Aim**. Enable **Aim lock**, choose **Toggle**, then close F8. Tap **Mouse 5** (the forward thumb button) to start tracking. Tap again to release. **Hold** tracks only while the button is down. New profiles start with Aim lock off and Toggle selected. Existing profiles keep Hold until you change it.
 
-**M82 assist** is on by default. Choose **Head**, turn on **Aim lock** and raise a Barrett M82 or M82 B. Look for **M82 DIRECT** on the HUD. Use the normal trigger or enable **Auto fire**. The 650 m lock range and visibility checks still apply.
+**Direct** replaces M82 assist and keeps its saved setting. In **F8 → Aim**, enable **Aim lock** and **Direct**, then choose **Head**, **Body**, **Arm**, **Hand**, **Leg** or **Foot**. Raise your gun and use the assigned lock button. Look for **DIRECT** beside the selected aim point. Fire normally or enable **Auto fire**. The 650 m limit still applies.
 
-In this mode, a real trigger pull consumes one round. A clear trace from the fired round to the locked character's head replaces the usual bullet flight with an instant hit. The trace checks the head beneath worn gear, so the helmet's normal ballistic protection and the round's drop, travel time and wind drift are bypassed. Other characters, vehicles and terrain still block the trace. The game handles kinetic damage to the head. A missed trace leaves the original projectile alone. For ordinary ballistics turn **M82 assist** off. Other weapons, other aim points and enemies in vehicles use the usual prediction.
+The mod uses the equipped firearm's components instead of a list of weapon names. This includes standard rifles, sniper rifles, machine guns, pistols and Workshop guns that use the same firing system. Both the shooter and target must be on foot for Direct. Mounted weapons, launchers, underbarrel grenades and custom firing systems that skip the game's projectile event are outside its scope.
 
-**Rapid fire** starts off. Hold the normal fire control to repeat shots with a compatible semiautomatic firearm. With **Auto fire** active it also requests follow-up shots as the weapon cycles and the lock lines up. Release the trigger or disengage the lock to stop its respective mode. The weapon's safety, magazine, cycle, reload and the game frame rate still matter. A burst or a shot already requested can finish. Launchers are excluded.
+A clear shot to the selected body part resolves instantly. The check uses the actual damage zone, including the chest for Body, arms and forearms for Arm, and thighs and calves for Leg. If one side is hidden it can use another visible segment of the selected type. The damage bypasses worn gear, wind, drop and flight time. Other characters and terrain still block the trace. A manually fired round that fails the check continues on its usual path. Switch off Direct for ordinary ballistics.
+
+**Rapid fire** starts off. Choose **20**, **40** (default) or **80** rounds per second below the switch. Hold the normal fire control. After the first shot the kit fires additional rounds between the weapon's normal shots. Auto fire can use the same boost when locked, aligned and clear. The HUD briefly counts extra rounds as **RAPID +N ROUNDS**. Sound, recoil and firing animations follow the gun's own cycle.
+
+Additional rounds use the last fired projectile type and the current muzzle direction, or the same Direct hit check when engaged. They consume magazine ammunition. Enable **Ammo** with **F2** for a continuous stream. Release the trigger or disengage Auto fire to stop the corresponding stream. Opening F8 also stops the stream. A native shot already requested may finish. The actual rate depends on frame time, alignment and the weapon. The mod limits catch-up after slow frames. A standard magazine and a projectile with a reusable prefab are required for extra rounds.
 
 **Auto fire** sits beside **Aim lock** on the Player and Aim pages. It starts off. Enable both, raise a compatible firearm and use the assigned aim button. In **Hold**, release the button to stop. In **Toggle**, tap again to stop. While engaged, the lock can move to another eligible enemy and continue firing. The HUD shows **AUTO**. Opening F8 cancels tracking. A click used to close F8 stays blocked until you let go.
 
@@ -173,13 +177,13 @@ Select **Head** (default), **Body**, **Arm**, **Hand**, **Leg** or **Foot** unde
 
 #### Reading the marker
 
-Enable **Aim guide** to see the marker while aiming manually. The lock also shows it while active. Amber brackets track the selected body part. The **+** marks the predicted aim point. The line below shows range, estimated flight time and wind speed when available.
+Enable **Aim guide** to see the marker while aiming manually. The lock also shows it while active. Amber brackets track the selected body part. The **+** marks the predicted aim point. The line below shows range, estimated flight time and wind speed when available. Direct replaces flight time with **DIRECT** and uses green for barrel alignment at every aim point.
 
 With ordinary ballistics, **Head** and **Aim lock** active beyond 150 m, the **+** stays amber until the raised barrel is pointing within 8 cm of the predicted path at the target's range. Watch for green before firing. Green describes the current alignment only. A target can still change direction while a shot is in flight. In manual guide mode, up close or with another body part selected, green still means the marker is near screen centre.
 
 At longer distances, tracking estimates movement separately from the animation of the selected body part. It uses changes in terrain height for characters on open ground and adjusts lead as the game frame rate changes. Aim down the sights and give the lock a moment to settle, especially after a turn. **No recoil**, **No weapon sway** and **No bullet spread** remain independent options.
 
-The guide and lock account for the offset between the sight and the raised barrel. They use the same estimate from the current muzzle's Reforger flight table, sight zero, relative movement and mission wind. Wind drift is approximate. Targets can turn, and sway, recoil, obstructions and custom ammunition can change where the round lands. **NO LEAD** means no usable prediction is available. The lock follows the selected part directly and the plus disappears.
+The guide and lock account for the offset between the sight and the raised barrel. With ordinary ballistics they use the same estimate from the current muzzle's Reforger flight table, sight zero, relative movement and mission wind. Wind drift is approximate. Targets can turn, and sway, recoil, obstructions and custom ammunition can change where the round lands. **NO LEAD** means no usable prediction is available. The lock follows the selected part directly and the plus disappears.
 
 ### AI concealment
 
@@ -197,12 +201,14 @@ The detection bar estimates awareness from nearby AI. The objective guide follow
 
 ## Development
 
+Reforger defines the normal firing rate in the [muzzle fire mode settings](https://community.bistudio.com/wiki/Arma_Reforger%3AWeapon_Modding). Omega Kit leaves those settings intact. See [3.9 checks](TESTING.md#39-checks) for the measured stream rates and conditions.
+
 The Windows build used for development was 1.9.0.42. The launcher and add-on are ready to run from a checkout. Python 3.10 or newer is only needed to check, rebuild or package a change.
 
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.8.zip
+python tools/build.py --zip Omega-Kit-3.9.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

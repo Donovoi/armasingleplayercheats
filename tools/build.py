@@ -137,7 +137,8 @@ assert 'if (lockOn.toggleMode) flags+=' in allcode
 assert 'if (line.Length()>=26)' in allcode and 'flags+=lockOn.radiusPercent.ToString(2)' in allcode
 assert 'lockOn.rapidFire=line.Substring(28,1)' in allcode and 'if (lockOn.rapidFire) flags+=' in allcode
 assert 'field.hideFollowers=line.Substring(30,1)' in allcode and 'if (field.hideFollowers) flags+=' in allcode
-assert 'lockOn.barrettAssist=line.Substring(29,1)' in allcode and 'if (lockOn.barrettAssist) flags+=' in allcode
+assert 'int index=line.Substring(31,1)' in allcode and 'flags+=lockOn.rateIndex.ToString()' in allcode
+assert 'lockOn.directAssist=line.Substring(29,1)' in allcode and 'if (lockOn.directAssist) flags+=' in allcode
 assert 'if (line.Length()>=28) lockOn.autoFire=line.Substring(27,1)' in allcode and 'if (lockOn.autoFire) flags+=' in allcode
 assert 'if (line.Length()>=27)' in allcode and 'flags+=lockOn.part.ToString()' in allcode
 assert 'OK_SPACE' in allcode and 'key.Split(" ",words,true)' in allcode
@@ -193,8 +194,8 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.8/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.9/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for addon in (mod,sight,campaign,barrett):
-            assert f'Omega Kit 3.8/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.9/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

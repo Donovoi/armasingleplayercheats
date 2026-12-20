@@ -1,4 +1,4 @@
-OMEGA KIT 3.8    /    Arma Reforger for Windows
+OMEGA KIT 3.9    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -290,7 +290,7 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Range, estimated flight time and available wind speed
                     appear below. The guide works with Aim lock off.
 
-                    Outside M82 DIRECT, both use travel time and drop,
+                    Outside DIRECT, both use travel time and drop,
                     sight zero, your movement, enemy movement
                     and estimated wind drift. At long range the lock
                     also estimates the slope and smooths head movement.
@@ -298,17 +298,29 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Sudden turns, uneven frame timing, cover, sway
                     or custom rounds can still cause a miss.
                     NO LEAD means no prediction. The + disappears.
-  M82 assist        On by default. Select Head and enable Aim lock.
-                    Use a Barrett M82 or M82 B on foot. Look for
-                    M82 DIRECT. Fire normally or turn on Auto fire.
-                    A clear shot to the head gives an instant hit,
-                    bypassing helmet protection and bullet travel.
-                    Cover and other characters block the assist.
-                    Switch it off for ordinary bullet flight.
-  Rapid fire        Off by default. Hold the normal fire button to
-                    repeat shots with a semiautomatic firearm. Also
-                    works with Auto fire when the lock lines up.
-                    Reloads, safety and the weapon's cycle still apply.
+  Direct            Replaces M82 assist and keeps that setting.
+                    Enable Aim lock. Pick Head, Body, Arm, Hand, Leg
+                    or Foot. Look for DIRECT while locked. Green means
+                    the barrel is aligned. Fire or enable Auto fire.
+                    Works on foot with standard guns and compatible
+                    Workshop guns. A clear hit on the selected part
+                    bypasses worn gear, bullet travel, wind and drop.
+                    Cover and other characters can still block a shot.
+                    Switch off Direct to use normal ballistics.
+  Rapid fire        Off by default. Choose 20, 40 (default) or 80
+                    rounds per second in Aim. Hold the fire button.
+                    After your first shot the kit fires extra rounds
+                    between normal shots. Auto fire can use it too.
+                    RAPID +N ROUNDS counts the extra rounds. Sounds
+                    and animations follow the normal firing cycle.
+                    Each extra shot consumes ammo. F2 enables refills.
+                    Release fire or stop the lock to end that stream.
+                    A shot already requested can finish. Frame rate
+                    and alignment can limit the actual speed.
+
+                    Launchers, mounted weapons and custom firing
+                    scripts may lack the required firearm components.
+                    Rapid fire needs a magazine and a reusable round.
   Auto fire         Off by default. Turn it on beside Aim lock and
                     enable both. Raise a firearm. The assigned aim
                     button fires when aligned and clear. AUTO appears

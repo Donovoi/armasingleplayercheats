@@ -61,6 +61,27 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.9 checks
+
+- Load a 3.8 profile. Verify the M82 assist preference becomes Direct, the previous Rapid fire and Hide followers choices persist, and the default rate is 40. Change the rate from the Aim page and reload the settings.
+- With Aim lock, Direct and Auto fire enabled, run a fresh rifleman across the view for each of Head, Body, Arm, Hand, Leg and Foot. Check the first damage zone. Repeat with a different gun and an obstruction. Switch off Direct to restore ordinary ballistics.
+- Test a manual hold and Auto fire separately at 20, 40 and 80 rounds per second. Log native shots and extra rounds separately. Compare with the same weapon in normal mode. Check that closing F8 never starts the stream, releasing the trigger stops added shots, and a finite magazine runs dry. Repeat with an automatic gun. Check interruption by reload, safety, inventory, weapon changes and vehicle entry.
+
+### 3.9 observations on Windows, Reforger 1.9.0.42
+
+An isolated offline Sabotage session used scripted input and preselected moving riflemen, with recoil, sway and dispersion disabled. The test used the normal lock eligibility checks, Auto fire, the first native shot and the game's damage events. The measurements cover Direct, which resolves hits instantly. They do not test manual mouse accuracy, target selection among multiple soldiers or unassisted bullet flight.
+
+The M16A2 4x20 hit all six selected zones at about 402 m and again at 530 m. The first Workshop run had one missed M82 B chest shot at 402 m in 18 attempts across two guns. After adding chest corner checks, the repeat with the M82 B hit all six requested zones at both distances. Switching to the Workshop Desert Eagle .50 in the same session produced six more first-shot hits at about 530 m, one per requested zone. These were controlled runs with alternating movement directions. Performance can vary with the movement, pose, weapon and cover.
+
+In separate runs, the 80 setting with ammo refills gave the following counts during a simulated manual hold, including time waiting for the first shot.
+
+| Weapon | Hold | Native shots | Additional rounds | Total per second |
+| --- | ---: | ---: | ---: | ---: |
+| Barrett M82 B | 2.336 s | 6 | 173 | 76.6 |
+| M249 | 2.292 s | 23 | 154 | 77.2 |
+
+The test counted successful extra launches, not damage events for every projectile. The 40 and 20 settings also added shots under Auto fire. The 20 test had Direct enabled against a damage-disabled target. With refills off, a loaded Barrett supplied 11 rounds and an M249 with a reduced belt supplied 22. Both stopped at zero. No added shots were recorded after manual release. A native shot could still finish. The F8 close click yielded no shots on either gun. The 80 setting survived a settings reload. An intervening soldier's helmet blocked a separate direct trace. A separate M16 test verified that a newly launched projectile could travel to a target about 75 m away and register damage.
+
 ## 3.8 checks
 
 - Start with 3.7 settings. Confirm that your previous binding, Aim point and Auto fire setting survive, with M82 assist and Hide followers on and Rapid fire off. Change each switch, close F8 and check after relaunch.

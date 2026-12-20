@@ -89,7 +89,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27 && line.Length()!=28 && line.Length()!=30 && line.Length()!=31) return;
+  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27 && line.Length()!=28 && line.Length()!=30 && line.Length()!=31 && line.Length()!=32) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -129,11 +129,16 @@ class OK_Kit
    if (size>=0 && size<=50 && size%2==0 && size.ToString(2)==line.Substring(24,2))
     lockOn.radiusPercent=size;
   }
-  if (line.Length()==31) field.hideFollowers=line.Substring(30,1)=="1";
+  if (line.Length()==32)
+  {
+   int index=line.Substring(31,1).ToInt();
+   if (index>=0 && index<=2) lockOn.rateIndex=index;
+  }
+  if (line.Length()>=31) field.hideFollowers=line.Substring(30,1)=="1";
   if (line.Length()>=30)
   {
    lockOn.rapidFire=line.Substring(28,1)=="1";
-   lockOn.barrettAssist=line.Substring(29,1)=="1";
+   lockOn.directAssist=line.Substring(29,1)=="1";
   }
   if (line.Length()>=28) lockOn.autoFire=line.Substring(27,1)=="1";
   if (line.Length()>=27)
@@ -181,8 +186,9 @@ class OK_Kit
   flags+=lockOn.part.ToString();
   if (lockOn.autoFire) flags+="1"; else flags+="0";
   if (lockOn.rapidFire) flags+="1"; else flags+="0";
-  if (lockOn.barrettAssist) flags+="1"; else flags+="0";
+  if (lockOn.directAssist) flags+="1"; else flags+="0";
   if (field.hideFollowers) flags+="1"; else flags+="0";
+  flags+=lockOn.rateIndex.ToString();
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -357,9 +363,8 @@ class OK_Kit
   nativePlacement.Update(this,placeable,dt);
   if (placeable) launcherNote=nativePlacement.hint;
   bool canAim=!placeable && !open && !blockingClick && !toggle && launcherNote.IsEmpty() && !OK_Field.InventoryActive();
-  if (canAim && headLock) lockOn.Update(this,dt);
+  if (canAim && (headLock || lockOn.rapidFire)) lockOn.Controls(this,dt,input);
   else lockOn.Reset();
-  if (canAim && lockOn.rapidFire) lockOn.ManualFire(this,input);
   if (!open && !toggle) handling.Stabilize(lockOn.target!=null);
   hud.Update(this,dt,null);
   if (welcome > 0)
@@ -499,8 +504,11 @@ class OK_Kit
    case 8: enemies = !enemies; break;
    case 9: guide = !guide; break;
    case 15: headLock = !headLock; lockOn.Reset(); break;
+   case 636:
+   case 637:
+   case 638: lockOn.rateIndex=action-636; lockOn.Reset(); break;
    case 99: lockOn.rapidFire=!lockOn.rapidFire; lockOn.Reset(); break;
-   case 29: lockOn.barrettAssist=!lockOn.barrettAssist; lockOn.Reset(); break;
+   case 29: lockOn.directAssist=!lockOn.directAssist; lockOn.Reset(); break;
    case 98: lockOn.autoFire=!lockOn.autoFire; lockOn.Reset(); break;
    case 90: handling.noRecoil=!handling.noRecoil; break;
    case 91: handling.noSway=!handling.noSway; break;
