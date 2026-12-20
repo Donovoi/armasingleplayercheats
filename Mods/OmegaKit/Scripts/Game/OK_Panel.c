@@ -80,7 +80,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.4",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.5",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -240,6 +240,8 @@ class OK_Panel
  }
 
  static const int PACK_ROWS=12;
+ static const int PACK_ENABLE_ALL=692;
+ static const int PACK_DISABLE_ALL=693;
  static const int PACK_TOGGLE=700;
  static const int PACK_VIEW=800;
  protected int modPage;
@@ -266,9 +268,14 @@ class OK_Panel
   Choice(1,690,false,"<",1078,54);
   Line(string.Format("MODS   %1 / %2",modPage+1,ModPages(packs)),1136,ControlY(1),192,20,GREEN,true,false,true);
   Choice(1,691,false,">",1332,54);
+  int controls=ControlY(2);
+  Tile(1078,controls,152,36,PACK_ENABLE_ALL,GREEN);
+  Line("Enable all",1078,controls,152,19,INK,true,false,true);
+  Tile(1234,controls,152,36,PACK_DISABLE_ALL,ACCENT);
+  Line("Disable all",1234,controls,152,19,INK,true,false,true);
   for (int i=start;i<end;i++)
   {
-   int row=i-start+2;
+   int row=i-start+3;
    int y=ControlY(row);
    int tint=MUTED;
    bool live=packs.Visible(i);
@@ -287,11 +294,13 @@ class OK_Panel
     Line(packs.State(i),1301,y,85,17,tint,true,false,true);
    }
   }
-  Line("Click a name to switch it on or off.",1078,ControlY(14),308,18,PAPER);
-  Line("Click a green count to browse.",1078,ControlY(15)-5,308,18,GREEN);
-  Line("Exit and relaunch after changes.",1078,ControlY(16)-5,308,18,ACCENT);
-  Line("OFF hides catalog items immediately.",1078,ControlY(17)-5,308,17,MUTED);
-  Line("Dependencies may still be loaded.",1078,ControlY(18)-10,308,17,MUTED);
+  int visible=0;
+  foreach (int count : stock.packCounts)
+   if (count>0) visible++;
+  Line(string.Format("%1 of %2 selected    /    %3 visible",packs.enabled.Count(),packs.ids.Count(),visible),1078,ControlY(15),308,18,PAPER,true);
+  Line("Click a name to switch it on or off.",1078,ControlY(16)-3,308,18,PAPER);
+  Line("Click a green count to browse.",1078,ControlY(17)-6,308,18,GREEN);
+  Line("Exit and relaunch after changes.",1078,ControlY(18)-9,308,18,ACCENT);
  }
 
  protected void OrdersPage(OK_Kit kit)
@@ -369,7 +378,7 @@ class OK_Panel
   if (!Start(1420,928,0.5,0)) return;
   OK_Stock list = kit.stock;
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.4     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.5     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -500,7 +509,8 @@ class OK_Panel
    if (x>=b[0] && y>=b[1] && x<b[0]+b[2] && y<b[1]+heights[i])
    {
     action = actions[i];
-    if (baseColors[i]!=ACCENT) tiles[i].SetColor(Color.FromInt(0xFF1D3034));
+    if (action==PACK_ENABLE_ALL || action==PACK_DISABLE_ALL) tiles[i].SetColor(Color.FromInt(PAPER));
+    else if (baseColors[i]!=ACCENT) tiles[i].SetColor(Color.FromInt(0xFF1D3034));
    }
    else tiles[i].SetColor(Color.FromInt(baseColors[i]));
   }
@@ -542,6 +552,11 @@ class OK_Panel
   }
   if (action==690) {ChangePage(kit,-1);return;}
   if (action==691) {ChangePage(kit,1);return;}
+  if (action==PACK_ENABLE_ALL || action==PACK_DISABLE_ALL)
+  {
+   list.packs.SetAll(kit,action==PACK_ENABLE_ALL);
+   return;
+  }
   if (action>=PACK_TOGGLE && action<PACK_VIEW) {list.packs.Toggle(kit,action-PACK_TOGGLE);return;}
   if (action>=PACK_VIEW)
   {

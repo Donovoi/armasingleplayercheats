@@ -1,4 +1,4 @@
-OMEGA KIT 3.4    /    Arma Reforger for Windows
+OMEGA KIT 3.5    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -143,8 +143,11 @@ the seat. Repeat for more crew. The kit skips occupied and reserved seats.
 MODS
 
 Open F8 and click Mods. Use the arrows or scroll on the right panel.
-Click a name to switch a pack on or off. Exit the game and run
-Play Omega Kit.cmd again to apply changes. Click a green count to
+Enable all selects every pack on all pages that has its dependencies.
+Disable all clears all optional packs. The base kit stays on.
+Click a name to switch just that pack on or off. The selected count is
+saved for next time. The visible count shows what you can browse now.
+Exit the game and run Play Omega Kit.cmd again. Click a green count to
 browse just that pack. Search within it or use Clear for all entries.
 Try RHS Status Quo and search for marsoc team or rifleman summer.
 New packs start off. Turning a pack off hides its entries immediately.

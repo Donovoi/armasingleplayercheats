@@ -61,6 +61,15 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.5 bulk selection checks
+
+Use a separate test profile with the Workshop packs installed. Start with some packs unloaded.
+
+1. On page three of **Mods**, choose **Disable all**. Check that the selected and visible counts both reach zero, the base catalog still works and the saved list is empty. Repeat the click.
+2. Choose **Enable all** from a different page. Verify that all available packs across the three pages are saved once each. Check that mounted content is visible and other selected packs show **Restart**. Toggle one pack individually, then enable all again.
+3. Simulate an unavailable pack and a missing dependency in the test profile. Verify the dependent and unavailable choices are skipped while other installed packs stay selected.
+4. Restart with the saved selections. Open a pack using its count, disable all and check the active filter resets. Re-enable all without restarting and verify that the mounted catalog returns. On a subsequent launch with an empty list, confirm only the base kit is requested by the launcher.
+
 ## 3.4 results on Reforger 1.9.0.42
 
 The Windows diagnostic client ran the opening Operation Omega mission with a separate local profile. A test-only script applied forward movement and measured the physics position projected onto the camera's horizontal direction. The samples cover a short steady walking interval on the airfield. The two runs used different pack selections and frame caps.

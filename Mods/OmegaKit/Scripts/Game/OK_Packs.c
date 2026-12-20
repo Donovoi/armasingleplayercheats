@@ -54,27 +54,60 @@ class OK_Packs
   return "ON";
  }
 
- void Toggle(OK_Kit kit,int i)
+ // Write one complete selection, then rebuild the catalog once. The
+ // installed set can differ from the set mounted for this session.
+ protected bool Save(OK_Kit kit,array<string> choices)
  {
-  if (!kit.Local() || !ids.IsIndexValid(i)) return;
-  string id=ids[i];
-  if (!enabled.Contains(id) && !Installed(i))
-  {
-   kit.Notice("Install this pack and its dependencies from Workshop");
-   return;
-  }
   FileHandle f=FileIO.OpenFile(PATH,FileMode.WRITE);
-  if (!f) {kit.Notice("Cannot save pack choices"); return;}
-  int was=enabled.Find(id);
-  if (was>=0) enabled.Remove(was);
-  else enabled.Insert(id);
-  foreach (string choice : enabled) f.WriteLine(choice);
+  if (!f) {kit.Notice("Cannot save pack choices");return false;}
+  foreach (string choice : choices) f.WriteLine(choice);
   f.Close();
   OK_Stock stock=new OK_Stock();
   stock.Load();
   kit.stock=stock;
-  if (Visible(i)) kit.Notice(names[i]+"    /    Visible in the catalog");
-  else if (was<0) kit.Notice("Saved. Exit and run Play Omega Kit again to load "+names[i]);
+  array<string> saved=stock.packs.enabled;
+  bool complete=saved.Count()==choices.Count();
+  foreach (string id : choices)
+   if (!saved.Contains(id)) complete=false;
+  if (!complete) kit.Notice("Could not save every pack. Check your selection.");
+  return complete;
+ }
+
+ void SetAll(OK_Kit kit,bool turnOn)
+ {
+  if (!kit.Local()) return;
+  array<string> choices={};
+  if (turnOn)
+  {
+   foreach (int i,string id : ids)
+    if (Installed(i)) choices.Insert(id);
+   if (choices.IsEmpty()) {kit.Notice("No packs are available with their dependencies.");return;}
+  }
+  int skipped=ids.Count()-choices.Count();
+  if (!Save(kit,choices)) return;
+  if (!turnOn) kit.Notice("All packs off. Restart to unload Workshop mods.");
+  else if (skipped>0) kit.Notice(string.Format("%1 selected, %2 missing. Restart to load.",choices.Count(),skipped));
+  else kit.Notice("All packs selected. Restart to load new mods.");
+ }
+
+ void Toggle(OK_Kit kit,int i)
+ {
+  if (!kit.Local() || !ids.IsIndexValid(i)) return;
+  string id=ids[i];
+  bool was=enabled.Contains(id);
+  if (!was && !Installed(i))
+  {
+   kit.Notice("Install this pack and its dependencies from Workshop");
+   return;
+  }
+  array<string> choices={};
+  choices.InsertAll(enabled);
+  if (was) choices.RemoveItem(id);
+  else choices.Insert(id);
+  string name=names[i];
+  if (!Save(kit,choices)) return;
+  if (kit.stock.packs.Visible(i)) kit.Notice(name+"    /    Visible in the catalog");
+  else if (!was) kit.Notice("Saved. Exit and run Play Omega Kit again to load "+name);
   else kit.Notice("Hidden now. Restart to unload packs other mods do not need.");
  }
 }

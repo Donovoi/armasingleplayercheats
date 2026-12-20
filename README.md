@@ -1,4 +1,4 @@
-# Omega Kit 3.4
+# Omega Kit 3.5
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -54,8 +54,9 @@ For boarding, get in a vehicle yourself. Choose a soldier on foot, use the seat 
 Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles. Try **SIG NGSW** for the M7 and M250, **Redline UH-60** for helicopter variants or **WCS T-72** for tanks. The selection draws on the in-game Workshop popularity list and individual weapon and vehicle searches. It includes older packs that still load in the tested combination.
 
 1. Open **F8 → Mods**. Use the arrows or scroll over the right panel to change pages.
-2. Click a pack name, exit Reforger and run **Play Omega Kit.cmd** again. Existing selections carry over and new packs start off.
-3. Click a green number to browse that pack. Search within it using terms like `marsoc team` or `rifleman summer`. Click **Clear** or a category to leave the pack filter.
+2. Click **Enable all** to select every installed pack across all pages. Packs with missing dependencies are skipped. **Disable all** clears all optional selections, including Rally. The base kit stays on. You can still click a single pack name to change your selection.
+3. Check the selected and visible counts. Selected packs are saved for the next launch. Visible packs are ready to browse now. Exit Reforger and start Omega Kit again to finish loading or unloading packs.
+4. Click a green number to browse that pack. Search within it using terms like `marsoc team` or `rifleman summer`. Click **Clear** or a category to leave the pack filter.
 
 A loaded pack’s entries can be hidden or shown immediately. The next launch applies changes to the loaded add-ons. A dependency may stay loaded while another pack needs it. Keep the same packs enabled when resuming a save that uses them. Make a separate save before changing your selection.
 
@@ -151,7 +152,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.4.zip
+python tools/build.py --zip Omega-Kit-3.5.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
