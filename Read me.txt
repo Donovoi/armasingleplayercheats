@@ -1,4 +1,4 @@
-OMEGA KIT 3.12    /    Arma Reforger for Windows
+OMEGA KIT 3.13    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -27,6 +27,12 @@ Right-click a jet for the Flight instruments switch. The upper left
 display shows map heading, ground speed in knots, vertical speed in
 feet per minute and altitude over terrain and sea level.
 
+F8 VEHICLE SUPPLIES
+  Automatic and overhead placement fill the vehicle's fuel tanks, fitted
+  magazines, spares and compatible rocket pods. A brief follow-up catches
+  late attachments. Empty hardpoints stay empty. Some Workshop vehicles
+  may use custom supply systems.
+
 ACM F-35B LIGHTNING II
   F8 in the pilot seat opens the flight controls. Choose Item menu for
   the usual kit. Close and reopen F8 to return to the cockpit.
@@ -43,10 +49,19 @@ ACM F-35B LIGHTNING II
   On the runway, release forward input and hold Space to brake. With
   gear down, Park & exit brakes, waits for low speed, stops the engine
   and opens the canopy before moving you to clear ground beside the jet.
-  Select a loaded weapon row and close F8 to fire. Change loadouts while
-  stopped. Air Patrol carries missiles, Strike carries bombs and Clean
-  leaves the gun. These controls use the installed simulation and its
-  default keys. The Driftusy aircraft has separate controls.
+  Tap V to cycle loaded stations or choose a loaded row in F8. Close F8.
+  Hold left click for the cannon. Click once per missile or bomb. Wait
+  for the bay to open if needed. The cannon fires forward.
+  Change loadouts while stopped. Air Patrol carries missiles, Strike
+  carries bombs and Clean leaves the gun.
+  Choose Open PCD in F8 for a live panoramic cockpit display. Allow about
+  seven seconds for startup. Pick a tab, then use its controls below.
+  Press F11 or choose Helmet 360 in F8. Look around with the mouse and
+  scroll to zoom. Press F10 to track the person, vehicle, object or ground
+  point under the reticle. F10 again releases it. Delete resets the view.
+  F11 returns to the cockpit and keeps the track. TRACK is visual only.
+  SENSOR LOCK means the targeting pod accepted the contact. Weapons still
+  use their own guidance. These keys apply to the ACM jet only.
 
 For the BARS objective, equip the mission M112 from your inventory.
 Or press F8, search for M112, right-click DemoBlock M112 and choose

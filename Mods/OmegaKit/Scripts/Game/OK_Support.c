@@ -68,19 +68,77 @@ class OK_Support
   timer=0;
  }
 
- // Replace a spent rack one round per refresh. Other launchers use the
- // normal magazine and personal reserve paths.
+ // Spawn service is independent of the ongoing team supply switch.
+ // Revisit the same vehicle briefly for equipment attached after creation.
+ static void StockVehicle(Vehicle v)
+ {
+  if (!v || v.IsDeleted() || RplSession.Mode()!=RplMode.None || Replication.IsRunning()) return;
+  StockMount(v);
+ }
+
+ protected static void StockMount(IEntity obj)
+ {
+  if (!obj || ChimeraCharacter.Cast(obj)) return;
+  FuelManagerComponent fuel=FuelManagerComponent.Cast(obj.FindComponent(FuelManagerComponent));
+  if (fuel)
+  {
+   array<BaseFuelNode> tanks={};
+   fuel.GetFuelNodesList(tanks);
+   foreach (BaseFuelNode tank : tanks)
+    if (tank && tank.GetMaxFuel()>tank.GetFuel()) tank.SetFuel(tank.GetMaxFuel());
+  }
+  OK_Kit.TopUp(BaseMagazineComponent.Cast(obj.FindComponent(BaseMagazineComponent)));
+  InventoryStorageManagerComponent storage=InventoryStorageManagerComponent.Cast(obj.FindComponent(InventoryStorageManagerComponent));
+  if (storage)
+  {
+   array<IEntity> cargo={};
+   storage.GetItems(cargo);
+   foreach (IEntity item : cargo)
+    if (item) OK_Kit.TopUp(BaseMagazineComponent.Cast(item.FindComponent(BaseMagazineComponent)));
+  }
+  BaseWeaponComponent weapon=BaseWeaponComponent.Cast(obj.FindComponent(BaseWeaponComponent));
+  if (weapon)
+  {
+   array<BaseMuzzleComponent> muzzles={};
+   weapon.GetMuzzlesList(muzzles);
+   foreach (BaseMuzzleComponent muzzle : muzzles)
+    if (muzzle) OK_Kit.TopUp(muzzle.GetMagazine());
+  }
+  // Iterate original children before attaching any new rockets.
+  for (IEntity child=obj.GetChildren();child;child=child.GetSibling()) StockMount(child);
+  array<Managed> pods={};
+  obj.FindComponents(SCR_RocketEjectorMuzzleComponent,pods);
+  foreach (Managed component : pods)
+  {
+   SCR_RocketEjectorMuzzleComponent pod=SCR_RocketEjectorMuzzleComponent.Cast(component);
+   if (!pod || !pod.CanReloadNextBarrel()) continue;
+   int barrels=pod.GetBarrelsCount();
+   for (int i=0;i<barrels;i++)
+   {
+    if (pod.GetBarrelProjectile(i) || !pod.CanReloadBarrel(i)) continue;
+    IEntity round=PodRound(pod);
+    if (!round) break;
+    pod.ReloadBarrel(i,round);
+   }
+  }
+ }
+
+ protected static IEntity PodRound(SCR_RocketEjectorMuzzleComponent pod)
+ {
+  ResourceName name=pod.GetDefaultRocketPrefab();
+  if (name.IsEmpty()) return null;
+  Resource resource=Resource.Load(name);
+  if (!resource || !resource.IsValid()) return null;
+  IEntity round=GetGame().SpawnEntityPrefab(resource);
+  if (round && !pod.IsAmmoCompatible(round)) {SCR_EntityHelper.DeleteEntityAndChildren(round);return null;}
+  return round;
+ }
+
  protected void ReloadPod(SCR_RocketEjectorMuzzleComponent pod)
  {
   if (!pod || !pod.CanReloadNextBarrel()) return;
-  ResourceName name=pod.GetDefaultRocketPrefab();
-  if (name.IsEmpty()) return;
-  Resource resource=Resource.Load(name);
-  if (!resource || !resource.IsValid()) return;
-  IEntity round=GetGame().SpawnEntityPrefab(resource);
-  if (!round) return;
-  if (!pod.IsAmmoCompatible(round)) {SCR_EntityHelper.DeleteEntityAndChildren(round);return;}
-  pod.ReloadNextBarrel(round);
+  IEntity round=PodRound(pod);
+  if (round) pod.ReloadNextBarrel(round);
  }
 
  protected void Mounts(IEntity obj,bool armour,bool refill)

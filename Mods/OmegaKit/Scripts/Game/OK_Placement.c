@@ -231,6 +231,13 @@ class OK_Site
   IEntity obj=GetGame().SpawnEntityPrefab(res,GetGame().GetWorld(),params);
   if (!obj) {kit.Notice("Could not load this entry");return true;}
   kit.spawnDelay=0.55;
+  Vehicle vehicle=Vehicle.Cast(obj);
+  if (vehicle)
+  {
+   OK_Support.StockVehicle(vehicle);
+   GetGame().GetCallqueue().CallLater(OK_Support.StockVehicle,350,false,vehicle);
+   GetGame().GetCallqueue().CallLater(OK_Support.StockVehicle,1600,false,vehicle);
+  }
   ResolveSide(obj,prefab);
   SCR_AIGroup group=SCR_AIGroup.Cast(obj);
   if (group && kit.reinforcements.Begin(kit,group,label)) return true;

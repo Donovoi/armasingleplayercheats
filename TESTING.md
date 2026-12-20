@@ -61,6 +61,23 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.13 checks
+
+- Use the F8 vehicle placement path in an isolated scenario. With continuous ammo disabled, check every fuel node and fitted magazine after attachments settle. Repeat with an armed car, a helicopter and the ACM F-35B. Spend ammunition after two seconds and check that the spawn service has stopped. Leave unused hardpoints empty.
+- In the ACM pilot seat try F11 and the Helmet 360 button. Look straight down and up, then aft. Move over the runway at low altitude and check terrain continuity. Use the wheel to zoom and Delete to recentre. Track a visible person, vehicle, object and open ground with F10. Distinguish the helmet's local track from the pod's accepted lock. Test occlusion, map and cockpit transitions, then exit the aircraft.
+- Verify V moves to a loaded station on a tap and skips empty stations. Click once and hold on the gun. Select loaded stores and check consumption. Hold the closing click through F8 dismissal and check for unwanted fire.
+- Click Open PCD. During the boot countdown select a page, then check all ten tabs, brightness, power and the map zoom control. Return to the pilot page and confirm both screens show the selected state.
+
+### 3.13 observations on Windows, Reforger 1.9.0.42
+
+Tests ran in a separate diagnostic profile in Combat Ops on Arland with scripted inputs. The F8 placement routine spawned an ACM F-35B with 830/830 fuel, 3,000 gun rounds and six missiles, an armed M1025 with 94.6/94.6 fuel and an empty-loadout UH-1H gunship with 830/830 fuel and four 500-round magazines. Two M1025 magazine counts deliberately set to 2 returned to 100. With the optional packs disabled, the HE version of the UH-1H also spawned at full fuel with both rocket pods at 7/7.
+
+The helmet showed the runway directly below, sky above and terrain behind the jet. The sensor accepted a person at 90 m and a vehicle at 106 m. The airborne view tracked a person at 203 m at 4x magnification. The camera restored the visible jet after exit. An earlier run tracked an object and displayed MASKED when obstructed.
+
+The cannon count decreased from 3,000 to 2,993 on test presses and stayed there through a held menu-closing click. Cycling skipped empty L1 and R1. Separate clicks spent both Mistral rounds and one AAM-001. No missile guidance or hit-rate claim is made. All ten PCD page indices produced live output. Selecting a page during startup, changing brightness from 75% to 60% and power cycling were checked. The map and target pod images rendered inside F8.
+
+Physical key delivery, custom remappings, every Workshop supply system, every in-world cockpit interaction and an entire flight remain unverified. The diagnostic also logged existing scenario catalogue warnings and an ACM sonic boom sound error. Test-only scripts and captures are excluded from the add-ons.
+
 ## 3.12 checks
 
 - Pilot the ACM F-35B with the kit instruments on. Tap Z, hold it and release. Check the BRAKE label, throttle, canopy and door. On the runway, Space and the wheel brake should still work. Verify Z still works on foot, in other vehicles and in the kit search field.

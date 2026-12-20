@@ -2,6 +2,11 @@
 // registered weapon groups. No Workshop resources are replaced.
 modded class F35_HudComponent
 {
+ void OK_SensorMode(bool active)
+ {
+  if (m_wRoot) m_wRoot.SetVisible(!active);
+ }
+
  void OK_Display(bool on)
  {
   if (on)
@@ -56,6 +61,48 @@ modded class ACMF_APEX_FlightModelComponent
   // Simulation tuning. Effective drag area 4 m^2, capped at 5 m/s^2.
   float drag=0.5*ACMF_FlightMath.AirDensity(tm[3][1])*speed*speed*4.0;
   phys.ApplyForce(air.Normalized()*(-Math.Min(drag,phys.GetMass()*5.0)*m_fAirbrake));
+ }
+}
+
+// Read the actual cockpit screen, including its power-on self-test.
+modded class SAVI_ScreenComponent
+{
+ int OK_Page() {return m_iNetPage;}
+ int OK_Brightness() {return Math.Round(100*m_fBrightness);}
+ bool OK_Booting() {return m_bBooting;}
+
+ string OK_PageName(int i)
+ {
+  switch (i)
+  {
+   case 0: return "Overview";
+   case 1: return "Radar";
+   case 2: return "Nav";
+   case 3: return "Tactical";
+   case 4: return "Engine";
+   case 5: return "Map";
+   case 6: return "Warnings";
+   case 7: return "Stores";
+   case 8: return "Service";
+   case 9: return "Target pod";
+  }
+  return "Page "+(i+1).ToString();
+ }
+
+ string OK_Status()
+ {
+  if (!IsPowered()) return "OFF";
+  string label=OK_PageName(m_iNetPage);
+  if (m_bBooting) label="Boot "+Math.Ceil(m_fBootLeft).ToString()+"s   "+label;
+  return label+"    "+OK_Brightness().ToString()+"%";
+ }
+
+ RTTextureWidget OK_Output()
+ {
+  if (!m_wRoot || !IsPowered()) return null;
+  RTTextureWidget texture=RTTextureWidget.Cast(m_wRoot.FindAnyWidget(m_sRenderWidgetName));
+  if (!texture) texture=RTTextureWidget.Cast(m_wRoot.FindAnyWidget("Output"));
+  return texture;
  }
 }
 
@@ -126,14 +173,118 @@ class OK_Cockpit
   feedback="Choose Start aircraft for automatic startup. Release the brake before taxiing.";
  }
 
- protected bool BrakeKey(OK_Kit kit,InputManager input)
+ ref OK_Helmet view=new OK_Helmet();
+ bool nextRequested;
+ protected bool wasNext,wasView,wasFire,waitRelease=true;
+ protected int releaseGuard;
+ protected TurretControllerComponent trigger;
+ protected float retryLoad;
+ protected string weaponHint;
+
+ protected bool ControlsAvailable(OK_Kit kit,InputManager input)
  {
-  if (!input || kit.open || exiting || OK_Field.InventoryActive()) return false;
+  if (!input || kit.open || exiting || kit.placement.site || SAVI_KameraFixierung.IstVollbild() || kit.player.GetCharacterController().IsUnconscious() || OK_Field.InventoryActive()) return false;
   if (GetGame().GetMenuManager().IsAnyMenuOpen() || GetGame().GetMenuManager().IsAnyDialogOpen() || input.IsContextActive("CutsceneContext")) return false;
   SCR_MapEntity mapUI=SCR_MapEntity.GetMapInstance();
   if (mapUI && mapUI.IsOpen()) return false;
-  input.ActivateContext("OK_FlightBrakeContext");
-  return input.GetActionValue("OK_Airbrake")>0.5;
+  SCR_PlayerController pc=SCR_PlayerController.Cast(GetGame().GetPlayerController());
+  if (pc && pc.ACMF_IsPilotHUDCursorActive(kit.player)) return false;
+  input.ActivateContext("OK_FlightContext");
+  return true;
+ }
+
+ protected void NextLoaded()
+ {
+  ReadStations();
+  int total=Count();
+  int current=singles.Find(Group());
+  string label;
+  for (int i=1;i<=total;i++)
+  {
+   int id=Index((current+i)%total);
+   if (Rounds(id,label)<1) continue;
+   Select(id);
+   return;
+  }
+ }
+
+ protected void StopFire()
+ {
+  if (trigger) trigger.SetFireWeaponWanted(false);
+  trigger=null;
+ }
+
+ void SuspendPilot(bool preserve=false)
+ {
+  StopFire();
+  waitRelease=true;
+  releaseGuard=2;
+  nextRequested=false;
+  weaponHint="";
+  if (preserve) view.LeaveCamera();
+  else view.Stop();
+ }
+
+ protected void PilotInput(OK_Kit kit,float dt)
+ {
+  InputManager input=GetGame().GetInputManager();
+  bool allow=ControlsAvailable(kit,input);
+  UpdateBrake(kit,allow && input.GetActionValue("OK_Airbrake")>0.5);
+  if (!allow) {SuspendPilot(kit.open && !exiting);return;}
+  bool toggle=input.GetActionValue("OK_HelmetView")>0.5;
+  if (toggle && !wasView) view.Toggle(kit,this);
+  wasView=toggle;
+  view.Tick(kit,this,input,dt);
+  bool cycle=input.GetActionValue("OK_PilotNext")>0.5;
+  bool advance=nextRequested || (cycle && !wasNext);
+  if (wasNext && cycle) advance=false;
+  wasNext=cycle;
+  nextRequested=false;
+  bool down=input.GetActionValue("OK_PilotFire")>0.5;
+  bool press=down && !wasFire;
+  wasFire=down;
+  weaponHint="";
+  if (releaseGuard>0) releaseGuard--;
+  if (!down && releaseGuard==0) waitRelease=false;
+  if (advance && !input.GetActionTriggered("ACM_FlapsUp"))
+  {
+   StopFire();
+   NextLoaded();
+   waitRelease=down;
+   return;
+  }
+  if (!groups || selectLoaded) {StopFire();return;}
+  TurretControllerComponent tc=groups.GetTurretController();
+  if (!tc) {StopFire();return;}
+  if (waitRelease || releaseGuard>0)
+  {
+   StopFire();
+   tc.SetFireWeaponWanted(false);
+   return;
+  }
+  int selected=Group();
+  string caption;
+  retryLoad-=dt;
+  if (Rounds(selected,caption)<1)
+  {
+   StopFire();
+   if (down && !press) {waitRelease=true;return;}
+   if (retryLoad<=0 || press) {ReadyWeapon();retryLoad=0.4;}
+   selected=Group();
+   if (Rounds(selected,caption)<1) {weaponHint="EMPTY    /    F8 LOADOUT";return;}
+  }
+  if (!down) {StopFire();return;}
+  string group=groups.GetPrefabData().GetWeaponsGroupName(selected);
+  if (group.Contains("BAY") && bay && Math.AbsFloat(bay.GetCurrentAngle()-bay.GetOpenValue())>0.05)
+  {
+   StopFire();
+   bay.RequestSetFullyOpen();
+   weaponHint="OPENING BAY";
+   return;
+  }
+  if (group!="GUN" && !press) {StopFire();return;}
+  trigger=tc;
+  trigger.SetFireWeaponWanted(true);
  }
 
  protected void ApplyBrake()
@@ -146,12 +297,11 @@ class OK_Cockpit
   else controls.SetAirbrake(0);
  }
 
- protected void UpdateBrake(OK_Kit kit)
+ protected void UpdateBrake(OK_Kit kit,bool held)
  {
   if (!controls) return;
-  InputManager input=GetGame().GetInputManager();
   bool wasHeld=brakeHeld;
-  brakeHeld=BrakeKey(kit,input);
+  brakeHeld=held;
   // Compartment Z has both a hold and a click on release. Consume both
   // only for the pilot's brake gesture, leaving other vehicles alone.
   if (brakeHeld || wasHeld)
@@ -168,6 +318,7 @@ class OK_Cockpit
 
  void Release()
  {
+  SuspendPilot();
   if (brakeHeld || speedBrake)
   {
    brakeHeld=false;
@@ -287,7 +438,7 @@ class OK_Cockpit
    if (first<0) first=id;
    if (groups.GetPrefabData().GetWeaponsGroupName(id)=="GUN") {first=id;break;}
   }
-  if (first>=0) groups.RequestSetWeaponsGroup(first);
+  if (first>=0) Select(first);
  }
 
  bool Ground()
@@ -391,7 +542,7 @@ class OK_Cockpit
    bool hatchReady=Move(hatch,canopyOrder>0);
    if (glassReady && hatchReady) canopyOrder=0;
   }
-  UpdateBrake(kit);
+  PilotInput(kit,dt);
   if (parking && drive)
   {
    if (!Ground()) {parking=false;exiting=false;drive.SetPersistentWheelBrake(false);}
@@ -448,7 +599,46 @@ class OK_Cockpit
   if (nozzle) lever=Math.Round(nozzle.GetThrottleFraction()*100).ToString()+"%";
   if (parking) lever="PARK";
   else if (brakeHeld || speedBrake) lever="BRAKE";
+  if (!weaponHint.IsEmpty()) label=weaponHint;
   return "F8    /    "+lever+"     "+label;
+ }
+
+ bool pcd;
+
+ protected void DisplayCommand(int id)
+ {
+  if (!mainScreen) FindScreens();
+  SAVI_ScreenComponent screen=mainScreen;
+  if (!screen) {feedback="PCD unavailable on this aircraft.";return;}
+  if (id==29)
+  {
+   pcd=!pcd;
+   if (pcd && !screen.IsPowered()) screen.RequestPowerToggle();
+  }
+  else if (id==11) Screens(!screen.IsPowered());
+  else if (id==30) screen.RequestPowerToggle();
+  else
+  {
+   if (!screen.IsPowered()) screen.RequestPowerToggle();
+   if (id==12) screen.RequestPageStep(-1);
+   if (id==13) screen.RequestPageStep(1);
+   if (id==25) screen.StepBrightness(-0.15);
+   if (id==26) screen.StepBrightness(0.15);
+   if (id>=300 && id<300+screen.GetPageCount()) screen.RequestPageStep(id-300-screen.OK_Page());
+   if (!screen.OK_Booting())
+   {
+    if (id==31) screen.ForwardPageFunction();
+    if (id==32) screen.ForwardPageFunction2();
+    if (id==33) screen.ForwardListStep(-1);
+    if (id==34) screen.ForwardListStep(1);
+    if (id==35) screen.ForwardListSelect();
+    if (id==36) screen.ForwardListClear();
+    if (id>=37 && id<=39) screen.ForwardWaypoint(id-37);
+    if (id==40 && screen.CanCamFix()) screen.ForwardCamFix();
+   }
+  }
+  feedback="";
+  refresh=0.1;
  }
 
  void Command(OK_Kit kit,int id)
@@ -462,6 +652,12 @@ class OK_Cockpit
    return;
   }
   feedback="";
+  if ((id>=11 && id<=13) || id==25 || id==26 || (id>=29 && id<=40) || (id>=300 && id<320))
+  {
+   DisplayCommand(id);
+   if (id==40) kit.Close();
+   return;
+  }
   switch (id)
   {
    case 3:
@@ -510,9 +706,6 @@ class OK_Cockpit
     feedback="Braking. The engine will stop and the canopy will open before exit.";
     break;
    case 10: if (helmet) helmet.OK_Display(!helmet.OK_Visible());break;
-   case 11: Screens(!mainScreen || !mainScreen.IsPowered());break;
-   case 12: if (mainScreen && mainScreen.IsPowered()) mainScreen.RequestPageStep(-1);break;
-   case 13: if (mainScreen && mainScreen.IsPowered()) mainScreen.RequestPageStep(1);break;
    case 14: if (power && Stopped()) power.ToggleBattery();else feedback="Stop on the ground first.";break;
    case 15: if (power && Stopped()) power.ToggleFuel();else feedback="Stop on the ground first.";break;
    case 16: if (power && Stopped()) power.ToggleApu();else feedback="Stop on the ground first.";break;
@@ -528,8 +721,7 @@ class OK_Cockpit
     else feedback="Release the wheel brake first.";
     break;
    case 24: kit.flight.Toggle();break;
-   case 25: if (mainScreen) mainScreen.StepBrightness(-0.15);break;
-   case 26: if (mainScreen) mainScreen.StepBrightness(0.15);break;
+   case 28: kit.Close();view.Toggle(kit,this);break;
    case 27:
     if (!taxi || !taxi.CanToggle(kit.player)) {feedback="Stop on level ground with the engine running and gear down.";break;}
     parking=false;
@@ -570,7 +762,7 @@ modded class OK_Kit
 
  override void Show()
  {
-  if (cockpit && cockpit.jet && Local()) cockpit.visible=true;
+  if (cockpit && cockpit.jet && Local()) {cockpit.SuspendPilot(true);cockpit.pcd=false;cockpit.visible=true;}
   super.Show();
  }
 
@@ -604,8 +796,16 @@ modded class OK_Keys
 modded class OK_Hud
 {
  protected TextWidget cockpitText;
+ override void Hide()
+ {
+  super.Hide();
+  if (sensorOverlay) sensorOverlay.Hide();
+ }
+
+ protected ref OK_HelmetOverlay sensorOverlay;
  override void Clear()
  {
+  if (sensorOverlay) sensorOverlay.Clear();
   cockpitText=null;
   super.Clear();
  }
@@ -613,6 +813,12 @@ modded class OK_Hud
  override void Update(OK_Kit kit,float dt,SCR_MapEntity mapUI)
  {
   super.Update(kit,dt,mapUI);
+  if (kit.cockpit && !mapUI && !kit.open)
+  {
+   if (!sensorOverlay) sensorOverlay=new OK_HelmetOverlay();
+   sensorOverlay.Render(kit.cockpit.view);
+  }
+  else if (sensorOverlay) sensorOverlay.Hide();
   if (cockpitText) cockpitText.SetVisible(false);
   if (cockpitText && flightBox && !kit.cockpit) FrameSlot.SetSize(flightBox,448,70);
   if (!kit.cockpit || !kit.cockpit.jet || kit.open || !root || mapUI || !kit.flight.enabled) return;

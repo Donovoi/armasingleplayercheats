@@ -1,4 +1,4 @@
-# Omega Kit 3.12
+# Omega Kit 3.13
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -33,6 +33,10 @@ The quick summary also appears below the grid for keyboard users. Search include
 
 Team sizes are roster slots. Members and attachments may vary. Weights and carrying limits are base settings. Gear with no published protection class shows that limitation. The guide is a snapshot of the listed versions. Local additions receive a basic fallback.
 
+### Vehicle supplies
+
+Both automatic and overhead F8 placement fill fuel tanks, fitted weapon magazines, spare magazines and compatible rocket pods. The kit checks again after 0.35 and 1.6 seconds for attachments that load late. This works with the ongoing ammo options off. Unused hardpoints stay empty. A Workshop vehicle can have its own supply system that the standard components cannot reach.
+
 ### F-35B aircraft
 
 Search for `F35` under Aircraft and place the jet on level ground with clearance for both wings. Enable the pack under **Mods** and restart using the launcher. The ACM aircraft uses ACM Strike Package and ACM Flight CORE. Both the ACM and Driftusy versions support the optional Omega flight instruments. Right-click a jet to save this switch in `OmegaKitFlight.txt`.
@@ -45,12 +49,16 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 | --- | --- |
 | Start | Boarding closes the canopy and hatch together, switches on the helmet HUD and powers both screens. Choose **Start aircraft**. Wait for the auxiliary power unit (APU) countdown and **RUNNING**. The centre screen has its own boot animation. |
 | Taxi | With the engine running and gear down, stop on level ground. Choose **Taxi mode**, close F8, and use W or S. Release the key to brake. Stop and switch taxi mode off before flight. |
-| Adjust displays | Toggle the helmet HUD, screen power and Omega instruments independently. Use the page and brightness buttons for the centre screen. |
+| Panoramic cockpit display | Select **Open PCD** in F8. Pick one of the ten tabs above the live screen. The power-on test takes about seven seconds. The page name, remaining startup time and brightness appear at the top. Controls below the screen depend on the page. **Pilot controls** takes you back. |
+| Look around | **F11** or **F8 → Helmet 360** opens a view through the airframe. Move the mouse to look up, behind or straight down. Scroll to zoom from 1x to 8x. **Delete** clears tracking, centres the view and resets zoom. |
+| Track a contact | Centre a visible person, vehicle, object or patch of ground. Tap **F10** to follow it. **TRACK** means the helmet is following it. **SENSOR LOCK** means the aircraft targeting pod also accepted it. **MASKED** means the sight line is blocked. Sustained obstruction drops tracking. Tap **F10** to release. **F11** returns to the cockpit with the track retained. |
 | Slow down | Choose **Idle** or tap **Left Ctrl** once per thrust level. From full thrust it takes four taps. Tap **Left Shift** to add thrust. |
 | Airbrake | With the menu closed, **hold Z** for more drag and release it to retract. The flight instruments show **BRAKE**. For hands-free braking, toggle **F8 → Airbrake**. If you turned it on there, click it again to release it. Z only takes over in the ACM F-35B pilot seat. |
 | Stop and get out | Land with the gear down, release forward input and hold **Space** for wheel braking. Choose **Park & exit** on the ground. The kit idles the engine and brakes, waits for the aircraft to settle, shuts down, opens the canopy and finds a clear spot beside the aircraft. Keep watching for a blocked exit. **Cancel exit** leaves the brake on. |
-| Select weapons | Boarding selects a loaded station, preferring the gun if the current station is empty. Select a loaded row in **Weapon stations**, then close F8 to use the game's fire control. Selecting a bay weapon requests open bay doors. The count is for that station. |
+| Select weapons | Tap **V** to cycle loaded stations or click a loaded row under **Weapon stations**. The kit falls back to the gun when an empty station is selected. Close F8 and **left-click** to fire. Hold for the cannon. Use a fresh click for each store. Wait for the bay to open before firing a bay weapon. |
 | Change stores | Stop on the ground and choose a loadout. Air Patrol carries missiles. Strike carries bombs. Clean leaves the gun fitted. This offline control uses ACM's loadout system and works away from a support station. |
+
+The helmet view simulates the [distributed aperture system](https://www.rtx.com/raytheon/what-we-do/air/eodas) with a single steerable game camera. It hides the pilot's own aircraft while the view is active. Tracking works on visible contacts of any side and does not steer the aircraft or change missile guidance. The cannon still fires forward. A pod lock does not guarantee a weapon seeker lock.
 
 ACM F-35B 1.0.3 accepts the brake command but has no flight surface assigned to it. Omega Flight adds drag during airborne braking on this model. If a model includes an airbrake surface, the kit leaves drag to ACM.
 
@@ -229,7 +237,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.12.zip
+python tools/build.py --zip Omega-Kit-3.13.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

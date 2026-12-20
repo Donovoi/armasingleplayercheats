@@ -19,12 +19,74 @@ modded class OK_Panel
   Line(title,x+6,y+7,w-12,20,ink,true,false,true);
  }
 
+ protected void DisplayPanel(OK_Cockpit c)
+ {
+  SAVI_ScreenComponent s=c.mainScreen;
+  Line("F-35B    /    PANORAMIC COCKPIT DISPLAY",32,22,715,29,PAPER,true);
+  Line(s.OK_Status(),718,25,304,22,GREEN,true,false,true);
+  Button(1040,27,205,29,"Pilot controls");
+  Button(1257,27,129,1,"Close    x");
+  for (int i=0;i<Math.Min(s.GetPageCount(),10);i++)
+   PilotButton(34+i*136,102,128,300+i,s.OK_PageName(i),s.IsPowered() && i==s.OK_Page());
+  Box(34,167,1352,490,TILE);
+  RTTextureWidget texture=s.OK_Output();
+  if (texture)
+  {
+   ImageWidget picture=ImageWidget.Cast(GetGame().GetWorkspace().CreateWidget(WidgetType.ImageWidgetTypeID,FLAGS | WidgetFlags.STRETCH | WidgetFlags.BLEND,Color.White,2,root));
+   FrameSlot.SetPos(picture,70,172);
+   FrameSlot.SetSize(picture,1280,480);
+   picture.SetImageTexture(0,texture);
+   picture.SetImage(0);
+  }
+  else
+  {
+   string state="Starting display";
+   if (!s.IsPowered()) state="PCD off    /    Choose Power or a page";
+   Line(state,90,393,1240,28,GREEN,true,false,true);
+  }
+  PilotButton(34,674,212,30,"Power",s.IsPowered());
+  PilotButton(258,674,212,12,"<   Page");
+  PilotButton(482,674,212,13,"Page   >");
+  PilotButton(706,674,212,25,"Brightness   -");
+  PilotButton(930,674,212,26,"Brightness   +");
+  if (s.IsPowered() && !s.OK_Booting())
+  {
+   if (s.CanCamFix()) PilotButton(1154,674,232,40,"Focus display",s.IsCamFixed());
+   int col=0;
+   if (s.HasList())
+   {
+    PilotButton(34,744,184,33,"Up");
+    PilotButton(228,744,184,34,"Down");
+    PilotButton(422,744,184,35,"Select");
+    PilotButton(616,744,184,36,"Clear");
+    col=4;
+   }
+   if (s.HasMap())
+   {
+    PilotButton(34+194*col,744,184,37,"Add waypoint");
+    PilotButton(228+194*col,744,184,38,"Delete waypoint");
+    PilotButton(422+194*col,744,184,39,"Next waypoint");
+    col+=3;
+   }
+   string fn=s.PageFunctionLabel(false);
+   string fn2=s.PageFunctionLabel(true);
+   if (fn!="-" && !fn.IsEmpty() && col<7) {PilotButton(34+194*col,744,184,31,fn);col++;}
+   if (fn2!="-" && !fn2.IsEmpty() && col<7) PilotButton(34+194*col,744,184,32,fn2);
+   if (col==0 && fn2.IsEmpty()) Line("This page shows live aircraft data. Select a tab above to change pages.",34,748,1190,22,MUTED);
+  }
+  else if (s.IsPowered()) Line("Starting up. Your selected page will open automatically.",34,748,1180,22,PAPER);
+  Box(0,842,1420,86,TILE);
+  Line("F11    Helmet view         F10    Track or release         V    Cycle loaded weapons",34,866,1100,22,PAPER,true);
+  Line("F8    /    CLOSE",1146,866,240,20,ACCENT,true,true);
+ }
+
  override void Draw(OK_Kit kit)
  {
   OK_Cockpit c=kit.cockpit;
   if (!c || !c.visible || !c.jet) {super.Draw(kit);return;}
   if (!kit.open || !Start(1420,928,0.5,0)) return;
 
+  if (c.pcd && c.mainScreen) {DisplayPanel(c);return;}
   Line("F-35B    /    LIGHTNING II",32,22,480,32,PAPER,true);
   Line("ACM    /    PILOT CONTROLS",34,58,420,18,GREEN,true);
   Line(c.Summary(),462,26,526,24,ACCENT,true,false,true);
@@ -56,7 +118,9 @@ modded class OK_Panel
   Line("L Ctrl cuts thrust. L Shift adds thrust.",34,741,432,20,MUTED);
   Line("Hold Space to brake on the runway.",34,773,432,20,MUTED);
 
-  PilotHeading(494,117,"SYSTEMS");
+  string screen="OFF";
+  if (c.mainScreen) screen=c.mainScreen.OK_Status();
+  PilotHeading(494,117,"SYSTEMS",screen);
   PilotButton(494,173,210,10,"Helmet HUD",c.helmet && c.helmet.OK_Visible());
   PilotButton(716,173,210,11,"Screen power",c.mainScreen && c.mainScreen.IsPowered());
   PilotButton(494,236,210,12,"<    Screen page");
@@ -73,9 +137,9 @@ modded class OK_Panel
    for (int i=0;i<Math.Min(6,c.arm.GetLoadoutCount());i++)
     PilotButton(494+222*(i%2),494+63*Math.Floor(i/2),210,100+i,c.arm.GetLoadoutName(i),c.arm.GetCurrentLoadout()==i);
   }
-  Line("Change stores while stopped on the ground.",494,705,432,20,PAPER);
-  Line("CLEAN removes external and bay stores.",494,741,432,20,MUTED);
-  Line("The gun stays fitted.",494,773,432,20,MUTED);
+  PilotButton(494,705,210,29,"Open PCD");
+  PilotButton(716,705,210,28,"Helmet 360   F11");
+  Line("F10 tracks a contact in helmet view.",494,773,432,20,PAPER);
 
   PilotHeading(954,117,"WEAPON STATIONS","ROUNDS");
   for (int j=0;j<Math.Min(9,c.Count());j++)
@@ -87,11 +151,13 @@ modded class OK_Panel
    if (rounds<1) id=0;
    PilotButton(954,173+j*58,432,id,label,group==c.Group() && rounds>0);
   }
-  PilotButton(954,705,432,18,"Weapon bay doors",c.bay && c.bay.GetCurrentAngle()>1);
-  Line("Select a loaded row. Close F8 before firing.",954,773,432,20,MUTED);
+  PilotButton(954,705,432,18,"Weapon bay doors",c.bay && Math.AbsFloat(c.bay.GetCurrentAngle()-c.bay.GetOpenValue())<0.05);
+  Line("V cycles loaded stations. Left click fires.",954,773,432,20,MUTED);
 
   Box(0,842,1420,86,TILE);
-  Line(c.feedback,34,866,1100,22,PAPER,true);
+  string note=c.feedback;
+  if (note.IsEmpty() && c.mainScreen) note="PCD    /    "+screen+"        Open PCD for the full display and page controls.";
+  Line(note,34,866,1100,22,PAPER,true);
   Line("F8    /    CLOSE",1146,866,240,20,ACCENT,true,true);
  }
 
