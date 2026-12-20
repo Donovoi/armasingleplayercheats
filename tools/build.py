@@ -150,13 +150,18 @@ if '--validate-game' in sys.argv:
     db=(game/'addons/data/resourceDatabase.rdb').read_bytes()
     # An additive prefab must reference the same base resource as the installed game.
     overlays={f'{{{guid:016X}}}{n}' for n,guid in (ids|campaign_ids).items() if n.endswith('.et') and '/RPG7/' not in n}
-    expected=set(items+art) | overlays
-    for match in re.finditer(rb'(?:Prefabs(?:Editable)?|UI/Textures/EditorPreviews)/[\x20-\x7e]+?\.(?:et|edds)\x00',db):
+    # The aim checks compare retained game material handles. Validate each
+    # resource in the stock index alongside the catalog and previews.
+    aim=(src/'OK_HeadLock.c').read_text(encoding='utf-8')
+    materials=re.findall(r'"(\{[A-F0-9]{16}\}Common/Materials/Game/[^"]+\.gamemat)"',aim)
+    assert materials and len(materials)==len(set(materials))==aim.count('.gamemat"')
+    expected=set(items+art+materials) | overlays
+    for match in re.finditer(rb'(?:Prefabs(?:Editable)?|UI/Textures/EditorPreviews|Common/Materials/Game)/[\x20-\x7e]+?\.(?:et|edds|gamemat)\x00',db):
         if struct.unpack_from('<I',db,match.start()-4)[0]!=len(match[0]): continue
         guid=struct.unpack_from('<Q',db,match.end()+6)[0]
         expected.discard('{%016X}'%guid+match[0][:-1].decode())
     if expected: raise SystemExit('Missing or changed resources\n'+'\n'.join(sorted(expected)))
-    print(f'Game index matches {len(items)} prefab references and {len(art)} preview references.')
+    print(f'Game index matches {len(items)} prefab references, {len(art)} previews and {len(materials)} aim materials.')
 if '--validate-packs' in sys.argv:
     if '--validate-game' not in sys.argv: raise SystemExit('Pass --validate-game as well')
     folder=Path(sys.argv[sys.argv.index('--validate-packs')+1])
@@ -194,8 +199,8 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.9/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.10/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for addon in (mod,sight,campaign,barrett):
-            assert f'Omega Kit 3.9/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.10/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

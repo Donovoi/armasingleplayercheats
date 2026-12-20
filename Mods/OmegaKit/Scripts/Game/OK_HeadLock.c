@@ -223,6 +223,72 @@ class OK_HeadLock
   return obj==target || parent!=target;
  }
 
+ // Match the material under the ray, never an entire fence or building.
+ // Keep the material resources alive. A transient collider can return a
+ // released SurfaceProps handle, so never dereference a trace's handle.
+ protected ref array<ref Resource> sightAssets={};
+ protected ref array<BaseContainer> transparent;
+
+ protected void LoadSurfaces()
+ {
+  transparent=new array<BaseContainer>();
+  array<ResourceName> paths={
+   "{67AE9037A51F86D8}Common/Materials/Game/Fabric/fabric_military_camonet_1mm_transp.gamemat",
+   "{8D1F0255D835F302}Common/Materials/Game/Glass/glass_2mm_min.gamemat",
+   "{979682359EDD197C}Common/Materials/Game/Glass/glass_4mm.gamemat",
+   "{94B76D276C6A1DE3}Common/Materials/Game/Glass/glass_4mm_min.gamemat",
+   "{9CF9352E79A84A2A}Common/Materials/Game/Glass/glass_laminated_4mm.gamemat",
+   "{B6A9DDDC8117E978}Common/Materials/Game/Glass/glass_laminated_9mm.gamemat",
+   "{12793D5FFEE0A945}Common/Materials/Game/Glass/glass_tempered_4mm.gamemat",
+   "{7BE37DA4E6BA2358}Common/Materials/Game/GlassArmored/glass_armored_10mm.gamemat",
+   "{C97BA59A04D0889A}Common/Materials/Game/GlassArmored/glass_armored_15mm.gamemat",
+   "{3DC7C8A918E3F4A5}Common/Materials/Game/glass.gamemat",
+   "{298A016BA1025E17}Common/Materials/Game/glass_armored.gamemat",
+   "{D35A995F5FF6BA8F}Common/Materials/Game/glass_laminated.gamemat",
+   "{00D648793D2F025E}Common/Materials/Game/glass_tempered.gamemat",
+   "{12357E4426EC21F7}Common/Materials/Game/metal_grid.gamemat",
+   "{3F751FAEFE02911D}Common/Materials/Game/metal_wire_mesh.gamemat",
+   "{1AE7CAD77E3B62D7}Common/Materials/Game/plexiglass.gamemat"
+  };
+  foreach (ResourceName name : paths)
+  {
+   Resource asset=Resource.Load(name);
+   if (!asset || !asset.IsValid() || !asset.GetResource()) continue;
+   BaseContainer material=asset.GetResource().ToBaseContainer();
+   if (!material) continue;
+   sightAssets.Insert(asset);
+   transparent.Insert(material);
+  }
+ }
+
+ protected bool SeeThrough(TraceParam path)
+ {
+  if (!path.TraceEnt || !path.SurfaceProps) return false;
+  if (ChimeraCharacter.Cast(path.TraceEnt.GetRootParent())) return false;
+  if (!transparent) LoadSurfaces();
+  return transparent.Contains(path.SurfaceProps);
+ }
+
+ // Continue along the same ray without excluding a whole fence, building
+ // or vehicle. Return the fraction on the last segment. The caller resets
+ // Start for every probe. A stack deeper than the limit stays blocked.
+ protected float AimTrace(TraceParam path,bool contact)
+ {
+  BaseWorld world=GetGame().GetWorld();
+  for (int i=0;i<16;i++)
+  {
+   float hit;
+   if (contact) hit=world.TraceMove(path,ShotFilter);
+   else hit=world.TraceMove(path,IgnoreOwnGear);
+   if (hit>=1 || i==15 || !SeeThrough(path)) return hit;
+   vector remaining=(path.End-path.Start)*(1.0-hit);
+   float distance=remaining.Length();
+   if (distance<=0.005) return 1;
+   path.Start=path.End-remaining*((distance-0.005)/distance);
+  }
+  return 0;
+ }
+
  protected bool SelectedZone(HitZone zone)
  {
   if (!zone) return false;
@@ -245,7 +311,6 @@ class OK_HeadLock
  {
   path.Flags=TraceFlags.ENTS|TraceFlags.WORLD;
   path.LayerMask=EPhysicsLayerPresets.Projectile;
-  path.Start=start;
   vector dir=(point-start).Normalized();
   float size=0.05;
   if (part==BODY) size=0.11;
@@ -274,14 +339,15 @@ class OK_HeadLock
      else spot-=lateral*0.73;
     }
    }
+   path.Start=start;
    path.End=spot+dir*0.16;
-   float fraction=shooter.GetWorld().TraceMove(path,ShotFilter);
+   float fraction=AimTrace(path,true);
    if (fraction>=1) continue;
    if (path.TraceEnt!=target) return null;
    HitZone zone=target.GetDamageManager().GetHitZoneByColliderID(path.ColliderIndex);
    if (SelectedZone(zone))
    {
-    path.End=start+(path.End-start)*fraction;
+    path.End=path.Start+(path.End-path.Start)*fraction;
     return zone;
    }
   }
@@ -640,7 +706,10 @@ class OK_HeadLock
   line.Flags=TraceFlags.WORLD | TraceFlags.ENTS;
   line.LayerMask=EPhysicsLayerPresets.Projectile;
   line.Exclude=player;
-  float hit=GetGame().GetWorld().TraceMove(line,IgnoreOwnGear);
+  // Keep physical muzzle clearance strict for the extra rapid-fire rounds.
+  float hit;
+  if (unit) hit=AimTrace(line,false);
+  else hit=GetGame().GetWorld().TraceMove(line,IgnoreOwnGear);
   if (hit>=1) return true;
   // Headgear or another attachment on the target is also a valid contact.
   IEntity obj=line.TraceEnt;

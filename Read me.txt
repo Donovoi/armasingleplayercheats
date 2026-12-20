@@ -1,4 +1,4 @@
-OMEGA KIT 3.9    /    Arma Reforger for Windows
+OMEGA KIT 3.10    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -307,6 +307,12 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     bypasses worn gear, bullet travel, wind and drop.
                     Cover and other characters can still block a shot.
                     Switch off Direct to use normal ballistics.
+  Glass and mesh    Aim guide, Aim lock, Direct and Auto fire recognize
+                    window glass and chain-link mesh automatically.
+                    Aim through the pane or mesh, clear of the frame.
+                    Posts, walls and other soldiers can block the lock.
+                    With Direct off, normal bullet collisions apply.
+                    Modded surfaces tagged as solid can block detection.
   Rapid fire        Off by default. Choose 20, 40 (default) or 80
                     rounds per second in Aim. Hold the fire button.
                     After your first shot the kit fires extra rounds

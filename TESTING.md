@@ -61,6 +61,18 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.10 checks
+
+- In an offline scenario, aim at a hostile on foot with Head selected. Check Aim guide before engaging Aim lock, then engage the lock. Compare a clear path, chain-link mesh, a window pane and a post. Keep the same crosshair radius and aim point.
+- Put a wall behind the mesh or glass. Check loss of the guide and lock, and verify that Auto fire does not request a shot. Remove the wall and check reacquisition. Repeat with a second pane. Check the damage zone with Direct enabled. Turn Direct off and check ordinary projectile collisions separately.
+- With Rapid fire on, keep the extra projectile clearance test independent of the guide. A physical shot must not spawn beyond a pane touching the muzzle.
+
+### 3.10 observations on Windows, Reforger 1.9.0.42
+
+An isolated Sabotage diagnostic used a scoped M16A2, scripted lock input and one preselected hostile at a time. The test used the regular eligibility, guide, crosshair, muzzle and body-part checks. At 12.3 m, the guide and lock passed through chain-link mesh, a pane and both together. At 8.2 m, the same checks passed through a framed office window and with a second pane in front. In both tests, concrete added behind the transparent surfaces blocked the guide, lock and Auto fire. After removal the lock returned. With the mesh and glass together at 12.3 m and the framed window at 8.2 m, the first Direct shot registered a Head damage event.
+
+A separate grid test traced both visibility and Direct paths through four stock chain-link panels and an ordinary pane. The mesh and glass passed. Concrete, metal sheet and support posts blocked the trace. An initial synthetic test crashed the diagnostic process when the harness read the name of a released surface resource. The final code retains its own material resources and compares handles. A repeat with 21 material samples, both head-on and oblique, correctly passed all 16 recognized surfaces and rejected the five controls. The game exited normally. Results depend on how the surface is configured in the game. These tests used a standard scope and did not reproduce every Workshop optic or custom material.
+
 ## 3.9 checks
 
 - Load a 3.8 profile. Verify the M82 assist preference becomes Direct, the previous Rapid fire and Hide followers choices persist, and the default rate is 40. Change the rate from the Aim page and reload the settings.

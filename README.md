@@ -1,4 +1,4 @@
-# Omega Kit 3.9
+# Omega Kit 3.10
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -159,6 +159,8 @@ The mod uses the equipped firearm's components instead of a list of weapon names
 
 A clear shot to the selected body part resolves instantly. The check uses the actual damage zone, including the chest for Body, arms and forearms for Arm, and thighs and calves for Leg. If one side is hidden it can use another visible segment of the selected type. The damage bypasses worn gear, wind, drop and flight time. Other characters and terrain still block the trace. A manually fired round that fails the check continues on its usual path. Switch off Direct for ordinary ballistics.
 
+**Glass and mesh.** The guide, lock, Direct and Auto fire can follow the selected body part through recognized window glass and chain-link mesh. This works automatically. A red distance marker alone means the enemy is nearby. Look for the brackets on the selected part to confirm visibility. A post, window frame, wall or another soldier in the way can still block the lock. With Direct off, the game decides whether a bullet passes through the material. Custom objects with opaque collision materials can still block detection.
+
 **Rapid fire** starts off. Choose **20**, **40** (default) or **80** rounds per second below the switch. Hold the normal fire control. After the first shot the kit fires additional rounds between the weapon's normal shots. Auto fire can use the same boost when locked, aligned and clear. The HUD briefly counts extra rounds as **RAPID +N ROUNDS**. Sound, recoil and firing animations follow the gun's own cycle.
 
 Additional rounds use the last fired projectile type and the current muzzle direction, or the same Direct hit check when engaged. They consume magazine ammunition. Enable **Ammo** with **F2** for a continuous stream. Release the trigger or disengage Auto fire to stop the corresponding stream. Opening F8 also stops the stream. A native shot already requested may finish. The actual rate depends on frame time, alignment and the weapon. The mod limits catch-up after slow frames. A standard magazine and a projectile with a reusable prefab are required for extra rounds.
@@ -208,7 +210,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.9.zip
+python tools/build.py --zip Omega-Kit-3.10.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
