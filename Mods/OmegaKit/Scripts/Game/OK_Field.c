@@ -159,11 +159,24 @@ class OK_Field
    path.Contains("Prefabs/Items/Fuel/") || path.Contains("Prefabs/Weapons/Grenades/") ||
    path.Contains("Prefabs/Weapons/Explosives/") || path.Contains("Prefabs/Weapons/Ammo/") ||
    path.Contains("Prefabs/Weapons/Magazines/") || path.Contains("Prefabs/Weapons/Flares/") ||
-   path.Contains("Prefabs/Weapons/Launchers/") || path.Contains("Prefabs/Items/Misc/Part_");
+   path.Contains("Prefabs/Items/Misc/Part_");
+ }
+
+ static bool InventoryActive()
+ {
+  return GetGame().GetMenuManager().FindMenuByPreset(ChimeraMenuPreset.Inventory20Menu)!=null;
  }
 
  void Supply(ChimeraCharacter soldier,float dt)
  {
+  // Actions in the inventory (including vicinity and container transfers)
+  // define a new stock level. A drop is not a consumed item.
+  if (InventoryActive())
+  {
+   if (!desired.IsEmpty()) ClearSupply();
+   supplyTimer=0.35;
+   return;
+  }
   supplyTimer -= dt;
   if (supplyTimer > 0) return;
   supplyTimer = 0.8;

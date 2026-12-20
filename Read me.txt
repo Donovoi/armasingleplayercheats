@@ -1,4 +1,4 @@
-OMEGA KIT 3.5    /    Arma Reforger for Windows
+OMEGA KIT 3.6    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -17,7 +17,24 @@ launcher for each session. Your regular Steam profile remains separate.
 
 BROWSING AND SPAWNING
 
-Click a category, click a card and click the orange button at the bottom.
+Hover or select for a summary. Right-click for details and ammunition.
+Use the arrows or wheel to change ammo and click Add this ammo.
+Acronyms opens the glossary. Esc or right-click returns to your search.
+Double-click a card to do the same thing as Enter.
+
+Search F35 or select Aircraft to find the ACM and Driftusy fighters.
+Right-click a jet for the Flight instruments switch. The upper left
+display shows map heading, ground speed in knots, vertical speed in
+feet per minute and altitude over terrain and sea level.
+
+For the BARS objective, equip the mission M112 from your inventory.
+Or press F8, search for M112, right-click DemoBlock M112 and choose
+Equip or refresh carried M112. Stand close and aim at a flat section
+of the cabinet. If the block is red, move away from dials or raised
+parts. Use the game's place control when the hint says Ready.
+Speed boosts and aiming aids pause while the item is in your hands.
+Drop nearby only moves the item to the ground.
+
 Scroll with the wheel or drag the orange scrollbar. Previous and Next
 move the selection one page. Type a name to search the entire catalog.
 Spaces work. Every word must match and the order is up to you.
@@ -60,14 +77,12 @@ FIELD CONTROLS
   F4   Fully heal your soldier
   F5   Give yourself a spare matching the loaded magazine
 
-Infinite items remembers the highest number of each carried consumable
-since you enabled it. It refills spare magazines and replaces missing
-items such as dressings and grenades when space allows. Dropping one also
-counts. Turn it off before reorganizing your loadout. Turn it back on to
-capture the new supplies. Leave room for two default
-reserve rounds per launcher. Reloadable launchers use normal reload
-animations. The kit requests a reload when the active launcher is empty.
-Other disposable launchers still need a new tube. See Javelin below.
+Infinite items replaces used supplies when there is room. Items dropped
+or transferred in inventory stay removed when you close it. The RPG-7
+gets a matching round in its empty slot when possible. Other launchers
+can require space for a reload. Spent single-use launchers are dropped.
+When supplies are enabled, look in your inventory for a fresh launcher.
+The WCS Javelin has its own refill support.
 
 TEAM
 
@@ -87,6 +102,8 @@ TEAM
   Movement speed     Use minus and plus beside Me, My faction or Enemies.
                      Choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x.
                      Reset all speeds returns everyone to Normal.
+                     Boosts cover stairs. All boosted speeds use the fast
+                     ladder animation when climbing or descending.
                      Boosts extend movement on foot. Obstacles, uneven
                      ground and low frame rates can limit actual speed.
                      Save first. At 16x you may skip a mission trigger.
@@ -130,7 +147,13 @@ AI ORDERS
 Aim at terrain or a target before opening F8. Pick Orders. The arrows
 cycle through friendly soldiers within 250 m. Refresh updates the list.
 
-Follow me, Move to aim, Defend here, Attack aim and Suppress aim apply to
+Follow all calls each friendly group with a soldier within 250 m.
+The kit checks for late arrivals for 18 seconds. They must still be
+within 250 m of you and the original call. A new order ends the check.
+Stop following cancels the kit's follow orders, including those now
+out of range. Other orders stay in place.
+
+Follow group, Move to aim, Defend here, Attack aim and Suppress aim apply to
 the selected soldier's group. Defend uses the soldier's current position.
 Cancel order removes the kit's order. The AI chooses how to execute orders.
 Combat, available weapons, pathfinding and scripts can take priority.
@@ -191,6 +214,12 @@ the selectable Workshop packs and their IDs.
   Makarov PMM                           6B22F4D9CE3EEEDA
   Plains G17 & G18                      6B1F5DC5CE5831C1
   RESURRECT AK-12 ASSAULT RIFLE         6A94CB0D4DB8E511
+  ACM F-35B by ACM_Achilles             6A213917891BFA8E
+  Driftusy F-35 by Driftusy             6F35B2C0C0F35B01
+
+ACM F-35B requires ACM Strike Package and ACM Flight CORE.
+Omega Barrett adds weapon controls for both Barrett M82 versions.
+Player boosts pause while aiming down sights and resume afterward.
 
 RHS needs both Content Packs. Omega Campaign loads automatically with
 RHS. It disables the extra RHS infantry thermal overlay so story
@@ -294,6 +323,9 @@ to centre the map again. Toggle the other overlays from the F8 menu.
   Objective guide   Shows the assigned task or an active visible task.
                     Follow the turn, distance and compass heading. During
                     scripted segments there may be no waypoint yet.
+                    During Sabotage exfiltration, move beyond the 800 m
+                    circle and clear the nearby bases. The kit suggests a
+                    direction out. Choose a clear path around obstacles.
 
 SAVES AND NORMAL PLAY
 

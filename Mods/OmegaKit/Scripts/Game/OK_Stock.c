@@ -14,10 +14,11 @@ class OK_Stock
  ref array<int> packCounts={};
  int packIndex=-1;
  int packFilter=-1;
+ ref OK_Guide guide=new OK_Guide();
  ref OK_Packs packs=new OK_Packs();
 
  static const int PAGE = 9;
- ref array<string> tabs = {"All","Weapons","Ammunition","Attachments","Explosives","Medical","Gear","Clothing","Vehicles","Helicopters","Crates","People","Teams","Emplacements","Fortifications","Props","Structures","Compositions"};
+ ref array<string> tabs = {"All","Weapons","Ammunition","Attachments","Explosives","Medical","Gear","Clothing","Vehicles","Aircraft","Crates","People","Teams","Emplacements","Fortifications","Props","Structures","Compositions"};
  ref array<int> kinds = {};
  ref array<int> categories = {};
  ref array<int> counts = {};
@@ -35,6 +36,8 @@ class OK_Stock
   currentTab = tabs.Find(title);
   switch (title)
   {
+   case "Fighters":
+   case "Helicopters": currentTab=9; break;
    case "Rifles":
    case "Machine guns":
    case "Pistols & launchers": currentTab = 1; break;
@@ -61,7 +64,8 @@ class OK_Stock
   if (kind == 4) search += " soldier infantry character";
   if (kind == 5) search += " squad group";
   if (kind == 1) search += " car truck";
-  if (kind == 2) search += " aircraft chopper heli vehicle";
+  if (OK_Flight.IsJet(prefab)) search+=" f35 f35b fighter aircraft plane jet vehicle lightning";
+  else if (kind == 2) search += " aircraft chopper heli vehicle";
   if (kind == 3) search += " box supply";
   packIDs.Insert(packIndex);
   if (packIndex>=0)
@@ -69,6 +73,7 @@ class OK_Stock
    search+=" "+packs.names[packIndex];
    packCounts[packIndex]=packCounts[packIndex]+1;
   }
+  search+=" "+guide.Register(prefab,items.Count());
   kinds.Insert(kind);
   pictures.Insert(picture);
   categories.Insert(currentTab);

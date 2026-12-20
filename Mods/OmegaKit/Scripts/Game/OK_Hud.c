@@ -11,6 +11,8 @@ class OK_Hud
  protected CanvasWidget ring;
  protected ref array<ref CanvasWidgetCommand> ringLines={};
  protected int ringSize=-1;
+ protected Widget flightBox;
+ protected TextWidget navigationTape,altitudeTape;
  protected Widget root, bar, track, noticeBox, objectiveBox;
  protected TextWidget status, objective, direction, destination, here, saved, notice, sight, lead, lockStatus;
  protected ref array<TextWidget> labels = {};
@@ -19,6 +21,8 @@ class OK_Hud
  protected ref array<vector> placed = {};
  protected WorkspaceWidget space;
  protected SCR_Task goal;
+ protected ref OK_ExitRoute exitRoute=new OK_ExitRoute();
+ protected bool leaving;
  protected float width,height,scanTimer,goalTimer;
  protected float risk;
  protected bool seen;
@@ -81,6 +85,9 @@ class OK_Hud
   root=space.CreateWidget(WidgetType.FrameWidgetTypeID,FLAGS,Color.White,10020);
   FrameSlot.SetPos(root,0,0);
   FrameSlot.SetSize(root,width,height);
+  flightBox=Rect(32,95,448,70,DARK);
+  navigationTape=Text(430,20,GREEN);
+  altitudeTape=Text(430,19,WHITE);
   track=Rect(width/2-145,25,290,36,DARK);
   bar=Rect(width/2-145,57,290,4,GREEN);
   bar.SetZOrder(2);
@@ -189,6 +196,7 @@ class OK_Hud
  {
   goal=null;
   orders="";
+  leaving=false;
   SCR_TaskSystem tasks=SCR_TaskSystem.GetInstance();
   if (!tasks) return;
   SCR_TaskExecutor actor=SCR_TaskExecutor.FromLocalPlayer();
@@ -214,6 +222,11 @@ class OK_Hud
   }
   if (goal && goal.GetTaskUIInfo()) orders=WidgetManager.Translate(goal.GetTaskUIInfo().GetName());
   if (goal && orders.IsEmpty()) orders="Current objective";
+  if (goal && GetGame().GetWorldFile().Contains("Scenario04_Sabotage"))
+  {
+   leaving=goal.GetTaskName()=="#AR-KS04_Task_Title_Exfil" || goal.GetTaskDescription()=="#AR-KS04_Task_Description_Exfil" || orders==WidgetManager.Translate("#AR-KS04_Task_Title_Exfil");
+   if (leaving) exitRoute.Update(player);
+  }
  }
 
  protected vector Project(vector pos,SCR_MapEntity mapUI)
@@ -243,6 +256,13 @@ class OK_Hud
    heading=orders;
    vector point=goal.GetTaskPosition();
    bearing="Follow the mission briefing";
+   if (leaving)
+   {
+    heading="Exfiltrate  /  Leave the area";
+    point=exitRoute.point;
+    bearing="Outside area - keep clear of bases";
+    if (!exitRoute.known) bearing="Leave 800 m circle and avoid bases";
+   }
    if (point!=vector.Zero)
    {
     vector offset=point-kit.player.GetOrigin();
@@ -256,7 +276,8 @@ class OK_Hud
     string turn="Straight ahead";
     if (delta>8) turn="Right  " + Math.Round(delta).ToString() + " deg";
     if (delta< -8) turn="Left  " + Math.Round(-delta).ToString() + " deg";
-    if (metres<10) turn="At objective";
+    if (metres<10 && !leaving) turn="Near marker";
+    if (leaving && metres<10) turn="Keep going";
     bearing=string.Format("%1     /     %2 m     /     HDG %3",turn,metres,Math.Round(az));
     vector screen=Project(point,mapUI);
     if (InView(screen)) At(destination,screen[0],screen[1]-20,"[ " + metres.ToString() + " m ]",ORANGE);
@@ -371,7 +392,8 @@ class OK_Hud
  void Update(OK_Kit kit,float dt,SCR_MapEntity mapUI)
  {
   bool showRadius=kit.launcherNote.IsEmpty() && !mapUI && kit.headLock && kit.lockOn.crosshair && kit.lockOn.showRing && kit.lockOn.radiusPercent>0 && !kit.player.IsInVehicle();
-  if (kit.open || (kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
+  bool flying=!mapUI && !kit.open && kit.flight.Update(kit.player,dt);
+  if (kit.open || (!flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;
@@ -388,6 +410,14 @@ class OK_Hud
   height=h;
   if (!root) Build();
   root.SetVisible(true);
+  flightBox.SetVisible(flying);
+  navigationTape.SetVisible(flying);
+  altitudeTape.SetVisible(flying);
+  if (flying)
+  {
+   At(navigationTape,256,115,kit.flight.navigation,GREEN);
+   At(altitudeTape,256,144,kit.flight.altitude,WHITE);
+  }
   DrawRadius(kit.lockOn,showRadius);
   scanTimer-=dt;
   goalTimer-=dt;
@@ -452,5 +482,63 @@ class OK_Hud
  void ~OK_Hud()
  {
   if (root) root.RemoveFromHierarchy();
+ }
+}
+
+// Sabotage marks the centre of the restricted area. Its final task uses
+// five minimum distances. Mirror those checks for navigation only.
+class OK_ExitRoute
+{
+ protected ref array<string> names={"EXTRACTION_RADIUS_MARKER","NW_BASE","NE_BASE","S_BASE","SE_BASE"};
+ protected ref array<float> radii={800,150,500,160,500};
+ vector point;
+ bool known;
+
+ void Update(ChimeraCharacter player)
+ {
+  point=vector.Zero;
+  known=false;
+  BaseWorld world=player.GetWorld();
+  vector origin=player.GetOrigin();
+  array<vector> centres={};
+  bool inside;
+  foreach (int i,string name : names)
+  {
+   IEntity marker=world.FindEntityByName(name);
+   if (!marker) return;
+   vector offset=marker.GetOrigin()-origin;
+   if (offset.Length()<radii[i]) inside=true;
+   offset[1]=0;
+   centres.Insert(offset);
+  }
+  known=true;
+  if (!inside) return;
+
+  // Intersect horizontal rays with all five discs, extending the route
+  // past overlapping boundaries. Allow room for the next mission check.
+  float best=float.MAX;
+  for (int angle=0;angle<360;angle+=5)
+  {
+   vector dir=Vector(angle,0,0).AnglesToVector();
+   float distance=0;
+   for (int pass=0;pass<centres.Count();pass++)
+   {
+    float before=distance;
+    foreach (int index,vector delta : centres)
+    {
+     float radius=radii[index]+12;
+     vector relative=dir*distance-delta;
+     if (relative.LengthSq()>=radius*radius) continue;
+     float along=vector.Dot(delta,dir);
+     float sideSq=delta.LengthSq()-along*along;
+     distance=along+Math.Sqrt(Math.Max(0,radius*radius-sideSq))+1;
+    }
+    if (distance==before) break;
+   }
+   if (distance>=best) continue;
+   best=distance;
+   point=origin+dir*distance;
+  }
+  point[1]=world.GetSurfaceY(point[0],point[2])+1.5;
  }
 }

@@ -37,6 +37,8 @@ class OK_PackCatalog
   if (packs.Visible(31)) Pack31(stock);
   if (packs.Visible(32)) Pack32(stock);
   if (packs.Visible(33)) Pack33(stock);
+  if (packs.Visible(34)) Pack34(stock);
+  if (packs.Visible(35)) Pack35(stock);
   stock.source="";
  }
 
@@ -1034,6 +1036,10 @@ class OK_PackCatalog
   stock.Add("vc18dsco nocaps", "{F5534C2D14B1A5D0}Prefabs/Weapons/Attachments/Optics/vc18dsco/optic_vc18dsco_nocaps.et");
   stock.Add("vc18dsco rmr", "{E78D21AD695D0342}Prefabs/Weapons/Attachments/Optics/vc18dsco/optic_vc18dsco_rmr.et");
   stock.Section("Magazines",0);
+  stock.Add("762x54 SV98 10rnd 7N14", "{520FCBA99561474C}Prefabs/Weapons/Magazines/Magazine_762x54_SV98_10rnd_Base.et");
+  stock.Add("9x39 SR3M 30rnd SP5", "{91836E59CE2497BC}Prefabs/Weapons/Magazines/sr3m_magazine_30rnd/Magazine_9x39_SR3M_30rnd_SP5_base.et");
+  stock.Add("MK153 HEDP container", "{27AC9FC7F5E2BEEB}Prefabs/Weapons/Magazines/MK153/Container_MK153_HEDP.et");
+  stock.Add("545x39 AK12 30rnd 7N22", "{B39F57E7FB003434}Prefabs/Weapons/Magazines/AK12_magazine/Magazine_545x39_AK12_30rnd_Base.et");
   stock.Add("545x39 plastic AK 30rnd 7n22AP", "{188781BE6203A0B0}Prefabs/Weapons/Magazines/6l23_plastic/Magazine_545x39_plastic_AK_30rnd_7n22AP.et");
   stock.Add("545x39 plastic AK 30rnd 7n22ap camo", "{681E772288F937F0}Prefabs/Weapons/Magazines/6l23_plastic/Magazine_545x39_plastic_AK_30rnd_7n22ap_camo.et");
   stock.Add("545x39 plastic AK 30rnd Ball", "{1F6DC70B4798A3B4}Prefabs/Weapons/Magazines/6l23_plastic/Magazine_545x39_plastic_AK_30rnd_Ball.et");
@@ -2962,6 +2968,28 @@ class OK_PackCatalog
  static void Pack33(OK_Stock stock)
  {
   stock.packIndex=33;
+  stock.source="ACM";
+  stock.Section("Fighters",2);
+  stock.Add("F-35B Lightning II ACM", "{56B604EE4DC3274D}Prefabs/F35/F35 Lighting ll.et", "{AF916D997AEBD6DB}Assets/F35_Thumb.edds");
+ }
+
+ static void Pack34(OK_Stock stock)
+ {
+  stock.packIndex=34;
+  stock.source="Driftusy";
+  stock.Section("Fighters",2);
+  stock.Add("F-35B Lightning II Driftusy", "{6C7168313CB1C871}Prefabs/Vehicles/COC_F35B/COC_F35B_CAS.et", "{6E08B75844963F4E}UI/Textures/COC_F35B/Thumbs/COC_F35_Thumb_Jet.edds");
+  stock.Section("Headgear",0);
+  stock.Add("F-35 Pilot Helmet", "{05FA78C65EDB7648}Prefabs/Characters/COC_F35Pilot/COC_F35_PilotHelmet.et");
+  stock.Section("Clothing",0);
+  stock.Add("F-35 Flight Suit", "{47AD18B480FDE59A}Prefabs/Characters/COC_F35Pilot/COC_F35_PilotSuit.et");
+  stock.Section("Vests",0);
+  stock.Add("F-35 Pilot Vest", "{4DE6689473408B93}Prefabs/Characters/COC_F35Pilot/COC_F35_PilotVest.et");
+ }
+
+ static void Pack35(OK_Stock stock)
+ {
+  stock.packIndex=35;
   stock.source="Rally";
   stock.Section("Clothing",0);
   stock.Add("Gloves Rally 01 black", "{EC5F60A22D3C2236}Prefabs/Characters/Handwear/Gloves_Rally_01/Gloves_Rally_01_black.et");

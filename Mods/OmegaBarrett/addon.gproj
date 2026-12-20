@@ -1,0 +1,13 @@
+GameProject {
+ ID "OmegaBarrett"
+ GUID "72EF9596CA7BD818"
+ TITLE "Omega Kit - M82 weapon controls"
+ Dependencies {
+  "5AC2954C784671B3"
+  "72EF9596CA7BD813"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+ }
+}

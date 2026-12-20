@@ -8,7 +8,11 @@ class OK_Orders
  Vehicle vehicle;
  protected ref array<AIGroup> groups={};
  protected ref array<AIWaypoint> issued={};
+ protected ref array<bool> following={};
  static const float RADIUS=250;
+ protected float gatherTime,gatherTick;
+ protected vector gatherPoint;
+ protected ref array<AIGroup> gathered={};
 
  protected bool Friendly(ChimeraCharacter player,SCR_ChimeraCharacter ch)
  {
@@ -156,10 +160,13 @@ class OK_Orders
   if (wp) SCR_EntityHelper.DeleteEntityAndChildren(wp);
   groups.Remove(i);
   issued.Remove(i);
+  following.Remove(i);
  }
 
  void Clear()
  {
+  gatherTime=0;
+  gathered.Clear();
   while (!groups.IsEmpty()) Remove(groups.Count()-1);
   selected=null;
   vehicle=null;
@@ -208,6 +215,14 @@ class OK_Orders
    kit.Notice("Order cancelled");
    return;
   }
+  if (!Issue(kit,grp,action,point)) {kit.Notice("Could not issue this order");return;}
+  array<string> labels={"Follow group","Move","Defend","Attack","Suppress"};
+  kit.Notice(string.Format("%1    /    %2 in group    /    E %3  N %4",labels[action-40],grp.GetAgentsCount(),Math.Round(point[0]),Math.Round(point[2])));
+ }
+
+ protected bool Issue(OK_Kit kit, AIGroup grp, int action, vector point)
+ {
+  int old=groups.Find(grp);
   array<ResourceName> paths={
    "{A0509D3C4DD4475E}Prefabs/AI/Waypoints/AIWaypoint_Follow.et",
    "{750A8D1695BD6998}Prefabs/AI/Waypoints/AIWaypoint_Move.et",
@@ -215,13 +230,18 @@ class OK_Orders
    "{1B0E3436C30FA211}Prefabs/AI/Waypoints/AIWaypoint_Attack.et",
    "{ED8277F35B46B4AA}Prefabs/AI/Waypoints/AIWaypoint_Suppress.et"};
   Resource res=Resource.Load(paths[action-40]);
-  if (!res || !res.IsValid()) {kit.Notice("Order unavailable");return;}
+  if (!res || !res.IsValid()) return false;
   EntitySpawnParams p=new EntitySpawnParams();
   p.TransformMode=ETransformMode.WORLD;
   p.Transform[3]=point;
   AIWaypoint wp=AIWaypoint.Cast(GetGame().SpawnEntityPrefab(res,GetGame().GetWorld(),p));
-  if (!wp) {kit.Notice("Could not issue this order");return;}
-  if (action==40) SCR_EntityWaypoint.Cast(wp).SetEntity(kit.player);
+  if (!wp) return false;
+  if (action==40)
+  {
+   SCR_EntityWaypoint target=SCR_EntityWaypoint.Cast(wp);
+   if (!target) {SCR_EntityHelper.DeleteEntityAndChildren(wp); return false;}
+   target.SetEntity(kit.player);
+  }
   if (action==44)
   {
    wp.SetCompletionRadius(3);
@@ -231,13 +251,83 @@ class OK_Orders
   grp.AddWaypointAt(wp,0);
   groups.Insert(grp);
   issued.Insert(wp);
-  array<string> labels={"Follow me","Move","Defend","Attack","Suppress"};
-  kit.Notice(string.Format("%1    /    %2 in group    /    E %3  N %4",labels[action-40],grp.GetAgentsCount(),Math.Round(point[0]),Math.Round(point[2])));
+  following.Insert(action==40);
+  return true;
+ }
+
+ // Keep each team intact. Giving a separate follow waypoint to every
+ // group also avoids the membership limit of one combined squad.
+ protected void FollowAll(OK_Kit kit)
+ {
+  Refresh(kit.player);
+  gatherTime=18;
+  gatherTick=0.75;
+  gatherPoint=kit.player.GetOrigin();
+  gathered.Clear();
+  int count=0;
+  foreach (SCR_ChimeraCharacter ch : nearby)
+  {
+   if (!Friendly(kit.player,ch)) continue;
+   AIGroup grp=GroupFor(ch,true);
+   if (!grp) continue;
+   if (!gathered.Contains(grp))
+   {
+    if (!Issue(kit,grp,40,kit.player.GetOrigin())) continue;
+    gathered.Insert(grp);
+   }
+   count++;
+  }
+  kit.panel.Draw(kit);
+  kit.Notice(string.Format("Follow orders   /   %1 of %2 nearby AI   /   %3 groups",count,nearby.Count(),gathered.Count()));
+ }
+
+ // Some packs create the AI agents several seconds after the group.
+ // Only pick up late groups near the original call, once per group.
+ void Update(OK_Kit kit,float dt)
+ {
+  if (gatherTime<=0) return;
+  gatherTime-=dt;
+  gatherTick-=dt;
+  if (gatherTick>0 && gatherTime>0) return;
+  gatherTick=0.75;
+  int before=gathered.Count();
+  foreach (SCR_ChimeraCharacter ch : OK_Support.soldiers)
+  {
+   if (!Friendly(kit.player,ch) || vector.Distance(ch.GetOrigin(),gatherPoint)>RADIUS) continue;
+   AIGroup grp=GroupFor(ch,true);
+   if (!grp || gathered.Contains(grp)) continue;
+   if (Issue(kit,grp,40,kit.player.GetOrigin())) gathered.Insert(grp);
+  }
+  if (gathered.Count()!=before)
+  {
+   if (kit.open && kit.tab==2) {Refresh(kit.player);kit.panel.Draw(kit);}
+   kit.Notice(string.Format("Follow orders   /   %1 groups including late arrivals",gathered.Count()));
+  }
+  if (gatherTime<=0) gathered.Clear();
+ }
+
+ protected void StopFollowing(OK_Kit kit)
+ {
+  int count=0;
+  for (int i=groups.Count()-1;i>=0;i--)
+  {
+   if (!following[i]) continue;
+   Remove(i);
+   count++;
+  }
+  kit.Notice(string.Format("Follow cancelled   /   %1 groups",count));
  }
 
  void Handle(OK_Kit kit,int action)
  {
   if (!kit.Local()) return;
+  if (action>=39 && action<=48)
+  {
+   gatherTime=0;
+   gathered.Clear();
+  }
+  if (action==47) {FollowAll(kit);return;}
+  if (action==48) {StopFollowing(kit);return;}
   if (action==39) {Board(kit);return;}
   if (action>=40 && action<=45) {Order(kit,action);return;}
   Refresh(kit.player);

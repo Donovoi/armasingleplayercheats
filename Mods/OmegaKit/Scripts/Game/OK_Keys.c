@@ -141,6 +141,7 @@ class OK_Keys
  {
   if (hasBindings) GetGame().GetInputManager().ActivateContext("OK_MenuContext");
   OK_Stock list = kit.stock;
+  if (kit.panel.ShowingInfo()) {kit.panel.InfoKeys(kit,this);return;}
   if (kit.assigning)
   {
    if (Press(KeyCode.KC_ESCAPE))
@@ -202,11 +203,12 @@ class OK_Keys
   }
   if (refresh)
   {
+   kit.panel.CancelClick();
    kit.messageTime = 0;
    kit.panel.Draw(kit);
   }
   kit.panel.Pointer(kit);
-  if (!kit.open) return;
+  if (!kit.open || kit.panel.ShowingInfo()) return;
   if (Press(KeyCode.KC_RETURN) || Press(KeyCode.KC_NUMPADENTER)) kit.Spawn(false);
   else if (Press(KeyCode.KC_TAB)) kit.Spawn(true);
  }

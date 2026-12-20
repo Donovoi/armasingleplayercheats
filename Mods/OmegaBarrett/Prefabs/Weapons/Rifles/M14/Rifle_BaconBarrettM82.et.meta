@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{C323203FE8ABF5CC}Prefabs/Weapons/Rifles/M14/Rifle_BaconBarrettM82.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

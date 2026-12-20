@@ -51,7 +51,7 @@ Use a disposable local campaign profile for these checks. The launcher normally 
 - In a helicopter, board a copilot, a gunner and a passenger. Try stale, occupied and reserved seats. Test follow, move, defend, attack, suppress and cancel with a solo AI and a squad. Confirm existing mission waypoints are preserved.
 - Lock onto a soldier off to one side while moving forward, first with the weapon raised and then through a sight. Verify forward stays aligned after a small turn, after a large turn and after releasing the lock. Check strafe and reverse. Return the game to Normal speed, leave the kit and verify that speed stays normal.
 - Select RHS Status Quo. Check that the launcher includes Omega Campaign. Start Operation Omega from the beginning and check the intro, handover and movement. Search for `marsoc team` in RHS. Spawn a USMC MARSOC Fire Team, an RF MSV Summer Light Fire Team and a rifleman of each type. Check both the group and its members have the correct side. Verify a scenario’s own registered faction wins.
-- With all 33 Workshop packs loaded, check 4,739 entries without Rally or local additions. Check all three Mods pages using the arrows and wheel. Click an active pack count and verify search and scrolling stay in that pack. Clear the filter. Validate a missing dependency, an unknown selection ID and the recovery path when a pack vanishes.
+- With all 35 Workshop packs loaded, check 4,748 entries without Rally or local additions. Check all three Mods pages using the arrows and wheel. Click an active pack count and verify search and scrolling stay in that pack. Clear the filter. Validate a missing dependency, an unknown selection ID and the recovery path when a pack vanishes.
 - Launch with no packs, then enable each installed pack and restart. Check that an enabled pack appears in search and toggling it off immediately removes those entries. Test M110 and WCS dependencies. Verify all optional references with the build tool and `--validate-packs`.
 
 The catalog checks verify resource references. Use in-game sampling for appearance, collision clearance, inventory behaviour and mission-specific AI.
@@ -60,6 +60,31 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Equip one WCS Javelin with Ammo on. Acquire and fire on a vehicle, then acquire a second vehicle without lowering the sight or changing launchers. Check the same launcher holds a new missile. Turn both ammo switches off and fire again. The tube should remain spent. Enable Faction ammo alone and check for a refill. Verify a normal disposable tube still behaves as before.
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
+
+## 3.6 checks
+
+- Run the catalog checks with all packs, Rally and no custom rows. Expect 4,811 guide records and 741 weapons with magazine or round links. Disable optional packs and check that inactive resources never appear in the ammo selector.
+- Hover the US Fire Team and check the roster. Move the selection with the keyboard. Double-click a card, then click two different cards quickly. Only the double-click should give or place an item. Right-click the Barrett, cycle both magazines and add one. Return from Acronyms and verify that search and selection survive.
+- Fire the scoped M82 B with No recoil on and off. Check linear, angular and turn factors. Compare normal walking to 2x. The extra movement should stop during sight entry, while aiming and during exit, then return while still moving.
+- With Infinite items on, move a dressing into vicinity. Close inventory and wait several supply ticks. Verify the smaller stack remains. Fire the RHS RPG-7 twice, then fire two successive M72s. Check the impact effect, the RPG-7 slot and the number of fresh launchers.
+- In Orders, try Follow all with four US fire teams and two solo riflemen. Click while the teams are still loading and wait for the 18-second check. Count actual movement after moving the player. Issue the command again, change one group to Defend, then use Stop following. Only the follow orders should be removed.
+- In Sabotage, check that the Exfiltrate task points beyond the 800 m radius and the four base boundaries. Ordinary tasks should still lead toward the mission marker. Being near a marker never establishes task completion.
+- Compare the same walk up and down concrete stairs at Normal and 2x. Check for any reversal on the first riser. On a BARS ladder, switch between Normal and boosted speed mid-climb. Check that the character stays linked while moving and at rest and that dismounting still works.
+- In Sabotage, equip a mission M112 near the BARS electronics. Check normal and boosted movement, interrupted preview recovery and successful placement. Out-of-range, valid and blocked surfaces should retain native validation. Check that the boost returns after switching back to a rifle.
+- Load the two F-35B packs alongside the existing selection. Search for F35 and expect two aircraft and three items of pilot clothing. Test automatic placement, pilot slots and the optional instrument switch. The displayed speed is groundspeed. Ground checks alone cannot verify the flight model.
+
+### 3.6 observations on Windows, Reforger 1.9.0.42
+
+These checks ran on an isolated desktop and diagnostic profile with a test character. The campaign saves in the normal profile were left alone.
+
+| Check | Observation |
+| --- | --- |
+| Follow all | Four US fire teams and two individual riflemen received six group orders. After moving the player 48 m, all 18 soldiers moved more than 4 m closer. With the Workshop packs active, only two riflemen were ready when the button was clicked. The remaining four teams received orders within five seconds. All 18 again moved closer. Repeating the order and assigning one group to Defend left five follow orders to cancel. The Defend waypoint stayed active. |
+| Sabotage placement | With the optional packs enabled, the M112 had two placement components. The generic component projected onto terrain 5 m away. Selecting the charge component restored its 1.4 m surface check. After interrupting the preview at 2x, an obstructed position showed red. A clear position showed blue, fired the placement event and attached the block to the transmitter panel. |
+| Sabotage exfiltration | Checked the mission data for the 800 m operation radius and the 150, 500, 160 and 500 m base limits. Simulated the task title in Sabotage to verify the exit HUD. A separate numerical check found a point outside all five circles for each of 1,017 positions within the restricted areas. The complete mission sequence was outside this test. |
+| Stairs | On ConcreteStairs_04 the character advanced 3.02 m horizontally at Normal and 8.12 m at 2x in about 3.85 seconds with the same forward input. The boost varied near the top. On descent the character advanced 8.42 m in about 3.61 seconds at 2x. These measurements include the approach to the first stair. The multiplier is a requested pace and actual travel depends on geometry and animation. |
+| Ladder | On the BARS transmitter ladder the normal climb covered about 0.32 m per 12 frames at 18 FPS. Boosted climbing covered roughly 0.64 m in the same interval. The character stayed attached on ascent, pause and descent. |
+| F-35B | Both aircraft spawned with the optional packs, exposed pilot seats and loaded on the ground. Checked the cockpit display on the ACM variant. No flight tests were performed. |
 
 ## 3.5 bulk selection checks
 

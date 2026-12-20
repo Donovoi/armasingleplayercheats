@@ -82,6 +82,7 @@ class OK_Pace : Managed
     OK_Stride step=boosted.Get(ch);
     if (!step) step=new OK_Stride();
     step.unit=ch;
+    step.localPlayer=ch==me;
     step.factor=factors[level[index]-5];
     fast.Set(ch,step);
     ch.OK_UseStride(step);
@@ -136,6 +137,8 @@ class OK_Stride : Managed
 {
  SCR_ChimeraCharacter unit;
  int factor;
+ bool localPlayer;
+ protected float sightBlend;
  vector extraVelocity;
  protected vector last;
  protected bool ready;
@@ -177,10 +180,29 @@ class OK_Stride : Managed
   return Math.Clamp(speed,0,10);
  }
 
+ // The ladder command owns the position and end transitions. Select the
+ // fast up/down animation in the stock player graph without moving the body.
+ protected bool Climb()
+ {
+  CharacterAnimationComponent anim=unit.GetAnimationComponent();
+  if (!anim || !anim.GetCommandHandler() || !anim.GetCommandHandler().GetCommandLadder()) return false;
+  ready=false;
+  if (!anim.PhysicsIsLinked()) return true;
+  CharacterControllerComponent cc=unit.GetCharacterController();
+  vector input=cc.GetMovementInput();
+  if (Math.AbsFloat(input[2])>0.1 && !cc.GetDisableMovementControls())
+  {
+   cc.SetMovement(3,input);
+   if (cc.GetInputContext()) cc.GetInputContext().SetMovement(3,input);
+  }
+  return true;
+ }
+
  void Advance(float dt)
  {
   bool justMoved=extraVelocity.LengthSq()>0;
   extraVelocity=vector.Zero;
+  if (unit && unit.GetCharacterController() && dt>0 && dt<=0.15 && Climb()) return;
   if (!unit || dt<=0 || dt>0.15 || !CanBoost(unit.GetCharacterController()))
   {
    ready=false;
@@ -188,6 +210,29 @@ class OK_Stride : Managed
   }
   CharacterControllerComponent cc=unit.GetCharacterController();
   CharacterAnimationComponent anim=unit.GetAnimationComponent();
+  // SetOrigin resets movement inertia and can restart the sight animation.
+  // Respect the player's ADS request before the camera has begun to blend.
+  // Keep native footwork through the exit blend, then sample a fresh step.
+  if (localPlayer)
+  {
+   if (cc.IsChangingItem() || cc.IsUsingItem() || OK_Placeable.Held(unit))
+   {
+    movingSpeed=0;
+    ready=false;
+    return;
+   }
+   InputManager inputManager=GetGame().GetInputManager();
+   bool pressed=inputManager && (inputManager.GetActionTriggered("CharacterWeaponADS") || inputManager.GetActionTriggered("CharacterWeaponADSHold") || inputManager.GetActionTriggered("MouseRight"));
+   if (pressed || cc.GetWeaponADSInput() || cc.IsWeaponADS() || anim.IsWeaponADSTag() || (cc.GetInputContext() && cc.GetInputContext().IsWeaponADS()))
+    sightBlend=Math.Clamp(cc.GetADSTime(),0.12,1.0);
+   if (sightBlend>0)
+   {
+    sightBlend-=dt;
+    movingSpeed=0;
+    ready=false;
+    return;
+   }
+  }
   if (anim.PhysicsIsLinked() || cc.IsChangingStance() || cc.IsRoll()) {ready=false;return;}
   vector mat[4];
   anim.PhysicsGetTransformWS(mat);
@@ -198,7 +243,8 @@ class OK_Stride : Managed
   // Between physics ticks a ground correction can set the falling flag
   // even though the feet have not left the floor. Do not alternate a full
   // speed step with a stopped frame. Keep the slope and gap probes below.
-  if (cc.IsFalling() && (!justMoved || Math.AbsFloat(delta[1])>0.025 || Math.AbsFloat(cc.GetVelocity()[1])>0.4)) return;
+  bool inAir=cc.IsFalling();
+  if (inAir && (!justMoved || Math.AbsFloat(delta[1])>0.28 || Math.AbsFloat(cc.GetVelocity()[1])>1.8)) return;
   if (Math.AbsFloat(delta[1])>0.45) return;
   delta[1]=0;
   if (delta.Length()>dt*12+0.12) return;
@@ -206,7 +252,13 @@ class OK_Stride : Managed
   vector dir=cc.GetMovementVelocity();
   dir[1]=0;
   float speed=RequestedSpeed(cc,anim,input);
-  if (speed<=0 || dir.LengthSq()<0.0001) return;
+  if (speed<=0) return;
+  // Contact with a riser can turn the measured velocity downhill. Never
+  // amplify that rebound when the player is still pushing up the stairs.
+  vector wanted=mat[0]*input[0]+mat[2]*input[2];
+  wanted[1]=0;
+  if (vector.Dot(dir,wanted)<=0) dir=wanted;
+  if (dir.LengthSq()<0.0001) return;
   dir.Normalize();
   // Keep the natural part of this frame's step and add only what is missing.
   float distance=speed*dt*factor-Math.Max(0,vector.Dot(delta,dir));
@@ -217,28 +269,54 @@ class OK_Stride : Managed
   if (cc.GetStance()==ECharacterStance.CROUCH) height=1.15;
   if (cc.GetStance()==ECharacterStance.PRONE) height=0.52;
   body.Exclude=unit;
-  body.Mins="-0.22 0.22 -0.22";
-  body.Maxs=Vector(0.22,height,0.22);
+  body.Mins="-0.18 0.34 -0.18";
+  body.Maxs=Vector(0.18,height,0.18);
   body.Flags=TraceFlags.WORLD | TraceFlags.ENTS;
   body.LayerMask=EPhysicsLayerPresets.Main;
   ground.Exclude=unit;
   ground.Flags=body.Flags;
   ground.LayerMask=body.LayerMask;
-  int steps=Math.Ceil(distance/0.75);
+  // Sample each tread, even at 16x. A long diagonal sweep used to hit
+  // the next riser before the feet could catch up with the stairs.
+  int steps=Math.Ceil(distance/0.24);
   vector stride=dir*(distance/steps);
   vector pos=origin;
   for (int i=0;i<steps;i++)
   {
    vector dest=pos+stride;
-   ground.Start=dest+"0 0.36 0";
+   ground.Start=dest+"0 0.44 0";
    ground.End=dest-"0 0.55 0";
    float floor=world.TraceMove(ground,IgnoreGear);
+   float span=0.99;
+   if (floor>=1 || floor<=0 || ground.TraceNorm.LengthSq()<0.1)
+   {
+    // Some stair meshes disappear from short downward traces above the
+    // first few treads. Extend only the search depth. A distant floor
+    // still fails the step height limits below.
+    ground.End=dest-"0 12 0";
+    span=12.44;
+    floor=world.TraceMove(ground,IgnoreGear);
+   }
    if (floor>=1 || floor<=0 || ground.TraceNorm[1]<0.64) break;
-   dest[1]=ground.Start[1]-0.91*floor;
-   body.Start=pos;
+   // Keep the rounded foot of the character capsule clear of a ramp.
+   float clearance=0.36*(1.0/ground.TraceNorm[1]-1.0);
+   if (ground.TraceNorm[1]<0.93) clearance+=0.095;
+   dest[1]=ground.Start[1]-span*floor+clearance;
+   float rise=dest[1]-pos[1];
+   if (rise>0.38 || rise< -0.36 || (inAir && rise< -0.25)) break;
+   // Sweep overhead on the upward part of the step, then across it.
+   // Ignore the foot-height riser only, keeping walls and railings solid.
+   vector high=pos;
+   if (rise>0.01)
+   {
+    high[1]=dest[1];
+    body.Start=pos;
+    body.End=high;
+    if (world.TraceMove(body,IgnoreGear)<1) break;
+   }
+   body.Start=high;
    body.End=dest;
-   float clear=world.TraceMove(body,IgnoreGear);
-   if (clear<1) break;
+   if (world.TraceMove(body,IgnoreGear)<1) break;
    pos=dest;
   }
   if (pos==origin) return;

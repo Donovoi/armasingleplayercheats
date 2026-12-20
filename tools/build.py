@@ -53,7 +53,16 @@ campaign=root/'Mods/OmegaCampaign'
 campaign_ids={'':0,'Scripts':ids['Scripts'],'Scripts/Game':ids['Scripts/Game'],'Prefabs':ids['Prefabs'],
               'Prefabs/Characters':0x711526B816BB4032,'Prefabs/Characters/Core':0x711526B816BB4033,
               'Prefabs/Characters/Core/Character_Base.et':0x37578B1666981FCE}
+campaign_ids.update({'Prefabs/Weapons':ids['Prefabs/Weapons'],
+                     'Prefabs/Weapons/Launchers':sight_ids['Prefabs/Weapons/Launchers'],
+                     'Prefabs/Weapons/Launchers/RPG7':0x711526B816BB4034,
+                     'Prefabs/Weapons/Launchers/RPG7/Launcher_RPG7_pgo7_rhs.et':0xD6BC90F8AE0AB8EF,
+                     'Prefabs/Weapons/Launchers/RPG7/Launcher_RPG7_1pn93.et':0x958E88913CBDD0BF})
 build_index(campaign,campaign_ids)
+barrett=root/'Mods/OmegaBarrett'
+barrett_ids={k:ids[k] for k in ('','Prefabs','Prefabs/Weapons','Prefabs/Weapons/Rifles','Prefabs/Weapons/Rifles/M14')}
+barrett_ids['Prefabs/Weapons/Rifles/M14/Rifle_BaconBarrettM82.et']=0xC323203FE8ABF5CC
+build_index(barrett,barrett_ids)
 allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted((root/'Mods').glob('*/Scripts/Game/*.c')))
 assert not any(t in allcode for t in ('OKTest','RequestClose(', 'SetActionValue(', 'Rpc(', 'RplRpc('))
 assert 'Replication.IsRunning()' in allcode and 'RplMode.None' in allcode
@@ -76,7 +85,33 @@ assert len(pack_refs)==len(set(pack_refs))==optional.count('stock.Add("')
 assert not set(items).intersection(pack_refs)
 assert len({ref[:18] for ref in items+pack_refs})==len(items)+len(pack_refs)
 assert len({ref[18:].lower() for ref in items+pack_refs})==len(items)+len(pack_refs)
-assert all(('preview' in row.lower() or 'thumbnail' in row.lower()) for row in optional.splitlines() if '.edds"' in row)
+assert all(('preview' in row.lower() or 'thumb' in row.lower()) for row in optional.splitlines() if '.edds"' in row)
+# A guide entry can point only at catalogued ammunition, never an arbitrary
+# projectile. GUIDs remain stable when players change the active pack set.
+guide=(src/'OK_Facts.c').read_text(encoding='utf-8')
+guide_rows={}
+ammo_ids=set()
+weapon_ids=set()
+for name in ('OK_Catalog.c','OK_WorldCatalog.c','OK_Additional.c','OK_PackCatalog.c'):
+    for line in (src/name).read_text(encoding='utf-8').splitlines():
+        if 'stock.Section("' in line: section=line.split('"')[1]
+        if 'stock.Add("' not in line: continue
+        key=line.split('"{')[1][:16]
+        if section in ('Magazines','Belts & boxes','Launcher rounds'): ammo_ids.add(key)
+        if section in ('Rifles','Machine guns','Pistols & launchers'): weapon_ids.add(key)
+for group,record in re.findall(r'Add\(db,"([A-F0-9]+)","([^"]+)"\);',guide):
+    assert len(group)%16==0
+    parts=record.split('|')
+    assert len(parts) in (3,4) and all(parts),record
+    for key in re.findall('[A-F0-9]{16}',group):
+        assert key not in guide_rows,key
+        guide_rows[key]=parts
+        if len(parts)==4:
+            ids_for_gun=parts[3].split(',')
+            assert key in weapon_ids and set(ids_for_gun)<=ammo_ids,(key,ids_for_gun)
+            assert len(ids_for_gun)==len(set(ids_for_gun))
+assert set(guide_rows)=={item[1:17] for item in items+pack_refs},'Missing or stale catalog facts'
+print(f'{len(guide_rows)} guide entries, {sum(len(v)==4 for v in guide_rows.values())} weapons with ammo links.')
 packs=(src/'OK_Packs.c').read_text(encoding='utf-8')
 ids_enabled=re.findall(r'"([A-F0-9]{16})"',packs.split('ids={')[1].split('}')[0])
 assert len(ids_enabled)==len(set(ids_enabled))==optional.count('if (packs.Visible(')
@@ -85,6 +120,8 @@ launcher=(root/'Play Omega Kit.cmd').read_text()
 assert '72EF9596CA7BD816' in launcher and '629B2BA37EFFD577' in (sight/'addon.gproj').read_text()
 assert '72EF9596CA7BD816' in allcode
 assert '72EF9596CA7BD817' in launcher and '595F2BF2F44836FB' in (campaign/'addon.gproj').read_text()
+assert 'if defined BARRETT' in launcher and '72EF9596CA7BD818' in launcher
+assert '5AC2954C784671B3' in (barrett/'addon.gproj').read_text()
 assert 'if defined CAMPAIGN' in launcher and 'if defined SIGHT' in launcher
 assert 'for %%G in ('+' '.join(ids_enabled[:-1])+')' in launcher
 assert len(re.findall(r'"[^"]*"',packs.split('names={')[1].split('}')[0]))==len(ids_enabled)
@@ -107,7 +144,7 @@ if '--validate-game' in sys.argv:
     game=Path(sys.argv[sys.argv.index('--validate-game')+1])
     db=(game/'addons/data/resourceDatabase.rdb').read_bytes()
     # An additive prefab must reference the same base resource as the installed game.
-    overlays={f'{{{guid:016X}}}{n}' for n,guid in (ids|campaign_ids).items() if n.endswith('.et')}
+    overlays={f'{{{guid:016X}}}{n}' for n,guid in (ids|campaign_ids).items() if n.endswith('.et') and '/RPG7/' not in n}
     expected=set(items+art) | overlays
     for match in re.finditer(rb'(?:Prefabs(?:Editable)?|UI/Textures/EditorPreviews)/[\x20-\x7e]+?\.(?:et|edds)\x00',db):
         if struct.unpack_from('<I',db,match.start()-4)[0]!=len(match[0]): continue
@@ -127,6 +164,8 @@ if '--validate-packs' in sys.argv:
         assert expected
         if code=='595F2BF2F44836FB':
             expected.extend((f'{guid:016X}',path) for path,guid in campaign_ids.items() if path.endswith('.et'))
+        if code=='5AC2954C784671B3':
+            expected.extend((f'{guid:016X}',path) for path,guid in barrett_ids.items() if path.endswith('.et'))
         if code=='629B2BA37EFFD577':
             expected.extend((f'{guid:016X}',path) for path,guid in sight_ids.items() if path.endswith('.et'))
         for guid,path in expected:
@@ -149,9 +188,9 @@ print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes 
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
-        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.5/'+f.relative_to(root).as_posix())
+        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*'))]:
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.6/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
-        for addon in (mod,sight,campaign):
-            assert f'Omega Kit 3.5/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+        for addon in (mod,sight,campaign,barrett):
+            assert f'Omega Kit 3.6/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

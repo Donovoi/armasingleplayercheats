@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{958E88913CBDD0BF}Prefabs/Weapons/Launchers/RPG7/Launcher_RPG7_1pn93.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

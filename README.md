@@ -1,4 +1,4 @@
-# Omega Kit 3.5
+# Omega Kit 3.6
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -14,9 +14,11 @@ The launcher reuses the separate local profile from previous versions of Omega K
 
 | Action | Control |
 | --- | --- |
-| Browse 2,209 base entries | Click a category, then a picture. Up to 4,802 entries with all 33 Workshop packs and Rally. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
+| Browse 2,209 base entries | Click a category, then a picture. Up to 4,811 entries with all 35 Workshop packs and Rally. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
 | Find something | Type words in any order, including spaces. Try `team fire US` or `M-16 4x20`. Backspace edits and Delete clears. |
-| Give or place | Enter adds gear to inventory or automatically places a world object. Tab places the selection on the ground. Click **Overhead view** to pick a location. |
+| Inspect an item | Hover or select for a summary. Right-click for details. Click **Acronyms** for the glossary. Esc or right-click returns to your search. |
+| Find ammunition | Right-click the weapon. Browse linked rounds with the arrows or wheel and click **Add this ammo**. |
+| Give or place | Double-click or press Enter. This adds gear to inventory or automatically places a world object. Tab places the selection on the ground. Click **Overhead view** to pick a location. |
 | Protect, refill ammunition, restore stamina | F1, F2 and F3 in the kit |
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
@@ -24,6 +26,22 @@ The launcher reuses the separate local profile from previous versions of Omega K
 | Weapon controls | Open **Aim** for No recoil, No weapon sway, No bullet spread and Crosshair radius. |
 | Select an aim point | Choose **F8 → Aim**, select a body part and enable **Aim lock**. Choose **Toggle** to tap once to lock and again to release, or **Hold** to lock only while pressed. |
 | Other field controls | Click infinite items, AI concealment, enemy markers, aim guide, detection or objectives. |
+
+### Item guide
+
+The quick summary also appears below the grid for keyboard users. Search includes caliber, ammunition, role and roster text. For example, try `5.56 tracer` or `medic team`. The guide links 741 of 750 weapon variants to inventory items using their configured magazines or matching magazine wells. Nine have no separate catalog round. Caliber alone does not establish compatibility. The links only resolve to active items.
+
+Team sizes are roster slots. Members and attachments may vary. Weights and carrying limits are base settings. Gear with no published protection class shows that limitation. The guide is a snapshot of the listed versions. Local additions receive a basic fallback.
+
+### F-35B aircraft
+
+Select **Aircraft** or search for `F35`. The two jets and pilot clothing use the authors' installed Workshop resources. Enable either aircraft under **Mods** and restart the launcher after changing packs. ACM requires ACM Flight CORE and ACM Strike Package. The standalone Driftusy version includes pilot clothing. Right-click a jet to toggle the optional flight instruments. This preference is saved separately in `OmegaKitFlight.txt`.
+
+Choose a flat site in Overhead view and use Q or E to set the heading. Automatic placement checks extra clearance around the wings. The kit displays map heading, ground speed in knots, vertical speed in feet per minute and altitude over terrain and sea level. Terrain height excludes structures. The aircraft mods supply flight physics, avionics and controls.
+
+### Mission item placement
+
+In **Destroy the BARS electronics**, equip the mission M112 from your inventory. To equip it or restart the preview, press **F8**, search for **M112**, right-click **DemoBlock M112** and select **Equip or refresh carried M112**. Stand close and aim at a clear part of the cabinet. Shift away from dials or raised fittings if the block turns red. Use the game's placement control when the prompt says **Ready**. The kit suspends movement boosts, aim lock and weapon adjustments while you hold a placeable item. It reconnects a missing preview and reports when the surface is out of reach. The mission still validates placement. The catalog's **Drop nearby** action only drops equipment.
 
 ### Placing objects
 
@@ -35,17 +53,21 @@ For a top-down view, select an entry and click **Overhead view**. Pan with **WAS
 
 **My vehicle** protects the vehicle you occupy, including a borrowed one. **Faction god mode** includes you, your faction’s soldiers, and its vehicles across the map. A vehicle’s current side takes precedence over its default side. A parked vehicle with no current side uses its default faction. Neutral or unassigned vehicles without a matching side are excluded. These options overlap. Turning one off leaves the other active.
 
-**Faction ammo** includes you, friendly infantry and vehicle magazines. Compatible rocket pods receive their default rockets. **Ammo** under Player also maintains two default reserve rounds for each reloadable launcher, including underbarrel grenade launchers. Allow room for ammunition. An empty active launcher requests a normal reload. Other disposable tubes still need replacing. The WCS Javelin has its own refill support below.
+**Faction ammo** includes you, friendly infantry and vehicle magazines. Compatible rocket pods receive their default rockets. **Ammo** refills an empty RPG-7 directly when its projectile slot allows it. Other reloadable launchers request a normal reload. The two RHS RPG-7 variants retain their optics and use Reforger's PG-7VL with its native impact effect and minimum travel distance. Single-use launchers get time to discard normally. If a spent launcher stays equipped, the kit requests a drop. With unlimited supplies enabled and free space, one replacement goes to inventory. The WCS Javelin has separate refill support.
+
+**Infinite items** learns your revised inventory after you close the inventory screen. Items moved to the vicinity or another container while it is open stay removed.
 
 **Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Each item must fit individually. Reorganize before switching it off if the pack is over capacity.
 
-**Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts run on the fixed simulation tick. The kit checks for ground and obstacles before each step. Aim lock keeps movement aligned with the view while preserving strafe and reverse inputs. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
+**Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts run on the fixed simulation tick. The player returns to normal speed while aiming down sights, changing items and using placement previews. The boost returns automatically. The kit checks each stair tread for clearance. All boosted settings use the game’s fast ladder animation in both directions, so ladder speed is capped at the native fast climb. Aim lock keeps movement aligned with the view while preserving strafe and reverse inputs. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
 
 **AI combat skill** uses the game’s combat skill setting for each faction. In **F8 → Team**, use the arrows to choose a faction, then adjust it with minus and plus. The six levels are Beginner, Rookie, Regular, Veteran, Expert and Maximum. **Mission** restores the soldiers’ original ratings. **Reset all AI skills** clears all overrides, including other saved faction choices. The settings follow faction keys across sessions and also apply to newly spawned soldiers. The player is excluded. This setting does not replace mission orders or AI pathfinding.
 
 ### AI orders
 
-Aim at your destination before opening F8. Under **Orders**, pick a friendly soldier within 250 m. The initial selection favors a nearby soldier on foot. **Follow me**, **Move**, **Defend**, **Attack**, and **Suppress** apply to the selected soldier’s group. Defend uses their position. Move, attack and suppress use the point under your aim. Cancel removes the kit order. AI responses depend on pathfinding, weapons, combat and scenario scripts.
+**F8 → Orders → Follow all** calls every eligible friendly group with a soldier within 250 m. The count reports nearby soldiers who received orders. For 18 seconds the kit also checks for groups still loading within 250 m of both you and the original call. Issuing another order stops that check. Groups stay together, so a member farther away may come along. **Stop following** clears the kit’s follow orders, even for a group now out of range. It preserves other orders.
+
+Aim at your destination before opening F8. Under **Orders**, pick a friendly soldier within 250 m. The initial selection favors a nearby soldier on foot. **Follow group**, **Move**, **Defend**, **Attack**, and **Suppress** apply to the selected soldier’s group. Defend uses their position. Move, attack and suppress use the point under your aim. Cancel removes the kit order. AI responses depend on pathfinding, weapons, combat and scenario scripts.
 
 For boarding, get in a vehicle yourself. Choose a soldier on foot, use the seat arrows to cycle through available roles, then click **Board selected soldier**. The kit places that one soldier directly in a free seat. Seat names and roles come from the vehicle. Use Refresh after a change in crew.
 
@@ -72,7 +94,7 @@ If a pack shows **Missing**, install it and its dependencies from the in-game Wo
 | [WCS JLTV](https://reforger.armaplatform.com/workshop/5C721177A220B42F) | 9.0.1 | 36 |
 | [WCS Stryker](https://reforger.armaplatform.com/workshop/5B02128D896F7DE8) | 9.1.0 | 24 |
 | [WCS M1A1](https://reforger.armaplatform.com/workshop/5D1880C4AD410C14) | 9.1.0 | 42 |
-| [RHS - Status Quo](https://reforger.armaplatform.com/workshop/595F2BF2F44836FB) | 0.17.5320 | 2063 |
+| [RHS - Status Quo](https://reforger.armaplatform.com/workshop/595F2BF2F44836FB) | 0.17.5320 | 2067 |
 | [TF Mattock BLUFOR OPFOR](https://reforger.armaplatform.com/workshop/5D6ABA88F8781C1C) | 0.4.1 | 38 |
 | [Task Force Mattock Uniforms](https://reforger.armaplatform.com/workshop/5CF0C3158AB2337E) | 1.0.4 | 41 |
 | [WCS BMP-3](https://reforger.armaplatform.com/workshop/5B383D4CB27E0D54) | 9.1.0 | 1 |
@@ -97,6 +119,8 @@ If a pack shows **Missing**, install it and its dependencies from the in-game Wo
 | [Makarov PMM](https://reforger.armaplatform.com/workshop/6B22F4D9CE3EEEDA) | 1.0.4 | 2 |
 | [Plains G17 & G18](https://reforger.armaplatform.com/workshop/6B1F5DC5CE5831C1) | 1.0.1 | 13 |
 | [RESURRECT AK-12 ASSAULT RIFLE](https://reforger.armaplatform.com/workshop/6A94CB0D4DB8E511) | 0.0.1 | 24 |
+| [ACM F-35B by ACM_Achilles](https://reforger.armaplatform.com/workshop/6A213917891BFA8E) | 1.0.3 | 1 |
+| [Driftusy F-35 by Driftusy](https://reforger.armaplatform.com/workshop/6F35B2C0C0F35B01) | 1.0.13 | 4 |
 | Rally gear and cars, when loaded by the scenario | Game content | 63 |
 
 **Campaign compatibility.** The launcher loads Omega Campaign with RHS to keep the Operation Omega characters and intro working. This disables the extra RHS thermal body overlay for infantry. Other RHS content remains installed. Spawned soldiers and teams keep their registered faction. When it is missing, the kit uses US for BLUFOR and USSR for OPFOR, with FIA for ION where available. Independent units may have no side in scenarios that omit FIA.
@@ -119,7 +143,7 @@ In **F8 → Aim**, the independent weapon switches start off. They follow your e
 - **No weapon sway** compensates the measured movement of a raised weapon. Small animation and frame-to-frame movement can remain.
 - **No bullet spread** removes random muzzle dispersion. Gravity, wind and flight time still apply.
 
-Recoil and dispersion require a compatible weapon stats component. The add-on supplies this component for stock weapon families that lack it. Custom weapon scripts and mounted weapons may behave differently.
+Recoil and dispersion require a compatible weapon stats component. The add-on supplies this component for stock weapon families that lack it. The launcher loads Omega Barrett when the M82 pack is selected, adding the weapon stats component to both M82 variants. Custom weapon scripts and mounted weapons may behave differently.
 
 **Crosshair radius** limits which aim points can be acquired and tracked in Crosshair mode. Use **- / +** to adjust the radius from 2% to 50% of the shorter screen dimension, in 2% steps. **Default** restores 10%. **Full screen** removes the radius limit. **Show radius** hides or shows the circle independently of the limit. Nearest to me ignores this setting.
 
@@ -143,6 +167,8 @@ The guide and lock account for the offset between the sight and the raised barre
 
 ### Other field controls
 
+In **Sabotage**, the Exfiltrate task marks the centre of the area you must leave. The kit points outside the 800 m circle and the four base boundaries. You can leave in any direction. This is a compass bearing, so choose a passable route around obstacles. Reforger decides when the mission ends.
+
 The detection bar estimates awareness from nearby AI. The objective guide follows tasks published by the mission. Inventory replenishment remembers carried supplies and requires free space. Save before spawning large objects or skipping mission triggers. See [the full guide](Read%20me.txt) for details and known limits.
 
 ## Development
@@ -152,7 +178,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.5.zip
+python tools/build.py --zip Omega-Kit-3.6.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

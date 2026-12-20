@@ -48,9 +48,11 @@ class OK_Kit
  bool stamina;
  bool infinite, ghost, enemies, guide;
  bool headLock;
+ ref OK_Placeable nativePlacement=new OK_Placeable();
  ref OK_Placement placement=new OK_Placement();
  ref OK_Skill skill=new OK_Skill();
  ref OK_Pace pace=new OK_Pace();
+ ref OK_Disposable disposable=new OK_Disposable();
  ref OK_Carry carry=new OK_Carry();
  ref OK_Support team = new OK_Support();
  ref OK_WeaponOptions handling=new OK_WeaponOptions();
@@ -65,6 +67,7 @@ class OK_Kit
  ref OK_Stock stock;
  ref OK_Panel panel;
  ref OK_Keys keys;
+ ref OK_Flight flight=new OK_Flight();
  ref OK_Hud hud = new OK_Hud();
  ref OK_Field field = new OK_Field();
  float messageTime;
@@ -189,6 +192,7 @@ class OK_Kit
   handling.Release();
   pace.Release();
   skill.Release();
+  disposable.Release();
   carry.Release();
   team.Release();
   orders.Clear();
@@ -246,16 +250,20 @@ class OK_Kit
   }
   Protect();
   field.Cloak(ch,ghost);
-  handling.Equip(player);
+  IEntity placeable=OK_Placeable.Held(ch);
+  if (placeable) handling.Release();
+  else handling.Equip(player);
   if (GetGame().GetInputManager() && !GetGame().GetInputManager().IsContextActive("CutsceneContext")) pace.Update(player,dt);
   else pace.Release();
   skill.Update(player,dt);
+  orders.Update(this,dt);
   carry.Update(player,dt);
-  if (infinite) field.Supply(ch,dt);
+  disposable.Update(this,dt);
+  if (infinite && !placeable) field.Supply(ch,dt);
   team.Update(player,dt);
-  if (ammo || team.supply)
+  if (!placeable && (ammo || team.supply))
   {
-   Refill(player.GetWeaponManager());
+   if (!OK_Field.InventoryActive()) Refill(player.GetWeaponManager());
    roundTimer-=dt;
    if (roundTimer<=0)
    {
@@ -263,7 +271,7 @@ class OK_Kit
     InputManager controls=GetGame().GetInputManager();
     bool canReload=!open && !ch.IsInVehicle() && !GetGame().GetMenuManager().IsAnyMenuOpen();
     if (!controls || controls.IsContextActive("CutsceneContext")) canReload=false;
-    OK_Launchers.Supply(player,canReload);
+    if (!OK_Field.InventoryActive()) OK_Launchers.Supply(player,canReload,true);
    }
   }
   if (stamina)
@@ -330,7 +338,9 @@ class OK_Kit
    return;
   }
   launcherNote=LauncherInfo();
-  if (!open && !toggle && headLock && launcherNote.IsEmpty()) lockOn.Update(this,dt);
+  nativePlacement.Update(this,placeable,dt);
+  if (placeable) launcherNote=nativePlacement.hint;
+  if (!placeable && !open && !toggle && headLock && launcherNote.IsEmpty()) lockOn.Update(this,dt);
   else lockOn.Reset();
   if (!open && !toggle) handling.Stabilize(lockOn.target!=null);
   hud.Update(this,dt,null);
@@ -432,7 +442,7 @@ class OK_Kit
   BaseWeaponComponent weapon = mgr.GetCurrentWeapon();
   if (!weapon) return;
   if (SpecialWeapon(weapon)) OK_Launchers.RearmGuided(ChimeraCharacter.Cast(mgr.GetOwner()),weapon);
-  else TopUp(weapon.GetCurrentMagazine());
+  else if (!weapon.GetCurrentMuzzle() || !OK_Disposable.IsSingle(weapon.GetCurrentMuzzle())) TopUp(weapon.GetCurrentMagazine());
  }
 
  static void TopUp(BaseMagazineComponent mag)

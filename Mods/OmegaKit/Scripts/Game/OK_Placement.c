@@ -72,6 +72,7 @@ class OK_Site
    case 9:
    case 10: radius=8; ahead=25; height=9; break;
   }
+  if (OK_Flight.IsJet(prefab)) {radius=10.5; height=8; ahead=31;}
   if (kind==1 && (label.Contains("Truck") || label.Contains("M1A1") || label.Contains("HEMTT"))) radius=5.6;
   if (kind!=4 && kind!=5) IncludeBounds();
   ahead=Math.Max(ahead,radius+1.25);
@@ -112,6 +113,7 @@ class OK_Site
   if (y<water) return false;
   float slope=Math.Clamp(radius*0.25,0.25,1.1);
   if (kind==2 || kind==9 || kind==10) slope=0.85;
+  if (OK_Flight.IsJet(prefab)) slope=0.48;
   for (int i=0;i<8;i++)
   {
    float angleRad=i*0.78539816;
