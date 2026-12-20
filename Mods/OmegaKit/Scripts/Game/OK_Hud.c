@@ -25,7 +25,9 @@ class OK_Hud
  protected bool leaving;
  protected float width,height,scanTimer,goalTimer;
  protected float risk;
- protected bool seen;
+ protected bool seen,cloaked,releasing;
+ protected IEntity monitoredVehicle;
+ protected float cloakStart;
  protected string orders;
 
  void Clear()
@@ -42,6 +44,10 @@ class OK_Hud
   goalTimer=0;
   goal=null;
   risk=0;
+  seen=false;
+  releasing=false;
+  cloaked=false;
+  monitoredVehicle=null;
  }
 
  void Hide()
@@ -137,12 +143,49 @@ class OK_Hud
   ring.SetDrawCommands(ringLines);
  }
 
+ protected void CheckContact(SCR_ChimeraCharacter observer,BaseTarget report)
+ {
+  if (!report || seen) return;
+  ETargetCategory category=report.GetTargetCategory();
+  float age=report.GetTimeSinceSeen();
+  bool recent=age>=0 && age<1.2 && report.GetTimeLastSeen()>0;
+  if (cloaked)
+  {
+   // An old selection may persist until the observer's next combat update.
+   // Check it before trusting a friendly contact or ignoring an old sighting.
+   SCR_AICombatComponent combat=SCR_AICombatComponent.Cast(observer.FindComponent(SCR_AICombatComponent));
+   bool selected=combat && combat.OK_HasSelection(report.GetTargetEntity());
+   if (!recent || report.GetTimeLastSeen()<=cloakStart || category==ETargetCategory.FRIENDLY)
+   {
+    if (selected) releasing=true;
+    return;
+   }
+   Faction perceived=report.GetPerceivedFaction();
+   if (selected || (category==ETargetCategory.ENEMY && perceived && observer.GetFaction().IsFactionEnemy(perceived)))
+   {
+    seen=true;
+    risk=1;
+   }
+   return;
+  }
+  if (category==ETargetCategory.FRIENDLY) return;
+  if (category==ETargetCategory.ENEMY && recent) {seen=true; risk=1; return;}
+
+  float detect,identify;
+  report.GetAccumulatedRecognition(detect,identify);
+  float probability=Math.Max(detect,identify);
+  float since=report.GetTimeSinceDetected();
+  if (since>=0 && since<4 && report.GetTimeLastDetected()>0) probability=Math.Max(probability,0.9-0.2*since);
+  risk=Math.Max(risk,Math.Clamp(probability,0,0.98));
+ }
+
  protected void Scan(ChimeraCharacter player)
  {
   hostiles.Clear();
   distances.Clear();
   risk=0;
   seen=false;
+  releasing=false;
   SCR_ChimeraCharacter local=SCR_ChimeraCharacter.Cast(player);
   if (!local || !local.GetFaction() || !GetGame().GetAIWorld()) return;
   Faction side=local.GetFaction();
@@ -157,23 +200,10 @@ class OK_Hud
    if (d>650 || !unit.GetFaction() || !side.IsFactionEnemy(unit.GetFaction())) continue;
 
    PerceptionComponent senses=PerceptionComponent.Cast(unit.FindComponent(PerceptionComponent));
-   if (senses)
+   if (senses && !seen)
    {
-    BaseTarget report=senses.FindTargetPerceptionObject(player);
-    if (report && report.GetTargetCategory()!=ETargetCategory.FRIENDLY)
-    {
-     float detect,identify;
-     report.GetAccumulatedRecognition(detect,identify);
-     float age=report.GetTimeSinceSeen();
-     if (age>=0 && age<1.2) {seen=true; risk=1;}
-     else if (!seen)
-     {
-      float probability=Math.Max(detect,identify);
-      float since=report.GetTimeSinceDetected();
-      if (since>=0 && since<4) probability=Math.Max(probability,0.9-0.2*since);
-      risk=Math.Max(risk,Math.Clamp(probability,0,0.98));
-     }
-    }
+    CheckContact(unit,senses.FindTargetPerceptionObject(player));
+    if (monitoredVehicle) CheckContact(unit,senses.FindTargetPerceptionObject(monitoredVehicle));
    }
    int slot=0;
    while (slot<distances.Count() && distances[slot]<d) slot++;
@@ -431,6 +461,16 @@ class OK_Hud
   rapidCount.SetVisible(showRapid);
   if (showRapid) At(rapidCount,width/2,height/2+82,"RAPID    +"+kit.lockOn.extraCount.ToString()+" ROUNDS",ORANGE);
   DrawRadius(kit.lockOn,showRadius);
+  IEntity vehicle=kit.field.VehicleOf(kit.player);
+  bool applied=kit.ghost && kit.field.CloakApplied(kit.player,vehicle);
+  if (cloaked!=applied || monitoredVehicle!=vehicle)
+  {
+   cloaked=applied;
+   monitoredVehicle=vehicle;
+   cloakStart=0;
+   if (cloaked && GetGame().GetPerceptionManager()) cloakStart=GetGame().GetPerceptionManager().GetTime();
+   scanTimer=0;
+  }
   scanTimer-=dt;
   goalTimer-=dt;
   if (scanTimer<=0 && (kit.meter || kit.enemies || kit.guide))
@@ -480,7 +520,13 @@ class OK_Hud
    int tint=GREEN;
    if (risk>0.01) {state="ALERT"; tint=ORANGE;}
    if (seen) {state="SPOTTED"; tint=RED;}
-   if (kit.ghost) state+="    /    CLOAK";
+   if (kit.ghost)
+   {
+    if (seen) state="CLOAK    /    EXPOSED";
+    else if (releasing) {state="CLOAKING"; tint=ORANGE;}
+    else if (cloaked) state="HIDDEN    /    CLOAK";
+    else {state="CLOAK LIMITED"; tint=ORANGE;}
+   }
    At(status,width/2,41,state,tint);
    bar.SetColor(Color.FromInt(tint));
    FrameSlot.SetSize(bar,Math.Max(3,risk*290),4);

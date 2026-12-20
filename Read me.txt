@@ -1,4 +1,4 @@
-OMEGA KIT 3.10    /    Arma Reforger for Windows
+OMEGA KIT 3.11    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -26,6 +26,25 @@ Search F35 or select Aircraft to find the ACM and Driftusy fighters.
 Right-click a jet for the Flight instruments switch. The upper left
 display shows map heading, ground speed in knots, vertical speed in
 feet per minute and altitude over terrain and sea level.
+
+ACM F-35B LIGHTNING II
+  F8 in the pilot seat opens the flight controls. Choose Item menu for
+  the usual kit. Close and reopen F8 to return to the cockpit.
+  Boarding closes the hatch and canopy and powers the displays. Start
+  aircraft runs the startup sequence. Wait for the APU countdown and
+  RUNNING. Toggle the helmet HUD and screens separately.
+  Use Taxi mode when stationary on level ground with the engine running.
+  Close F8 and use W or S. Stop and disable taxi mode before flight.
+  Release the wheel brake and tap Left Shift to add thrust.
+  Tap Left Ctrl up to four times to reach idle, or click Idle. Use the
+  Airbrake toggle to slow down in flight. Turn it off to release it.
+  On the runway, release forward input and hold Space to brake. With
+  gear down, Park & exit brakes, waits for low speed, stops the engine
+  and opens the canopy before moving you to clear ground beside the jet.
+  Select a loaded weapon row and close F8 to fire. Change loadouts while
+  stopped. Air Patrol carries missiles, Strike carries bombs and Clean
+  leaves the gun. These controls use the installed simulation and its
+  default keys. The Driftusy aircraft has separate controls.
 
 For the BARS objective, equip the mission M112 from your inventory.
 Or press F8, search for M112, right-click DemoBlock M112 and choose
@@ -377,7 +396,12 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     The kit saves the button, mode and Hold/Toggle choice.
                     The old Back default moves to Forward on upgrade.
   Detection bar     Estimates nearby AI awareness from their perception
-                    records. It can lag behind an enemy or a scripted alert.
+                    records. SPOTTED requires a recent hostile sighting.
+                    CLOAKING means AI is releasing a previous target.
+                    HIDDEN / CLOAK confirms your disguise is active.
+                    CLOAK LIMITED means it could not be fully verified.
+                    CLOAK / EXPOSED warns of a new hostile contact.
+                    Mission scripts can trigger separate alarms.
   Objective guide   Shows the assigned task or an active visible task.
                     Follow the turn, distance and compass heading. During
                     scripted segments there may be no waypoint yet.

@@ -1,0 +1,15 @@
+GameProject {
+ ID "OmegaFlight"
+ GUID "72EF9596CA7BD819"
+ TITLE "Omega Kit - ACM F-35B cockpit"
+ Dependencies {
+  "6A391ACE98228BA0"
+  "6A1502DE87DE7924"
+  "6A213917891BFA8E"
+  "72EF9596CA7BD813"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+ }
+}

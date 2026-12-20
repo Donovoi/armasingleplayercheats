@@ -26,6 +26,11 @@ class OK_ConcealedUnit
   return changed;
  }
 
+ bool Applied(Faction mask)
+ {
+  return owner && body && mask && body.GetPerceivedFactionOverride()==mask && body.GetPerceivedFaction()==mask && body.IsDisarmed() && !body.IsActive();
+ }
+
  void Restore(Faction mask)
  {
   if (!owner || !body) return;
@@ -43,7 +48,7 @@ class OK_Field
  bool hideFollowers=true;
  protected static OK_Field current;
  protected ref map<IEntity,ref OK_ConcealedUnit> covered=new map<IEntity,ref OK_ConcealedUnit>();
- protected float refresh;
+ protected float refresh,disguiseTimer;
  protected Faction disguise,sideAtStart;
  protected IEntity ride;
  protected float supplyTimer;
@@ -143,30 +148,61 @@ class OK_Field
   if (GetGame() && GetGame().GetPerceptionManager()) GetGame().GetPerceptionManager().RequestUpdateAllTargetsFactions();
  }
 
- // Some campaign worlds only register the opposing armies. Prefer a
- // neutral faction when available. Never change the soldier's actual side.
+ // Mod packs can register unused factions hostile to civilians. Choose
+ // against the observers actually present before considering the whole list.
  protected Faction FindDisguise(SCR_ChimeraCharacter ch)
  {
   if (!ch || !ch.GetFaction() || !GetGame().GetFactionManager()) return null;
   Faction side=ch.GetFaction();
   array<Faction> all={};
   GetGame().GetFactionManager().GetFactionsList(all);
-  Faction alternative;
+  array<Faction> nearby={};
+  array<AIAgent> agents={};
+  if (GetGame().GetAIWorld()) GetGame().GetAIWorld().GetAIAgents(agents);
+  foreach (AIAgent agent : agents)
+  {
+   if (!agent) continue;
+   SCR_ChimeraCharacter unit=SCR_ChimeraCharacter.Cast(agent.GetControlledEntity());
+   if (!unit || !unit.GetFaction() || !unit.GetCharacterController() || unit.GetCharacterController().IsDead()) continue;
+   Faction faction=unit.GetFaction();
+   if (nearby.Contains(faction) || !side.IsFactionEnemy(faction)) continue;
+   if (vector.DistanceSq(ch.GetOrigin(),unit.GetOrigin())<1000000) nearby.Insert(faction);
+  }
+  Faction best;
+  int bestLocal=int.MAX;
+  int bestTotal=int.MAX;
   foreach (Faction candidate : all)
   {
    if (!candidate || candidate==side) continue;
-   bool safe=true;
+   int localCount=0;
+   int total=0;
    foreach (Faction observer : all)
    {
-    if (observer && observer.IsFactionEnemy(candidate)) {safe=false;break;}
+    if (!observer || !observer.IsFactionEnemy(candidate)) continue;
+    if (nearby.Contains(observer)) localCount++;
+    total++;
    }
-   if (safe) return candidate;
-   if (!alternative && side.IsFactionEnemy(candidate)) alternative=candidate;
+   if (total==0) return candidate;
+   if (localCount>bestLocal || (localCount==bestLocal && total>=bestTotal)) continue;
+   bestLocal=localCount;
+   bestTotal=total;
+   best=candidate;
   }
-  return alternative;
+  return best;
  }
 
- protected IEntity VehicleOf(ChimeraCharacter ch)
+ // The toggle expresses intent. Confirm what the perception system actually sees.
+ bool CloakApplied(ChimeraCharacter ch,IEntity vehicle)
+ {
+  if (current!=this || !Hidden(ch) || vehicle!=ride) return false;
+  OK_ConcealedUnit soldier=covered.Get(ch);
+  if (!soldier || !soldier.Applied(disguise)) return false;
+  if (!vehicle) return !ch.IsInVehicle();
+  OK_ConcealedUnit mount=covered.Get(vehicle);
+  return mount && mount.Applied(disguise);
+ }
+
+ IEntity VehicleOf(ChimeraCharacter ch)
  {
   if (!ch || !ch.IsInVehicle() || !ch.GetCompartmentAccessComponent()) return null;
   return ch.GetCompartmentAccessComponent().GetVehicleIn(ch);
@@ -188,13 +224,13 @@ class OK_Field
   IEntity vehicle=VehicleOf(ch);
   bool changed;
   refresh-=dt;
+  disguiseTimer-=dt;
   if (force || current!=this || refresh<=0 || vehicle!=ride || sideAtStart!=ch.GetFaction())
   {
    if (sideAtStart && sideAtStart!=ch.GetFaction()) Restore();
    refresh=0.2;
    current=this;
    sideAtStart=ch.GetFaction();
-   if (!disguise) disguise=FindDisguise(ch);
    ride=vehicle;
    map<IEntity,ref OK_ConcealedUnit> next=new map<IEntity,ref OK_ConcealedUnit>();
    Include(ch,next);
@@ -216,6 +252,11 @@ class OK_Field
     changed=true;
    }
    covered=next;
+   if (!disguise || force || disguiseTimer<=0)
+   {
+    disguise=FindDisguise(ch);
+    disguiseTimer=1.5;
+   }
   }
   // Outfit changes and scenario scripts can refresh perceived affiliation.
   // Reapply locally and batch the manager refresh across the entire squad.
@@ -314,6 +355,13 @@ modded class SCR_AIGroupPerception
 
 modded class SCR_AICombatComponent
 {
+ // Inspect the combat selection directly, before the kit's public target filter.
+ bool OK_HasSelection(IEntity entity)
+ {
+  BaseTarget selected=super.GetCurrentTarget();
+  return selected && selected.GetTargetEntity()==entity;
+ }
+
  override BaseTarget GetCurrentTarget()
  {
   BaseTarget selected=super.GetCurrentTarget();
@@ -329,13 +377,27 @@ modded class SCR_AICombatComponent
  override void EvaluateWeaponAndTarget(out bool outWeaponEvent,out bool outSelectedTargetChanged,
   out BaseTarget outPrevTarget,out BaseTarget outCurrentTarget,out bool outRetreatTargetChanged,out bool outCompartmentChanged)
  {
+  BaseTarget previous=m_SelectedTarget;
   super.EvaluateWeaponAndTarget(outWeaponEvent,outSelectedTargetChanged,outPrevTarget,outCurrentTarget,outRetreatTargetChanged,outCompartmentChanged);
-  if (!outCurrentTarget || !OK_Field.Hidden(outCurrentTarget.GetTargetEntity())) return;
+  if (m_SelectedRetreatTarget && OK_Field.Hidden(m_SelectedRetreatTarget.GetTargetEntity()))
+  {
+   m_SelectedRetreatTarget=null;
+   outRetreatTargetChanged=false;
+  }
+  // The engine can skip a scheduled evaluation and leave its previous attack
+  // active. End that attack once, even if there was no new output this tick.
+  if (!m_SelectedTarget || !OK_Field.Hidden(m_SelectedTarget.GetTargetEntity())) return;
+  m_SelectedTarget=null;
+  m_SelectedTargetVisible=false;
+  m_SelectedTargetDestinationPos=vector.Zero;
+  outPrevTarget=previous;
   outCurrentTarget=null;
-  outSelectedTargetChanged=outPrevTarget!=null;
+  outSelectedTargetChanged=previous!=null;
  }
 }
 
+// Keep both reactions registered when the AI agent prefab is deserialized.
+[BaseContainerProps()]
 modded class SCR_AIDangerReaction_WeaponFired
 {
  override bool PerformReaction(notnull SCR_AIUtilityComponent utility,notnull SCR_AIThreatSystem threatSystem,AIDangerEvent dangerEvent,int dangerEventCount)
@@ -346,6 +408,7 @@ modded class SCR_AIDangerReaction_WeaponFired
  }
 }
 
+[BaseContainerProps()]
 modded class SCR_AIDangerReaction_DamageTaken
 {
  override bool PerformReaction(notnull SCR_AIUtilityComponent utility,notnull SCR_AIThreatSystem threatSystem,AIDangerEvent dangerEvent,int dangerEventCount)

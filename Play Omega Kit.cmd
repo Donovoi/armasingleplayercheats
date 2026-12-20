@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.10 - Arma Reforger
+title Omega Kit 3.11 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -42,6 +42,7 @@ set "LOAD=72EF9596CA7BD813"
 set "SIGHT="
 set "CAMPAIGN="
 set "BARRETT="
+set "ACMFLIGHT="
 if exist "%PACKS%\" set "MODS=%MODS%,%PACKS%"
 set "CHOICES=%SAVES%\profile\OmegaKitMods.txt"
 if exist "%CHOICES%" (
@@ -52,6 +53,7 @@ if exist "%CHOICES%" (
 if defined SIGHT if exist "%~dp0Mods\OmegaSight\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD816"
 if defined CAMPAIGN set "LOAD=%LOAD%,72EF9596CA7BD817"
 if defined BARRETT if exist "%~dp0Mods\OmegaBarrett\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD818"
+if defined ACMFLIGHT if exist "%~dp0Mods\OmegaFlight\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD819"
 echo Choose Campaign and open Operation Omega. Press F8 for the kit and F9 for the map.
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD%
 if errorlevel 1 goto problem
@@ -98,6 +100,7 @@ if /I "%1"=="595F2BF2F44836FB" (
   set "CAMPAIGN=1"
 )
 if /I "%1"=="5AC2954C784671B3" set "BARRETT=1"
+if /I "%1"=="6A213917891BFA8E" set "ACMFLIGHT=1"
 set "LOAD=%LOAD%,%1"
 for %%D in (%1 %NEED%) do if /I "%%D"=="629B2BA37EFFD577" set "SIGHT=1"
 exit /b 0

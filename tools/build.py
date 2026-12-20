@@ -63,6 +63,8 @@ barrett=root/'Mods/OmegaBarrett'
 barrett_ids={k:ids[k] for k in ('','Prefabs','Prefabs/Weapons','Prefabs/Weapons/Rifles','Prefabs/Weapons/Rifles/M14')}
 barrett_ids['Prefabs/Weapons/Rifles/M14/Rifle_BaconBarrettM82.et']=0xC323203FE8ABF5CC
 build_index(barrett,barrett_ids)
+flight=root/'Mods/OmegaFlight'
+build_index(flight,{k:ids[k] for k in ('','Scripts','Scripts/Game')})
 allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted((root/'Mods').glob('*/Scripts/Game/*.c')))
 assert not any(t in allcode for t in ('OKTest','RequestClose(', 'SetActionValue(', 'Rpc(', 'RplRpc('))
 assert 'Replication.IsRunning()' in allcode and 'RplMode.None' in allcode
@@ -120,6 +122,11 @@ launcher=(root/'Play Omega Kit.cmd').read_text()
 assert '72EF9596CA7BD816' in launcher and '629B2BA37EFFD577' in (sight/'addon.gproj').read_text()
 assert '72EF9596CA7BD816' in allcode
 assert '72EF9596CA7BD817' in launcher and '595F2BF2F44836FB' in (campaign/'addon.gproj').read_text()
+assert 'if defined ACMFLIGHT' in launcher and '72EF9596CA7BD819' in launcher
+assert 'if /I "%1"=="6A213917891BFA8E" set "ACMFLIGHT=1"' in launcher
+flight_project=(flight/'addon.gproj').read_text()
+for code in ('72EF9596CA7BD819','72EF9596CA7BD813','6A213917891BFA8E','6A391ACE98228BA0','6A1502DE87DE7924'):
+    assert code in flight_project
 assert 'if defined BARRETT' in launcher and '72EF9596CA7BD818' in launcher
 assert '5AC2954C784671B3' in (barrett/'addon.gproj').read_text()
 assert 'if defined CAMPAIGN' in launcher and 'if defined SIGHT' in launcher
@@ -198,9 +205,9 @@ print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes 
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
-        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.10/'+f.relative_to(root).as_posix())
+        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*'))]:
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.11/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
-        for addon in (mod,sight,campaign,barrett):
-            assert f'Omega Kit 3.10/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+        for addon in (mod,sight,campaign,barrett,flight):
+            assert f'Omega Kit 3.11/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

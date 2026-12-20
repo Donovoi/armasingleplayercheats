@@ -1,4 +1,4 @@
-# Omega Kit 3.10
+# Omega Kit 3.11
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -35,9 +35,23 @@ Team sizes are roster slots. Members and attachments may vary. Weights and carry
 
 ### F-35B aircraft
 
-Select **Aircraft** or search for `F35`. The two jets and pilot clothing use the authors' installed Workshop resources. Enable either aircraft under **Mods** and restart the launcher after changing packs. ACM requires ACM Flight CORE and ACM Strike Package. The standalone Driftusy version includes pilot clothing. Right-click a jet to toggle the optional flight instruments. This preference is saved separately in `OmegaKitFlight.txt`.
+Search for `F35` under Aircraft and place the jet on level ground with clearance for both wings. Enable the pack under **Mods** and restart using the launcher. The ACM aircraft uses ACM Strike Package and ACM Flight CORE. Both the ACM and Driftusy versions support the optional Omega flight instruments. Right-click a jet to save this switch in `OmegaKitFlight.txt`.
 
-Choose a flat site in Overhead view and use Q or E to set the heading. Automatic placement checks extra clearance around the wings. The kit displays map heading, ground speed in knots, vertical speed in feet per minute and altitude over terrain and sea level. Terrain height excludes structures. The aircraft mods supply flight physics, avionics and controls.
+#### Flying the ACM F-35B
+
+The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens the cockpit page. Choose **Item menu** to reach the regular kit. Close and reopen F8 to return to the cockpit. These are controls for the installed Workshop simulation. The kit does not replace the 3D cockpit or simulate every real aircraft switch.
+
+| Task | Pilot controls |
+| --- | --- |
+| Start | Boarding closes the canopy and hatch together, switches on the helmet HUD and powers both screens. Choose **Start aircraft**. Wait for the auxiliary power unit (APU) countdown and **RUNNING**. The centre screen has its own boot animation. |
+| Taxi | With the engine running and gear down, stop on level ground. Choose **Taxi mode**, close F8, and use W or S. Release the key to brake. Stop and switch taxi mode off before flight. |
+| Adjust displays | Toggle the helmet HUD, screen power and Omega instruments independently. Use the page and brightness buttons for the centre screen. |
+| Slow down | Choose **Idle** or tap **Left Ctrl** once per thrust level. From full thrust it takes four taps. Use **Airbrake** to increase drag, then turn it off. Tap **Left Shift** to add thrust. |
+| Stop and get out | Land with the gear down, release forward input and hold **Space** for wheel braking. Choose **Park & exit** on the ground. The kit idles the engine and brakes, waits for the aircraft to settle, shuts down, opens the canopy and finds a clear spot beside the aircraft. Keep watching for a blocked exit. **Cancel exit** leaves the brake on. |
+| Select weapons | Boarding selects a loaded station, preferring the gun if the current station is empty. Select a loaded row in **Weapon stations**, then close F8 to use the game's fire control. Selecting a bay weapon requests open bay doors. The count is for that station. |
+| Change stores | Stop on the ground and choose a loadout. Air Patrol carries missiles. Strike carries bombs. Clean leaves the gun fitted. This offline control uses ACM's loadout system and works away from a support station. |
+
+The displayed speed is ground speed in knots. Vertical speed is in feet per minute. Terrain height excludes structures. The key hints assume default bindings. The aircraft mod supplies the flight model, weapons, avionics and cockpit graphics. In the runway test the jet moved under **Taxi mode**. A full-thrust test from rest with that mode off barely moved the jet. A complete takeoff and landing remains unverified.
 
 ### Mission item placement
 
@@ -191,6 +205,8 @@ The guide and lock account for the offset between the sight and the raised barre
 
 **F8 → Player → Invisible to AI** masks you and the vehicle you occupy. The kit filters enemy target selection, group reports and gunfire reactions. An AI soldier may still see you as a non-hostile contact. Leaving a vehicle restores its normal visibility once the last covered occupant gets out.
 
+The meter switches to **CLOAKING** while an enemy gives up its previous target. **HIDDEN / CLOAK** confirms the mask on you and your occupied vehicle. **CLOAK LIMITED** means some part could not be verified. **CLOAK / EXPOSED** warns of a fresh hostile sighting or combat selection. The kit favours disguises accepted by nearby hostile factions, even when an unused mod faction dislikes civilians. Outside cloak, a recent identified enemy sighting triggers **SPOTTED**. Partial recognition can raise **ALERT**.
+
 **F8 → Team → Hide followers** starts on. With Invisible to AI enabled, it covers living soldiers on your side under the kit's **Follow group** or **Follow all** orders and their vehicles. Choose **Stop following** to end their orders and cover. Switch off **Hide followers** to keep following soldiers exposed while you stay hidden.
 
 Other allies, shots already in progress and scripted alarms can still trigger reactions. Where no neutral faction is available, allied AI may react to your disguise. If a mission needs you to be detected, turn off **Invisible to AI**.
@@ -210,7 +226,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.10.zip
+python tools/build.py --zip Omega-Kit-3.11.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

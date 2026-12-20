@@ -1280,7 +1280,7 @@ class OK_Facts
   Add(db,"3BB03DB859A625BD","Reflex sight|AttachmentOpticsRIS1913Short  /  0.25 kg base weight|Use a matching attachment slot on the weapon");
   Add(db,"134996E6C72996BE8D59D99E17B45FF1DF84A01034B0CB0238BE7EB52F9C297D1A3EDCEEC01A1B691B518D4A9189CD9A6386898AE07539A7","Grip|AttachmentUnderbarrelRIS1913Short  /  0.25 kg base weight|Use a matching attachment slot on the weapon");
   Add(db,"AC5ECE175B32CBB79B3C46EB33AA719F7146EFEF60B09E607EB59015806CF9B49A06303EC9230D771E9CA4757D9B8D2442DB05D4E5C261E9","5.45x39 mm  /  30 rounds|armor-piercing|Fits  /  RES AK12  /  0.12 kg base weight");
-  Add(db,"56B604EE4DC3274D","F-35B  /  VTOL fighter|Hover and forward flight, landing gear, cockpit displays and countermeasures|ACM  /  Choose level ground with room for both wings");
+  Add(db,"56B604EE4DC3274D","F-35B  /  VTOL fighter|F8 in pilot seat for startup, HUD, canopy and weapons|Tap Left Ctrl for idle. Space brakes. F8 to park and exit.");
   Add(db,"6C7168313CB1C871","F-35B  /  Multirole fighter|Four camera views, ejection seat and helipad servicing|Driftusy  /  Choose a clear stretch of runway");
   Add(db,"05FA78C65EDB7648","Pilot helmet  /  F-35B|Opening visor  /  Driftusy pilot gear|Pairs with the pilot vest and flight suit");
   Add(db,"47AD18B480FDE59A","Flight suit  /  F-35B|Driftusy pilot clothing|Pairs with the pilot helmet and vest");
