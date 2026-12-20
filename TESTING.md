@@ -61,6 +61,23 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.14 checks
+
+- Fly the ACM F-35B in a local session. With taxi mode and wheel brake off, hold Left Shift, release at partial thrust, then hold Left Ctrl. Check the pilot's percentage against ACM's engine command. Check both limits, holding both keys, Idle, parking, and a change of pilot. In F8 hold each thrust button, slide away and release.
+- Select GUN, open F11 and centre a visible object below the nose. Fire a short burst. Lock it with F10, move the mouse away and fire again. Check the projectile direction and the impact, then close F11 while still locked. Unlock and confirm the original forward mount returns. Repeat on a moving vehicle. Test the F8 speed settings, wheel zoom, menu transitions and masking by terrain.
+- While locked, cycle to a loaded missile with V. Click and watch the selected rail, round and target. Fire the same station again after reload. Release F10 while the second missile is in flight. Check that changing the view or lock does not redirect an airborne round. Disable F10 missile link to test the original ACM guidance.
+- Switch to Strike on the ground. Drop a bomb twice from one station. Turn Infinite stores off, confirm the spent station stays empty with other ammo aids off, and turn it back on. Check empty hardpoints, gun ammunition and unrelated aircraft. Destroy the jet and check the script log for stale weapon carrier access.
+
+### 3.14 observations on Windows, Reforger 1.9.0.42
+
+Scripted tests used Combat Ops on Arland, a separate profile and the ACM F-35B. The jet was placed in flight for the shot tests. The throttle rose while held, stayed near 38% on release at both the lever and engine command, and fell to idle. Holding the F8 increase button raised thrust to 40% and releasing it held that setting.
+
+With GUN selected the cannon tracked a marked M1025 after a 46-degree pan. The target took damage. Releasing the lock pointed the gun back towards the helmet reticle. Leaving F11 without a lock restored the forward mount. In a separate run the target moved at a commanded 6 m/s. The jet was descending, the helmet was panned away and the pilot left F11 near the end of the burst. With compensation for the jet's motion and game projectile table, the cannon reduced the vehicle's health from 4,000 to about 2,100. A previous run without that correction showed no health change. Those two runs are insufficient to estimate a hit rate.
+
+Two Mistrals fired from one refilling station damaged a stationary vehicle. In a separate run with a vehicle repositioned by script, a Mistral followed the mark without a confirmed health change on the first shot. Two AAM-001 launches tracked an M1025 moving under game physics. Its health fell from 4,000 to about 1,100 after the first and to zero after the second. The second was fired after leaving F11. The Mk 82 rack showed a new bomb after each of two drops, stayed empty with refill disabled and filled when re-enabled.
+
+Inputs were scripted. Physical mouse sensitivity, the complete flight envelope, every loadout and a full sortie remain unverified. The game still logged scenario catalogue warnings. Test scripts and captures are excluded from the add-ons.
+
 ## 3.13 checks
 
 - Use the F8 vehicle placement path in an isolated scenario. With continuous ammo disabled, check every fuel node and fitted magazine after attachments settle. Repeat with an armed car, a helicopter and the ACM F-35B. Spend ammunition after two seconds and check that the spawn service has stopped. Leave unused hardpoints empty.

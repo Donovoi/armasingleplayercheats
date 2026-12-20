@@ -25,6 +25,51 @@ modded class F35_HudComponent
  }
 }
 
+// The VTOL bridge reads this fraction every frame. Give the local pilot
+// fine control while keeping ACM's nearest detent for the cockpit switches.
+modded class ACMF_EngineTiltComponent
+{
+ protected float m_OK_Lever=-1;
+
+ bool OK_HandThrottle() {return m_OK_Lever>=0;}
+
+ void OK_SetLever(float value)
+ {
+  m_OK_Lever=Math.Clamp(value,0,1);
+  super.SetThrustLevel_S(1+Math.Round(m_OK_Lever*(GetThrustLevelCount()-1)));
+ }
+
+ void OK_ReleaseLever() {m_OK_Lever=-1;}
+
+ override float GetThrottleFraction()
+ {
+  if (OK_HandThrottle()) return m_OK_Lever;
+  return super.GetThrottleFraction();
+ }
+
+ protected override void SetThrustLevel_S(int level)
+ {
+  super.SetThrustLevel_S(level);
+  // Respect explicit resets from the nozzle or ACM's other controls.
+  if (OK_HandThrottle()) m_OK_Lever=super.GetThrottleFraction();
+ }
+}
+
+modded class ACMF_KeybindHandler
+{
+ override void EOnFrame(IEntity owner,float timeSlice)
+ {
+  // The cockpit integrates these same actions once per frame. Suppress
+  // the extra 25% step ACM normally adds on the first frame of a press.
+  if (m_pTilt && m_pTilt.OK_HandThrottle())
+  {
+   m_bThrustUpLatch=true;
+   m_bThrustDownLatch=true;
+  }
+  super.EOnFrame(owner,timeSlice);
+ }
+}
+
 // ACM writes the airbrake fraction only while it changes. Restore that
 // fraction when releasing our override, even if the native key is held.
 modded class ACMF_FlightInputComponent
@@ -37,6 +82,31 @@ modded class ACMF_FlightInputComponent
 // drag only while the local pilot requests it on that kind of airframe.
 modded class ACMF_APEX_FlightModelComponent
 {
+ protected ref array<ref OK_MissileTrack> m_OK_Links;
+
+ void OK_MarkForRelease(IEntity round,OK_Helmet mark)
+ {
+  if (RplSession.Mode()!=RplMode.None || Replication.IsRunning() || !round.GetParent()) return;
+  MissileMoveComponent motor=MissileMoveComponent.Cast(round.FindComponent(MissileMoveComponent));
+  if (!motor) return;
+  if (!m_OK_Links) m_OK_Links={};
+  foreach (OK_MissileTrack pending : m_OK_Links)
+   if (pending.projectile==round) return;
+  OK_MissileTrack track=new OK_MissileTrack(GetOwner(),mark,motor);
+  track.projectile=round;
+  m_OK_Links.Insert(track);
+ }
+
+ protected void OK_FlightStep(float dt)
+ {
+  if (!m_OK_Links) return;
+  for (int i=m_OK_Links.Count()-1;i>=0;i--)
+  {
+   OK_MissileTrack track=m_OK_Links[i];
+   if (!track.projectile || track.projectile.IsDeleted() || !track.Step(track.projectile,dt)) m_OK_Links.Remove(i);
+  }
+ }
+
  bool OK_BrakeDrag;
 
  bool OK_NeedsBrakeDrag()
@@ -50,6 +120,7 @@ modded class ACMF_APEX_FlightModelComponent
  override void EOnSimulate(IEntity owner,float timeSlice)
  {
   super.EOnSimulate(owner,timeSlice);
+  OK_FlightStep(timeSlice);
   if (!OK_BrakeDrag || m_fAirbrake<=0 || ACMF_GroundTaxiComponent.SuppressesFlight(owner)) return;
   Physics phys=owner.GetPhysics();
   if (!phys || !phys.IsDynamic()) return;
@@ -106,6 +177,29 @@ modded class SAVI_ScreenComponent
  }
 }
 
+// Share the kit's game-table lookup without touching infantry aim state.
+class OK_CannonSight : OK_HeadPrediction
+{
+ vector Direction(IEntity jet,IEntity gun,vector aim,IEntity subject)
+ {
+  vector origin=gun.GetOrigin();
+  vector axis=aim-origin;
+  BaseWeaponComponent weapon=BaseWeaponComponent.Cast(gun.FindComponent(BaseWeaponComponent));
+  if (!weapon || !weapon.GetCurrentMuzzle()) return axis;
+  BaseMuzzleComponent muzzle=weapon.GetCurrentMuzzle();
+  float speed=weapon.GetInitialProjectileSpeed()*muzzle.GetBulletInitSpeedCoef();
+  if (speed<=1) return axis;
+  // Native cannon rounds inherit aircraft motion. Account for it even
+  // when the helmet is fixed to a stationary patch of ground.
+  vector relative;
+  if (subject && subject.GetPhysics() && (Vehicle.Cast(subject) || ChimeraCharacter.Cast(subject)))
+   relative=subject.GetPhysics().GetVelocity();
+  if (jet.GetPhysics()) relative-=jet.GetPhysics().GetVelocityAt(origin);
+  if (Predict(muzzle,speed,0,0,origin,aim,relative,Wind())) return point-origin;
+  return axis+relative*(axis.Length()/speed);
+ }
+}
+
 class OK_Cockpit
 {
  IEntity jet;
@@ -116,8 +210,8 @@ class OK_Cockpit
  ACMF_GroundTaxiComponent taxi;
  ACMF_FlightControlComponent controls;
  protected ACMF_FlightInputComponent flightInput;
- protected bool brakeHeld;
- protected ACMF_APEX_FlightModelComponent brakeModel;
+ protected bool brakeHeld,assistDrag;
+ protected ACMF_APEX_FlightModelComponent flightModel;
  ACMF_RampController glass,hatch,bay;
  F35_HudComponent helmet;
  SAVI_ScreenComponent mainScreen,standby;
@@ -150,10 +244,11 @@ class OK_Cockpit
   drive=HelicopterControllerComponent.Cast(jet.FindComponent(HelicopterControllerComponent));
   power=ACMF_StartupComponent.Cast(jet.FindComponent(ACMF_StartupComponent));
   nozzle=ACMF_EngineTiltComponent.Cast(jet.FindComponent(ACMF_EngineTiltComponent));
+  if (nozzle) nozzle.OK_SetLever(nozzle.GetThrottleFraction());
   taxi=ACMF_GroundTaxiComponent.Cast(jet.FindComponent(ACMF_GroundTaxiComponent));
   gear=ACMF_LandingGear.Cast(jet.FindComponent(ACMF_LandingGear));
-  brakeModel=ACMF_APEX_FlightModelComponent.Cast(jet.FindComponent(ACMF_APEX_FlightModelComponent));
-  if (brakeModel && !brakeModel.OK_NeedsBrakeDrag()) brakeModel=null;
+  flightModel=ACMF_APEX_FlightModelComponent.Cast(jet.FindComponent(ACMF_APEX_FlightModelComponent));
+  if (flightModel) assistDrag=flightModel.OK_NeedsBrakeDrag();
   flightInput=ACMF_FlightInputComponent.Cast(jet.FindComponent(ACMF_FlightInputComponent));
   controls=ACMF_FlightControlComponent.Cast(jet.FindComponent(ACMF_FlightControlComponent));
   arm=SOKA_RearmComponent.Cast(jet.FindComponent(SOKA_RearmComponent));
@@ -171,6 +266,65 @@ class OK_Cockpit
   retry=0.35;
   selectLoaded=true;
   feedback="Choose Start aircraft for automatic startup. Release the brake before taxiing.";
+ }
+
+ bool missileLink=true;
+ bool infiniteStores=true;
+ protected float storeDelay;
+
+ protected SCR_RocketEjectorMuzzleComponent RackAt(int index)
+ {
+  if (index<=0 || index>=stations.Count()) return null;
+  WeaponSlotComponent slot=stations[index];
+  if (!slot || !slot.GetWeaponEntity()) return null;
+  BaseWeaponComponent weapon=BaseWeaponComponent.Cast(slot.GetWeaponEntity().FindComponent(BaseWeaponComponent));
+  if (!weapon) return null;
+  return SCR_RocketEjectorMuzzleComponent.Cast(weapon.GetCurrentMuzzle());
+ }
+
+ protected SCR_RocketEjectorMuzzleComponent GroupRack(int group,bool missilesOnly=false)
+ {
+  if (!groups || !groups.GetOwner() || group<0 || group>=groups.GetNumberOfAvailableWeaponGroups()) return null;
+  array<int> list={};
+  groups.GetPrefabData().GetWeaponIndices(group,list);
+  if (list.Count()!=1) return null;
+  SCR_RocketEjectorMuzzleComponent pod=RackAt(list[0]);
+  if (!pod) return null;
+  string name=pod.GetDefaultRocketPrefab();
+  if (name.IsEmpty() || (missilesOnly && !name.Contains("/Missiles/"))) return null;
+  return pod;
+ }
+
+ protected void CueRound(int group)
+ {
+  if (!missileLink || !view.CanCue()) return;
+  SCR_RocketEjectorMuzzleComponent pod=GroupRack(group,true);
+  if (!pod) return;
+  int index=pod.GetCurrentBarrelIndex();
+  if (index<0 || index>=pod.GetBarrelsCount()) return;
+  EjectableProjectile round=EjectableProjectile.Cast(pod.GetBarrelProjectile(index));
+  if (round && flightModel) flightModel.OK_MarkForRelease(round,view);
+ }
+
+ protected void ServiceStores(float dt)
+ {
+  if (!infiniteStores || !groups || selectLoaded || exiting) return;
+  storeDelay-=dt;
+  if (storeDelay>0) return;
+  storeDelay=0.12;
+  for (int i=1;i<stations.Count();i++)
+  {
+   SCR_RocketEjectorMuzzleComponent pod=RackAt(i);
+   if (!pod || !pod.CanReloadNextBarrel()) continue;
+   ResourceName prefab=pod.GetDefaultRocketPrefab();
+   if (prefab.IsEmpty()) continue;
+   Resource res=Resource.Load(prefab);
+   if (!res || !res.IsValid()) continue;
+   IEntity round=GetGame().SpawnEntityPrefab(res,jet.GetWorld());
+   if (!round) continue;
+   if (!pod.IsAmmoCompatible(round)) {SCR_EntityHelper.DeleteEntityAndChildren(round);continue;}
+   pod.ReloadNextBarrel(round);
+  }
  }
 
  ref OK_Helmet view=new OK_Helmet();
@@ -208,14 +362,53 @@ class OK_Cockpit
   }
  }
 
+ // Steer only the mounted cannon. Leave the carrier, jet and other
+ // stations alone. Restore the original mount relative to the airframe.
+ protected ref OK_CannonSight sight=new OK_CannonSight();
+ protected IEntity aimedGun;
+ protected vector originalMount[4];
+
+ protected void StowGun()
+ {
+  if (aimedGun && !aimedGun.IsDeleted() && aimedGun.GetParent()) aimedGun.SetLocalTransform(originalMount);
+  aimedGun=null;
+ }
+
+ protected bool PointGun()
+ {
+  if (!view.Active() && !view.locked) {StowGun();return true;}
+  if (stations.IsEmpty() || !stations[0]) return false;
+  IEntity gun=stations[0].GetWeaponEntity();
+  if (!gun || gun.IsDeleted() || !gun.GetParent()) return false;
+  vector aim;
+  IEntity subject;
+  if (!view.GunSight(aim,subject)) return false;
+  if (gun!=aimedGun)
+  {
+   StowGun();
+   gun.GetLocalTransform(originalMount);
+   aimedGun=gun;
+  }
+  vector axis=sight.Direction(jet,gun,aim,subject);
+  if (axis.Length()<1) return false;
+  axis.Normalize();
+  vector up=jet.GetWorldTransformAxis(1);
+  if (Math.AbsFloat(vector.Dot(axis,up))>0.999) up=jet.GetWorldTransformAxis(2);
+  vector mat[4];
+  Math3D.DirectionAndUpMatrix(axis,up,mat);
+  mat[3]=gun.GetOrigin();
+  return gun.SetWorldTransform(mat);
+ }
+
  protected void StopFire()
  {
-  if (trigger) trigger.SetFireWeaponWanted(false);
+  if (trigger && trigger.GetOwner()) trigger.SetFireWeaponWanted(false);
   trigger=null;
  }
 
  void SuspendPilot(bool preserve=false)
  {
+  StowGun();
   StopFire();
   waitRelease=true;
   releaseGuard=2;
@@ -231,6 +424,14 @@ class OK_Cockpit
   bool allow=ControlsAvailable(kit,input);
   UpdateBrake(kit,allow && input.GetActionValue("OK_Airbrake")>0.5);
   if (!allow) {SuspendPilot(kit.open && !exiting);return;}
+  bool increase=input.GetActionValue("ACM_ThrustUp")>0.5;
+  bool decrease=input.GetActionValue("ACM_ThrustDown")>0.5;
+  if (increase!=decrease)
+  {
+   float change=0.4*Math.Clamp(dt,0,0.1);
+   if (decrease) change=-change;
+   AdjustThrust(change);
+  }
   bool toggle=input.GetActionValue("OK_HelmetView")>0.5;
   if (toggle && !wasView) view.Toggle(kit,this);
   wasView=toggle;
@@ -249,13 +450,14 @@ class OK_Cockpit
   if (advance && !input.GetActionTriggered("ACM_FlapsUp"))
   {
    StopFire();
+   StowGun();
    NextLoaded();
    waitRelease=down;
    return;
   }
-  if (!groups || selectLoaded) {StopFire();return;}
+  if (!groups || selectLoaded) {StopFire();StowGun();return;}
   TurretControllerComponent tc=groups.GetTurretController();
-  if (!tc) {StopFire();return;}
+  if (!tc) {StopFire();StowGun();return;}
   if (waitRelease || releaseGuard>0)
   {
    StopFire();
@@ -268,13 +470,33 @@ class OK_Cockpit
   if (Rounds(selected,caption)<1)
   {
    StopFire();
+   if (infiniteStores && GroupRack(selected))
+   {
+    weaponHint="RELOADING";
+    return;
+   }
    if (down && !press) {waitRelease=true;return;}
    if (retryLoad<=0 || press) {ReadyWeapon();retryLoad=0.4;}
    selected=Group();
    if (Rounds(selected,caption)<1) {weaponHint="EMPTY    /    F8 LOADOUT";return;}
   }
-  if (!down) {StopFire();return;}
   string group=groups.GetPrefabData().GetWeaponsGroupName(selected);
+  if (group!="GUN") StowGun();
+  else if (!PointGun())
+  {
+   StopFire();
+   weaponHint="GUN    /    NO SIGHT";
+   if (down) waitRelease=true;
+   return;
+  }
+  if (!down) {StopFire();return;}
+  if (view.locked && !view.CanCue() && missileLink && GroupRack(selected,true))
+  {
+   StopFire();
+   weaponHint="MISSILE    /    MASKED";
+   waitRelease=true;
+   return;
+  }
   if (group.Contains("BAY") && bay && Math.AbsFloat(bay.GetCurrentAngle()-bay.GetOpenValue())>0.05)
   {
    StopFire();
@@ -283,6 +505,7 @@ class OK_Cockpit
    return;
   }
   if (group!="GUN" && !press) {StopFire();return;}
+  if (press) CueRound(selected);
   trigger=tc;
   trigger.SetFireWeaponWanted(true);
  }
@@ -290,7 +513,7 @@ class OK_Cockpit
  protected void ApplyBrake()
  {
   bool engaged=brakeHeld || speedBrake;
-  if (brakeModel) brakeModel.OK_BrakeDrag=engaged && gear && gear.ACMF_IsAirborneState();
+  if (flightModel) flightModel.OK_BrakeDrag=assistDrag && engaged && gear && gear.ACMF_IsAirborneState();
   if (!controls) return;
   if (engaged) controls.SetAirbrake(1);
   else if (flightInput) controls.SetAirbrake(flightInput.OK_NativeAirbrake());
@@ -319,6 +542,7 @@ class OK_Cockpit
  void Release()
  {
   SuspendPilot();
+  if (nozzle) nozzle.OK_ReleaseLever();
   if (brakeHeld || speedBrake)
   {
    brakeHeld=false;
@@ -349,14 +573,15 @@ class OK_Cockpit
  // a group number is a weapon slot. Some groups are paired release modes.
  protected void ReadStations()
  {
-  if (!arm || !arm.GetCarrierEntity()) return;
-  IEntity rack=arm.GetCarrierEntity();
-  groups=SCR_FireModeManagerComponent.Cast(rack.FindComponent(SCR_FireModeManagerComponent));
-  if (!groups || !groups.GetPrefabData()) return;
-  // Group entries refer to positions in the mounted list. The physical
-  // slot IDs skip 1 on ACM 1.0.3 (0, 2..9).
   stations.Clear();
   singles.Clear();
+  groups=null;
+  if (!arm || !arm.GetCarrierEntity() || arm.GetCarrierEntity().IsDeleted()) return;
+  IEntity rack=arm.GetCarrierEntity();
+  groups=SCR_FireModeManagerComponent.Cast(rack.FindComponent(SCR_FireModeManagerComponent));
+  if (!groups || !groups.GetOwner() || !groups.GetPrefabData()) return;
+  // Group entries refer to positions in the mounted list. The physical
+  // slot IDs skip 1 on ACM 1.0.3 (0, 2..9).
   TurretControllerComponent turret=groups.GetTurretController();
   if (!turret || !turret.GetWeaponManager()) return;
   turret.GetWeaponManager().GetWeaponsSlots(stations);
@@ -371,7 +596,7 @@ class OK_Cockpit
  int Group()
  {
   string name;
-  if (!groups) return -1;
+  if (!groups || !groups.GetOwner()) return -1;
   return groups.GetWeaponGroupID(name);
  }
 
@@ -386,7 +611,7 @@ class OK_Cockpit
  int Rounds(int group,out string caption)
  {
   caption="Empty";
-  if (!groups || group<0 || group>=groups.GetNumberOfAvailableWeaponGroups()) return 0;
+  if (!groups || !groups.GetOwner() || group<0 || group>=groups.GetNumberOfAvailableWeaponGroups()) return 0;
   FireModeManagerComponentClass cfg=groups.GetPrefabData();
   if (!cfg) return 0;
   array<int> ids={};
@@ -400,8 +625,17 @@ class OK_Cockpit
    if (!slot || !slot.GetWeaponEntity()) continue;
    BaseWeaponComponent weapon=BaseWeaponComponent.Cast(slot.GetWeaponEntity().FindComponent(BaseWeaponComponent));
    if (!weapon || !weapon.GetCurrentMuzzle()) continue;
-   BaseMagazineComponent magazine=weapon.GetCurrentMuzzle().GetMagazine();
-   if (magazine) ammo+=magazine.GetAmmoCount();
+   SCR_RocketEjectorMuzzleComponent pod=SCR_RocketEjectorMuzzleComponent.Cast(weapon.GetCurrentMuzzle());
+   if (pod)
+   {
+    for (int b=0;b<pod.GetBarrelsCount();b++)
+     if (pod.GetBarrelProjectile(b)) ammo++;
+   }
+   else
+   {
+    BaseMagazineComponent magazine=weapon.GetCurrentMuzzle().GetMagazine();
+    if (magazine) ammo+=magazine.GetAmmoCount();
+   }
    if (id==0) store="M61A1";
    else if (arm)
    {
@@ -419,9 +653,10 @@ class OK_Cockpit
  {
   string caption;
   if (Rounds(group,caption)<1) {feedback="Empty station. Choose a loaded weapon.";return;}
+  StowGun();
   groups.RequestSetWeaponsGroup(group);
   if (bay && groups.GetPrefabData().GetWeaponsGroupName(group).Contains("BAY")) bay.RequestSetFullyOpen();
-  feedback="Selected    "+caption;
+  feedback="Selected    "+caption+"        V cycles weapons. Left click fires.";
  }
 
  protected void ReadyWeapon()
@@ -473,20 +708,22 @@ class OK_Cockpit
   return "Closed";
  }
 
- void Thrust(int level)
+ protected void Idle()
  {
-  if (!nozzle) return;
-  int diff=level-nozzle.GetThrustLevel();
-  for (int i=0;i<Math.AbsInt(diff);i++)
-  {
-   if (diff>0) nozzle.RequestThrustUp();
-   else nozzle.RequestThrustDown();
-  }
+  if (nozzle) nozzle.OK_SetLever(0);
+ }
+
+ protected void AdjustThrust(float change)
+ {
+  if (!nozzle || exiting) return;
+  if (change>0 && taxi && taxi.IsTaxiActive()) {feedback="Stop and turn off taxi mode before adding thrust.";return;}
+  if (change>0 && (parking || !drive || drive.GetPersistentWheelBrake())) {feedback="Release the wheel brake first.";return;}
+  nozzle.OK_SetLever(nozzle.GetThrottleFraction()+change);
  }
 
  protected void Shutdown()
  {
-  Thrust(1);
+  Idle();
   if (power) power.RequestStop();
   if (drive && drive.IsEngineOn()) drive.StopEngine(false);
  }
@@ -535,6 +772,15 @@ class OK_Cockpit
     if (helmet) helmet.OK_Display(true);
    }
   }
+  // A wreck can lose its weapon carrier before the pilot seat goes away.
+  if (groups && (!groups.GetOwner() || groups.GetOwner().IsDeleted()))
+  {
+   StopFire();
+   groups=null;
+   stations.Clear();
+   singles.Clear();
+   selectLoaded=true;
+  }
   if (selectLoaded && retry<=0) ReadyWeapon();
   if (canopyOrder!=0)
   {
@@ -542,13 +788,14 @@ class OK_Cockpit
    bool hatchReady=Move(hatch,canopyOrder>0);
    if (glassReady && hatchReady) canopyOrder=0;
   }
+  ServiceStores(dt);
   PilotInput(kit,dt);
   if (parking && drive)
   {
    if (!Ground()) {parking=false;exiting=false;drive.SetPersistentWheelBrake(false);}
    else
    {
-    Thrust(1);
+    Idle();
     if (taxi && taxi.IsTaxiActive()) taxi.ReceivePilotInput(kit.player,0,0);
     drive.SetPersistentWheelBrake(true);
    }
@@ -599,6 +846,9 @@ class OK_Cockpit
   if (nozzle) lever=Math.Round(nozzle.GetThrottleFraction()*100).ToString()+"%";
   if (parking) lever="PARK";
   else if (brakeHeld || speedBrake) lever="BRAKE";
+  if (aimedGun && view.locked) label="F10   "+label;
+  else if (aimedGun) label="F11   "+label;
+  else if (missileLink && view.CanCue() && GroupRack(Group(),true)) label="F10   "+label;
   if (!weaponHint.IsEmpty()) label=weaponHint;
   return "F8    /    "+lever+"     "+label;
  }
@@ -680,7 +930,7 @@ class OK_Cockpit
     else canopyOrder=-1;
     break;
    case 6:
-    Thrust(1);
+    Idle();
     feedback="Idle selected. Use the airbrake to slow down or the wheel brake on the runway.";
     break;
    case 7:
@@ -695,13 +945,13 @@ class OK_Cockpit
    case 8:
     if (!Ground() || !drive) {feedback="Lower the gear and touch down before setting the wheel brake.";break;}
     parking=!(parking || drive.GetPersistentWheelBrake());
-    if (parking) Thrust(1);
+    if (parking) Idle();
     drive.SetPersistentWheelBrake(parking);
     break;
    case 9:
     if (!Ground() || !drive) {feedback="Land with the gear down before parking.";break;}
     parking=true;exiting=true;timeout=18;
-    Thrust(1);
+    Idle();
     drive.SetPersistentWheelBrake(true);
     feedback="Braking. The engine will stop and the canopy will open before exit.";
     break;
@@ -714,18 +964,28 @@ class OK_Cockpit
    case 19: if (nozzle) nozzle.RequestSetUp();break;
    case 20: if (nozzle) nozzle.RequestSetMid();break;
    case 21: if (nozzle) nozzle.RequestSetFull();break;
-   case 22: if (nozzle) nozzle.RequestThrustDown();break;
-   case 23:
-    if (taxi && taxi.IsTaxiActive()) {feedback="Stop and turn off taxi mode before adding thrust.";break;}
-    if (nozzle && !parking && drive && !drive.GetPersistentWheelBrake()) nozzle.RequestThrustUp();
-    else feedback="Release the wheel brake first.";
-    break;
+   case 22: AdjustThrust(-0.05);break;
+   case 23: AdjustThrust(0.05);break;
    case 24: kit.flight.Toggle();break;
+   case 41:
+    missileLink=!missileLink;
+    if (missileLink) feedback="F10 guides the selected missile. V cycles weapons without dropping the lock.";
+    else feedback="Missiles use ACM guidance. The gun still follows the helmet.";
+    break;
+   case 42:
+    infiniteStores=!infiniteStores;
+    if (infiniteStores) feedback="Missiles and bombs reload automatically.";
+    else feedback="Automatic store refill off. Faction ammo has its own switch.";
+    break;
+   case 43:
+    view.ChangeSpeed();
+    feedback="Helmet mouse speed    /    "+view.SpeedLabel();
+    break;
    case 28: kit.Close();view.Toggle(kit,this);break;
    case 27:
     if (!taxi || !taxi.CanToggle(kit.player)) {feedback="Stop on level ground with the engine running and gear down.";break;}
     parking=false;
-    Thrust(1);
+    Idle();
     taxi.RequestToggle(kit.player);
     if (taxi.IsTaxiActive()) feedback="Taxi on. Close F8 and use W or S. Release to brake. Stop and turn taxi off before flight.";
     else feedback="Taxi off. Check the wheel brake before adding thrust.";

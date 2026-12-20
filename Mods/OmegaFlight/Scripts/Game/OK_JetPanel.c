@@ -107,7 +107,7 @@ modded class OK_Panel
   PilotButton(182,434,136,20,"45 deg",c.nozzle && Math.AbsFloat(c.nozzle.GetCurrentTiltAngle()+45)<1);
   PilotButton(330,434,136,21,"80 deg",c.nozzle && Math.AbsFloat(c.nozzle.GetCurrentTiltAngle()+80)<1);
   PilotButton(34,497,136,22,"Thrust  -");
-  PilotButton(182,497,136,6,"Idle",c.nozzle && c.nozzle.GetThrustLevel()==1);
+  PilotButton(182,497,136,6,"Idle",c.nozzle && c.nozzle.GetThrottleFraction()<=0);
   PilotButton(330,497,136,23,"Thrust  +");
   PilotButton(34,560,210,7,"Airbrake",c.speedBrake);
   PilotButton(256,560,210,8,"Wheel brake",c.drive && c.drive.GetPersistentWheelBrake());
@@ -115,7 +115,7 @@ modded class OK_Panel
   if (c.exiting) park="Cancel exit";
   Button(34,632,432,9,park);
   Line("Hold Z for airbrake. Click to keep it on.",34,705,432,20,PAPER);
-  Line("L Ctrl cuts thrust. L Shift adds thrust.",34,741,432,20,MUTED);
+  Line("Hold L Shift for more thrust, L Ctrl for less.",34,741,432,20,MUTED);
   Line("Hold Space to brake on the runway.",34,773,432,20,MUTED);
 
   string screen="OFF";
@@ -139,7 +139,8 @@ modded class OK_Panel
   }
   PilotButton(494,705,210,29,"Open PCD");
   PilotButton(716,705,210,28,"Helmet 360   F11");
-  Line("F10 tracks a contact in helmet view.",494,773,432,20,PAPER);
+  PilotButton(494,770,210,41,"F10 missile link",c.missileLink);
+  PilotButton(716,770,210,42,"Infinite stores",c.infiniteStores);
 
   PilotHeading(954,117,"WEAPON STATIONS","ROUNDS");
   for (int j=0;j<Math.Min(9,c.Count());j++)
@@ -152,13 +153,21 @@ modded class OK_Panel
    PilotButton(954,173+j*58,432,id,label,group==c.Group() && rounds>0);
   }
   PilotButton(954,705,432,18,"Weapon bay doors",c.bay && Math.AbsFloat(c.bay.GetCurrentAngle()-c.bay.GetOpenValue())<0.05);
-  Line("V cycles loaded stations. Left click fires.",954,773,432,20,MUTED);
+  PilotButton(954,770,432,43,"F11 mouse speed     /     "+c.view.SpeedLabel());
 
   Box(0,842,1420,86,TILE);
   string note=c.feedback;
-  if (note.IsEmpty() && c.mainScreen) note="PCD    /    "+screen+"        Open PCD for the full display and page controls.";
+  if (note.IsEmpty()) note="F11 aims the gun. F10 pins the target. V cycles weapons. Left click fires.";
   Line(note,34,866,1100,22,PAPER,true);
   Line("F8    /    CLOSE",1146,866,240,20,ACCENT,true,true);
+ }
+
+ protected int heldThrust,thrustTime;
+
+ override void ResetMouse()
+ {
+  heldThrust=0;
+  super.ResetMouse();
  }
 
  override void Hit(OK_Kit kit,float x,float y,bool down,float wheel,bool right=false)
@@ -177,6 +186,17 @@ modded class OK_Panel
     if (tint!=ACCENT) tint=0xFF24514B;
    }
    tiles[i].SetColor(Color.FromInt(tint));
+  }
+  if (!down || heldThrust!=action) heldThrust=0;
+  if (click && (action==22 || action==23))
+  {
+   heldThrust=action;
+   thrustTime=System.GetTickCount()+125;
+  }
+  if (!click && heldThrust>0 && System.GetTickCount()>=thrustTime)
+  {
+   thrustTime=System.GetTickCount()+125;
+   click=true;
   }
   if (!click || action<=0) return;
   c.Command(kit,action);

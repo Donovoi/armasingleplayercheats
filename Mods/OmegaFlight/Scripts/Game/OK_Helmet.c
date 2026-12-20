@@ -103,6 +103,20 @@ class OK_Helmet
  bool locked;
  float azimuth,elevation;
  int zoom;
+ protected int speedIndex=2;
+ bool lookAway;
+ bool CanCue() {return locked && missing<=0 && (!entityTrack || target);}
+ void ChangeSpeed() {speedIndex=(speedIndex+1)%5;}
+ int Speed()
+ {
+  if (speedIndex==0) return 1;
+  if (speedIndex==1) return 2;
+  if (speedIndex==2) return 4;
+  if (speedIndex==3) return 8;
+  return 16;
+ }
+ string SpeedLabel() {return Speed().ToString()+"x";}
+
  string status;
  static const float RANGE=6000;
  static const float NEAR=3;
@@ -176,6 +190,7 @@ class OK_Helmet
   target=null;
   entityTrack=false;
   locked=false;
+  lookAway=false;
   checkTime=0;
   missing=0;
   status="";
@@ -202,6 +217,7 @@ class OK_Helmet
   if (!previous) return;
   camera=CameraBase.Cast(GetGame().SpawnEntity(CameraBase));
   if (!camera) return;
+  lookAway=false;
   if (!locked) {azimuth=0;elevation=0;}
   savedSteering=CharacterControllerComponent.GetMouseControlAircraft();
   camera.SetNearPlane(0.15);
@@ -266,6 +282,23 @@ class OK_Helmet
   messageTime=1.6;
  }
 
+ // Use the same sight ray as the helmet. A pinned mark survives panning
+ // and leaving F11. Without a mark aim through the live centre pixel.
+ bool GunSight(out vector aim,out IEntity subject)
+ {
+  if (locked)
+  {
+   if (!CanCue()) return false;
+   aim=point;
+   subject=target;
+   return true;
+  }
+  if (!camera || !aircraft) return false;
+  vector eye=Eye();
+  SampleSight(eye+camera.GetTransformAxis(2)*RANGE,aim,subject);
+  return vector.Distance(eye,aim)>=NEAR;
+ }
+
  protected void Acquire(OK_Kit kit)
  {
   vector eye=Eye();
@@ -309,6 +342,7 @@ class OK_Helmet
    else if (ChimeraCharacter.Cast(obj)) kind="PERSON";
   }
   locked=true;
+  lookAway=false;
   checkTime=0;
   missing=0;
   messageTime=0;
@@ -344,8 +378,11 @@ class OK_Helmet
   }
   if (missing>0) {status="MASKED";return;}
   vector local=aircraft.VectorToLocal(direction.Normalized());
-  if (Math.AbsFloat(local[1])<0.999999) azimuth=Math.Atan2(local[0],local[2])*Math.RAD2DEG;
-  elevation=Math.Asin(Math.Clamp(local[1],-1,1))*Math.RAD2DEG;
+  if (!lookAway || !camera)
+  {
+   if (Math.AbsFloat(local[1])<0.999999) azimuth=Math.Atan2(local[0],local[2])*Math.RAD2DEG;
+   elevation=Math.Asin(Math.Clamp(local[1],-1,1))*Math.RAD2DEG;
+  }
   string mode="TRACK";
   if (sensor && sensor.OK_Tracking()) mode="SENSOR LOCK";
   status=mode+"    /    "+kind+"    "+Math.Round(range).ToString()+" m";
@@ -381,11 +418,16 @@ class OK_Helmet
    float wheel=input.GetActionValue("MouseWheel");
    if (wheel>0 && zoom<3) zoom++;
    if (wheel<0 && zoom>0) zoom--;
-   if (!locked)
+   // Motion actions already report this frame's displacement. No time
+   // multiplier, zoom penalty or smoothing. Keep the mark while panning.
+   float dx=input.GetActionValue("OK_HeadX");
+   float dy=input.GetActionValue("OK_HeadY");
+   if (locked && (dx!=0 || dy!=0)) lookAway=true;
+   if (!locked || lookAway)
    {
-    float sensitivity=0.115/Power();
-    azimuth+=input.GetActionValue("OK_HeadX")*sensitivity;
-    elevation=Math.Clamp(elevation-input.GetActionValue("OK_HeadY")*sensitivity,-90,90);
+    float sensitivity=0.115*Speed();
+    azimuth+=dx*sensitivity;
+    elevation=Math.Clamp(elevation-dy*sensitivity,-90,90);
     if (azimuth>180) azimuth-=360;
     if (azimuth<-180) azimuth+=360;
     Move();
@@ -443,13 +485,13 @@ class OK_HelmetOverlay : OK_Hud
   string angles=string.Format("AZ  %1 deg      EL  %2 deg",Math.Round(view.azimuth),Math.Round(view.elevation));
   if (view.Active()) angles+="      "+view.Power().ToString()+"x";
   At(bearing,x,136,angles,WHITE);
-  string hint="Mouse   Look       Wheel   Zoom       F10   Track       Del   Centre       F11   Exit";
-  if (view.locked) hint="F10   Release track       Del   Centre       F11   Switch view       Gun fires forward";
+  string hint="Mouse   Aim     Wheel   Zoom     F10   Lock     V   Weapon     Del   Centre     F11   Exit";
+  if (view.locked) hint="F10   Release     Mouse   Look     V   Weapon     F11   Switch     Left click   Fire";
   At(keysLine,x,h-62,hint,WHITE);
   aim.SetVisible(view.Active());
   if (view.Active()) At(aim,x,y,"+",WHITE);
   marker.SetVisible(false);
-  if (view.Active()) At(marker,x,y,"[     ]",color);
+  if (view.Active() && !view.lookAway) At(marker,x,y,"[     ]",color);
   else if (view.locked)
   {
    vector p=Project(view.point,null);

@@ -1,4 +1,4 @@
-OMEGA KIT 3.13    /    Arma Reforger for Windows
+OMEGA KIT 3.14    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -41,8 +41,9 @@ ACM F-35B LIGHTNING II
   RUNNING. Toggle the helmet HUD and screens separately.
   Use Taxi mode when stationary on level ground with the engine running.
   Close F8 and use W or S. Stop and disable taxi mode before flight.
-  Release the wheel brake and tap Left Shift to add thrust.
-  Tap Left Ctrl up to four times to reach idle, or click Idle.
+  Release the wheel brake. Hold Left Shift to increase thrust or Left
+  Ctrl to decrease it. Release to keep the current setting. You can also
+  hold Thrust + or - in F8, or click Idle to go straight to zero.
   Hold Z with the menu closed to extend the airbrake. Release Z to
   retract it. For hands-free braking, click Airbrake in F8. It stays
   on until you click it again, even if you press and release Z.
@@ -51,17 +52,24 @@ ACM F-35B LIGHTNING II
   and opens the canopy before moving you to clear ground beside the jet.
   Tap V to cycle loaded stations or choose a loaded row in F8. Close F8.
   Hold left click for the cannon. Click once per missile or bomb. Wait
-  for the bay to open if needed. The cannon fires forward.
+  for the bay to open if needed. F10 keeps your selected weapon.
   Change loadouts while stopped. Air Patrol carries missiles, Strike
   carries bombs and Clean leaves the gun.
   Choose Open PCD in F8 for a live panoramic cockpit display. Allow about
   seven seconds for startup. Pick a tab, then use its controls below.
-  Press F11 or choose Helmet 360 in F8. Look around with the mouse and
-  scroll to zoom. Press F10 to track the person, vehicle, object or ground
-  point under the reticle. F10 again releases it. Delete resets the view.
-  F11 returns to the cockpit and keeps the track. TRACK is visual only.
-  SENSOR LOCK means the targeting pod accepted the contact. Weapons still
-  use their own guidance. These keys apply to the ACM jet only.
+  F11 opens Helmet 360. The mouse looks around and the wheel zooms.
+  Use F8 > F11 mouse speed to cycle 1x, 2x, 4x (default), 8x and 16x.
+  Select GUN. In F11 the cannon follows the centre of the view. Hold
+  left click to fire. Tap F10 on a person, vehicle, object or the ground
+  to pin your aim. Look around or leave F11 and the gun stays on that
+  mark. F10 releases it. Delete clears the mark and resets the view.
+  For guided fire, select a missile with V or in F8. Mark a visible target
+  with F10 in F11, then left-click once. You can switch from the gun to
+  a missile without losing the mark. MASKED means the view is blocked.
+  F8 > F10 missile link and Infinite stores start on each time you board.
+  Infinite stores refills fitted missiles and bombs after release. Bombs
+  retain their usual guidance. With missile link off, ACM guides missiles.
+  The helmet controls apply only to the ACM F-35B in single player.
 
 For the BARS objective, equip the mission M112 from your inventory.
 Or press F8, search for M112, right-click DemoBlock M112 and choose
