@@ -61,6 +61,25 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.18 checks
+
+1. Start the ACM F-35B locally and wait for RUNNING. Check that F5 refuses to engage on the ground. Fly level with plenty of clearance. Open the helmet with right-click, mark a vehicle with F10 and press F5. Repeat with F5 first and F10 second. Check the AP strip for direction, radius, ground speed and altitude.
+2. Compare the held values with flight instruments for a full turn around a moving contact. Try zoom, night vision, firing the gun, leaving and re-entering F11 and opening the F8 pilot panel. Confirm the circle follows the F10 mark even when the camera is elsewhere. Check both left and right turns.
+3. Release F10, then lock a different point. Check that the jet flies straight on its last course at the same altitude and speed between locks. Try losing a tracked entity. Check a near-hover orbit and the minimum speed shown. Test F5, steering, thrust and airbrake takeover separately.
+4. Check the ordinary heading hold without a mark. Thrust stays manual until the first orbit. Check that a pilot outside the ACM aircraft has unchanged controls.
+
+### 3.18 observations on Windows, Reforger 1.9.0.42
+
+Tests used injected game actions in a separate Combat Ops Arland profile with ACM 1.0.3. The test staged the jet airborne after engine startup. The first test correctly rejected F5 before startup finished. A first 143-knot orbit completed 469 degrees with a 314 m radius. Firing two single shots, changing helmet views and opening the panel all retained the F10 track.
+
+A faster pass exposed a loss of ground speed at 389 knots. After scaling the correction limits with speed, the retest held a 200 m/s setting on a left turn. From engagement to the first forced slowdown, 75 samples taken every third frame showed a peak speed difference of about 1.9 m/s and an altitude difference under 1.13 m. A simulated 22% loss of speed recovered in under a second. Right-click and F8 preserved the mark. The F8 Orbit button disconnected and re-engaged the assist. A sustained MASKED indication ended the turn and the jet held its course, speed and altitude. A ground mark directly below the jet allowed the orbit to build from rest to 39 knots. Thrust input restored manual control.
+
+A 148-knot right orbit around an M1025 covered 445 degrees. The M1025 moved about 60 m before stopping. Across 236 samples the largest altitude difference was 0.32 m and the largest radius difference was 1.64 m from a 310.47 m setting. The helmet retained F10 through a 40-round burst. Releasing F10 switched to heading hold with the same speed and altitude, then locking again resumed orbit. Roll and airbrake inputs independently returned control to the pilot.
+
+A follow-up on the gun showed that applying aircraft motion for the full game-table flight time pulled rounds behind the mark. The corrected sight treats mount motion as inherited launch velocity. During a 143-knot orbit, a 38-round burst reduced a moving M1025's health from 4,000 to 3,794 by the next sample. Its hull and engine registered damage. F10 stayed locked. An estimate from the nearest usable projectile samples gave a median offset of 1.16 m for 36 paths in that burst, compared with 4.43 m for 37 paths in an earlier burst at a stopped M1025. The runs had different target motion. These estimates describe paths near the mark and cannot establish a general hit rate.
+
+The tests covered selected frames in a scripted session. Physical key presses, long sorties, every loadout and high-speed targets remain unverified. The diagnostic scenario logged resupply and instigator errors, and ACM reported a missing sonic boom sound component. No Omega script errors appeared on the final orbit run.
+
 ## 3.17 checks
 
 1. Fly the ACM F-35B locally. Right-click to enter the helmet, mark a vehicle with F10 and zoom in. Select White Hot, press N, hold it, release and press it again. Expect a single switch to night vision and a return to White Hot with the same lock and zoom. Check Black Hot too. Scroll while holding right mouse. Releasing the button should leave the camera open. Try opening and closing F8 while holding right mouse.

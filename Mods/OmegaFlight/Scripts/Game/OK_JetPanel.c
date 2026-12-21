@@ -114,10 +114,13 @@ modded class OK_Panel
   string park="Park & exit";
   if (c.exiting) park="Cancel exit";
   Button(34,632,210,9,park);
-  PilotButton(256,632,210,50,"Autopilot   F5",c.autoPilot);
+  string ap="Autopilot   F5";
+  if (c.orbiting || (!c.autoPilot && c.view.locked)) ap="Orbit   F5";
+  PilotButton(256,632,210,50,ap,c.autoPilot);
   PilotButton(34,705,210,48,"Vision   /   "+c.view.VisionLabel());
   PilotButton(256,705,210,49,"Zoom detail",c.view.detail);
-  Line("Hold L Shift or L Ctrl to adjust thrust.",34,765,432,20,PAPER);
+  if (c.autoPilot) Line(c.holdLabel,34,765,432,18,GREEN,true);
+  else Line("F10 lock + F5 orbits at your current speed.",34,765,432,19,PAPER);
   Line("Hold Z for airbrake or Space for wheel brake.",34,795,432,19,MUTED);
 
   string screen="OFF";

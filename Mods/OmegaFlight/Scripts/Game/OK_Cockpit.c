@@ -230,14 +230,20 @@ class OK_CannonSight : OK_HeadPrediction
   BaseMuzzleComponent muzzle=weapon.GetCurrentMuzzle();
   float speed=weapon.GetInitialProjectileSpeed()*muzzle.GetBulletInitSpeedCoef();
   if (speed<=1) return axis;
-  // Native cannon rounds inherit aircraft motion. Account for it even
-  // when the helmet is fixed to a stationary patch of ground.
-  vector relative;
+  // The game adds mount velocity once at launch. Applying aircraft
+  // motion for the whole table flight time overcorrects in a turn.
+  vector targetSpeed;
   if (subject && subject.GetPhysics() && (Vehicle.Cast(subject) || ChimeraCharacter.Cast(subject)))
-   relative=subject.GetPhysics().GetVelocity();
-  if (jet.GetPhysics()) relative-=jet.GetPhysics().GetVelocityAt(origin);
-  if (Predict(muzzle,speed,0,0,origin,aim,relative,Wind())) return point-origin;
-  return axis+relative*(axis.Length()/speed);
+   targetSpeed=subject.GetPhysics().GetVelocity();
+  if (Predict(muzzle,speed,0,0,origin,aim,targetSpeed,Wind())) axis=point-origin;
+  else axis+=targetSpeed*(axis.Length()/speed);
+  if (!jet.GetPhysics() || axis.LengthSq()<1) return axis;
+  vector path=axis.Normalized();
+  vector inherited=jet.GetPhysics().GetVelocityAt(origin);
+  vector lateral=inherited-path*vector.Dot(inherited,path);
+  float alongSq=speed*speed-lateral.LengthSq();
+  if (alongSq<=0) return axis;
+  return path*Math.Sqrt(alongSq)-lateral;
  }
 }
 
@@ -463,11 +469,11 @@ class OK_Cockpit
   else view.Stop();
  }
 
- // Single-player flight assist. Capture the current horizontal heading
- // and MSL altitude. Leave forward speed and engine power to the pilot.
- bool autoPilot;
+ // Single-player flight assist. A new F10 mark turns heading hold into
+ // an orbit. The camera can pan or close without moving the orbit centre.
+ bool autoPilot,orbiting;
  protected vector holdForward;
- protected float holdY;
+ protected float holdY,holdSpeed,orbitRadius,orbitSide;
  protected bool wasAuto,manualStick;
  protected float pitchAxis,rollAxis,yawAxis;
  string holdLabel;
@@ -481,16 +487,62 @@ class OK_Cockpit
   return at[1]-Math.Max(world.GetSurfaceY(at[0],at[2]),world.GetOceanBaseHeight())>8;
  }
 
+ protected void EndAuto()
+ {
+  autoPilot=false;
+  orbiting=false;
+  holdSpeed=0;
+  holdLabel="";
+ }
+
+ protected void ShowHold()
+ {
+  int feet=Math.Round((holdY-jet.GetWorld().GetOceanBaseHeight())*3.28084);
+  vector bearing=holdForward.VectorToAngles();
+  int hdg=Math.Round(bearing[0]);
+  hdg=(hdg+360)%360;
+  holdLabel="AP   HDG "+hdg.ToString(3);
+  if (orbiting)
+  {
+   string side="R";
+   if (orbitSide<0) side="L";
+   holdLabel="AP   ORBIT "+side+"   "+Math.Round(orbitRadius).ToString()+" M";
+  }
+  if (holdSpeed>0) holdLabel+="   /   "+Math.Round(holdSpeed*1.94384).ToString()+" KT";
+  holdLabel+="   /   "+feet.ToString()+" FT";
+ }
+
+ protected void BeginOrbit()
+ {
+  vector motion=jet.GetPhysics().GetVelocity();
+  motion[1]=0;
+  float speed=motion.Length();
+  // A stationary hover needs forward motion to form a circle.
+  if (holdSpeed<=0) holdSpeed=Math.Max(speed,20);
+  if (speed>5 && vector.Dot(motion,holdForward)>0) holdForward=motion.Normalized();
+  vector inward=view.point-jet.GetOrigin();
+  inward[1]=0;
+  orbitSide=1;
+  if (vector.Dot(vector.Up*holdForward,inward)<0) orbitSide=-1;
+  // Give faster jets more room to turn. Keep distant marks within
+  // useful viewing distance and never pick a zero-radius orbit.
+  float minimum=Math.Min(2000,Math.Max(140,Math.Max(holdSpeed*4,holdSpeed*holdSpeed/22)));
+  orbitRadius=Math.Clamp(inward.Length(),minimum,Math.Max(minimum,1200));
+  orbiting=true;
+  ShowHold();
+ }
+
  protected void ToggleAuto(OK_Kit kit)
  {
   vector currentUp=jet.GetWorldTransformAxis(1);
   if (autoPilot)
   {
-   autoPilot=false;
+   EndAuto();
    feedback="Autopilot off. Manual flight.";
   }
   else if (!CanHold()) feedback="Start the engine and climb above 8 m to engage autopilot.";
   else if (currentUp[1]<0.55) feedback="Bring the wings closer to level before engaging autopilot.";
+  else if (view.locked && (speedBrake || brakeHeld)) feedback="Release the airbrake before starting an orbit.";
   else
   {
    holdForward=jet.GetWorldTransformAxis(2);
@@ -498,41 +550,103 @@ class OK_Cockpit
    holdForward.Normalize();
    vector position=jet.GetOrigin();
    holdY=position[1];
-   vector bearing=holdForward.VectorToAngles();
-   int hdg=Math.Round(bearing[0]);
-   hdg=(hdg+360)%360;
-   int feet=Math.Round((holdY-jet.GetWorld().GetOceanBaseHeight())*3.28084);
-   holdLabel="AP    HDG "+hdg.ToString(3)+"    /    "+feet.ToString()+" FT";
    autoPilot=true;
+   if (view.CanCue()) BeginOrbit();
+   else ShowHold();
    feedback=holdLabel+"    /    Steer to resume manual control.";
    if (controls) controls.SetCommand(0,0,0);
   }
   if (!kit.open) kit.Notice(feedback);
  }
 
+ // The desired course is tangent on the circle. Blend towards or away
+ // from the centre off the circle, then compensate for lateral motion
+ // of a tracked contact without adding to the pilot's ground speed.
+ protected float OrbitCourse(float speed,float step)
+ {
+  vector radial=jet.GetOrigin()-view.point;
+  radial[1]=0;
+  float distance=radial.Length();
+  if (distance>1) radial=radial/distance;
+  else radial=(vector.Up*holdForward)*(-orbitSide);
+  vector tangent=(vector.Up*radial)*orbitSide;
+  float correction=Math.Clamp((orbitRadius-distance)*2.5/orbitRadius,-2.5,2.5);
+  vector course=(tangent+radial*correction).Normalized();
+  if (view.target && !view.target.IsDeleted() && view.target.GetPhysics())
+  {
+   vector drift=view.target.GetPhysics().GetVelocity();
+   drift[1]=0;
+   drift-=course*vector.Dot(drift,course);
+   float cap=0.75*speed;
+   if (drift.LengthSq()>cap*cap) drift=drift.Normalized()*cap;
+   course=(course*Math.Sqrt(Math.Max(0,speed*speed-drift.LengthSq()))+drift).Normalized();
+  }
+  vector right=vector.Up*holdForward;
+  float error=Math.Atan2(vector.Dot(right,course),vector.Dot(holdForward,course));
+  float limit=Math.Clamp(2*speed/orbitRadius,0.25,0.6)*step;
+  float angle=Math.Clamp(error,-limit,limit);
+  holdForward=(holdForward*Math.Cos(angle)+right*Math.Sin(angle)).Normalized();
+  return angle/step;
+ }
+
  protected void HoldFlight(OK_Kit kit,float dt)
  {
-  if (!autoPilot) return;
+  if (!autoPilot || dt<=0) return;
   if (!CanHold() || kit.player.GetCharacterController().IsUnconscious())
   {
-   autoPilot=false;
+   EndAuto();
    feedback="Autopilot disconnected.";
    if (!kit.open) kit.Notice(feedback);
    return;
   }
+  if (kit.open && view.locked) view.Follow(dt);
+  if (!orbiting && view.CanCue() && !brakeHeld && !speedBrake)
+  {
+   BeginOrbit();
+   feedback=holdLabel;
+  }
+  else if (orbiting && !view.locked)
+  {
+   // Roll out on the last tangent. Never return to the original
+   // heading or keep chasing stale coordinates after losing a mark.
+   orbiting=false;
+   ShowHold();
+   feedback="Orbit ended. Holding course, speed and altitude.";
+   if (!kit.open) kit.Notice(feedback);
+  }
+
+  float step=Math.Min(dt,0.1);
   Physics body=jet.GetPhysics();
+  vector velocity=body.GetVelocity();
+  float yawRate=0;
+  if (holdSpeed>0)
+  {
+   vector horizontal=velocity;
+   horizontal[1]=0;
+   float speed=horizontal.Length();
+   // ACM's drag and lift grow rapidly with speed. A fixed limit
+   // cannot offset even ordinary drag on the faster passes.
+   float speedStep=Math.Max(12,0.0025*holdSpeed*holdSpeed)*step;
+   speed+=Math.Clamp(holdSpeed-speed,-speedStep,speedStep);
+   if (orbiting) yawRate=OrbitCourse(speed,step);
+   float vertical=velocity[1];
+   velocity=holdForward*speed;
+   velocity[1]=vertical;
+  }
   vector fwd=jet.GetWorldTransformAxis(2);
   vector up=jet.GetWorldTransformAxis(1);
-  vector level=vector.Up;
-  vector error=fwd*holdForward + up*level;
-  vector turn=error*1.8;
+  float bank=Math.Clamp(Math.Atan2(yawRate*holdSpeed,9.81),-0.65,0.65);
+  vector desiredUp=vector.Up*Math.Cos(bank)+(vector.Up*holdForward)*Math.Sin(bank);
+  vector error=fwd*holdForward + up*desiredUp;
+  vector turn=error*1.8+vector.Up*yawRate;
   if (turn.LengthSq()>0.81) turn=turn.Normalized()*0.9;
   body.SetAngularVelocity(vector.Lerp(body.GetAngularVelocity(),turn,Math.Clamp(dt*12,0,1)));
 
-  vector velocity=body.GetVelocity();
   vector position=jet.GetOrigin();
-  float climb=Math.Clamp((holdY-position[1])*0.85,-12,12);
-  float limit=28*Math.Clamp(dt,0,0.1);
+  float gain=0.85;
+  if (holdSpeed>0) gain=1.5;
+  float climb=Math.Clamp((holdY-position[1])*gain,-12,12);
+  float limit=Math.Max(28,0.0035*holdSpeed*holdSpeed)*step;
   velocity[1]=velocity[1]+Math.Clamp(climb-velocity[1],-limit,limit);
   body.SetVelocity(velocity);
  }
@@ -571,7 +685,7 @@ class OK_Cockpit
   bool steer=Math.AbsFloat(pitch)>0.08 || Math.AbsFloat(roll)>0.08 || Math.AbsFloat(yaw)>0.08;
   if (autoPilot && !view.Active() && CharacterControllerComponent.GetMouseControlAircraft())
    steer=steer || Math.AbsFloat(input.GetActionValue("MouseX"))>0.2 || Math.AbsFloat(input.GetActionValue("MouseY"))>0.2;
-  if (autoPilot && steer) ToggleAuto(kit);
+  if (autoPilot && (steer || (holdSpeed>0 && brakeHeld))) ToggleAuto(kit);
   if (autoPilot || !view.Active() || !controls) {ReleaseStick();return;}
   if (!manualStick && !steer) return;
   pitchAxis=ACMF_FlightMath.RateLimit(pitchAxis,pitch,4,dt);
@@ -591,6 +705,7 @@ class OK_Cockpit
   bool decrease=input.GetActionValue("ACM_ThrustDown")>0.5;
   if (increase!=decrease)
   {
+   if (holdSpeed>0) ToggleAuto(kit);
    float change=0.4*Math.Clamp(dt,0,0.1);
    if (decrease) change=-change;
    AdjustThrust(change);
@@ -1013,6 +1128,7 @@ class OK_Cockpit
   else if (aimedGun) label="F11   "+label;
   else if (view.CanCue() && GroupRack(Group(),true)) label="F10   "+label;
   if (!weaponHint.IsEmpty()) label=weaponHint;
+  if (orbiting) return "ORBIT    /    "+label;
   if (autoPilot) return "AP    /    "+lever+"     "+label;
   return "F8    /    "+lever+"     "+label;
  }
@@ -1072,6 +1188,7 @@ class OK_Cockpit
    if (id==40) kit.Close();
    return;
   }
+  if (holdSpeed>0 && (id==6 || id==7 || id==22 || id==23)) ToggleAuto(kit);
   switch (id)
   {
    case 3:

@@ -529,7 +529,7 @@ class OK_Helmet
   if (sensor) sensor.OK_Cue(kit.player,point,target);
  }
 
- protected void Follow(float dt)
+ void Follow(float dt)
  {
   bool lost=entityTrack && (!target || target.IsDeleted());
   if (!lost && target) point=target.CoordToParent(anchor);
@@ -745,8 +745,9 @@ class OK_HelmetOverlay : OK_Hud
   if (showFlight)
   {
    string tips="W/S   Pitch      A/D   Roll      Q/E   Yaw      L Alt + mouse   Fly      F5   Autopilot";
+   if (view.locked) tips="F5   Orbit F10 target      W/S   Pitch      A/D   Roll      Q/E   Yaw      L Alt + mouse   Fly";
    if (view.steering) tips="MOUSE FLIGHT      /      Release Left Alt to look around";
-   if (pilot.autoPilot) tips=pilot.holdLabel+"       F5   Release       Steer for manual flight";
+   if (pilot.autoPilot) tips=pilot.holdLabel+"       F5 or steer   Manual flight";
    At(flightLine,x,h-108,tips,GREEN);
   }
   aim.SetVisible(view.Active());
