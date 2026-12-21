@@ -61,6 +61,21 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.19 checks
+
+1. In the ACM F-35B, open F8 on the ground and check the loadout choices. Fly level and mark a moving vehicle with F10 from the helmet. Zoom in, engage autopilot with F5 and open F8. Expect Orbit in place of Loadout with measured and selected radius, speed and altitude.
+2. Click, hold and scroll on the three rows. Check that NOW changes as the jet reaches SET. Compare the header ground speed and NOW on each redraw. Check both directions with the aircraft in the air. The selected direction changes immediately. Let the aircraft complete the turn before checking the radius.
+3. Close F8 and check zoom, vision, F10 and orbit status. Reopen it, select the opposite direction and change all three values again. Release F10, fly straight, then lock another mark. The requested settings should carry over until manual takeover.
+4. Try the limits. Increasing speed can expand a tight circle. Verify that the lower altitude limit considers the ground below the jet and that holding a button stops when you release it or leave that button. Verify F5, manual steering, thrust and the airbrake can still disengage the assist.
+
+### 3.19 observations on Windows, Reforger 1.9.0.42
+
+Combat Ops Arland tests used an isolated profile with injected pilot input and panel pointer events. The ground panel showed Loadout. In flight the same area showed Orbit. The helmet resumed in 8x night vision after F8. The tests changed the radius, speed, altitude and direction with an active F10 mark. Aircraft position and velocity samples confirmed both the turn direction and the change in flight values.
+
+With the pilot still tracking an M1025, the first change selected 500 m, 155 kt, 1,600 ft and anticlockwise. The next selected 450 m, 150 kt, 1,500 ft and clockwise. In two settled intervals covering about 93 and 92 degrees, the largest radius errors were 0.36 and 0.83 m respectively. Radius temporarily varied more while reversing. AP stayed engaged during the edits, intentional F10 release and re-lock. The same settings returned on re-lock. Holding the radius increase button advanced the request from 450 to 650 m. F5 disconnected normally.
+
+Scripted limit checks reached 3,500 m, 600 kt and 12,000 ft. At 600 kt the minimum radius was about 1,235 m. At the slowest setting it was 140 m. These are control limits. The tests did not fly a full orbit at every combination or use a physical mouse. No Omega script errors appeared during the final test. The diagnostic scenario also logged unrelated resupply, instigator and sound component errors.
+
 ## 3.18 checks
 
 1. Start the ACM F-35B locally and wait for RUNNING. Check that F5 refuses to engage on the ground. Fly level with plenty of clearance. Open the helmet with right-click, mark a vehicle with F10 and press F5. Repeat with F5 first and F10 second. Check the AP strip for direction, radius, ground speed and altitude.

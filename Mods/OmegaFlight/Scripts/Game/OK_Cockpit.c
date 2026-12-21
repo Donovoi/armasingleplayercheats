@@ -465,8 +465,16 @@ class OK_Cockpit
   weaponHint="";
   ReleaseStick();
   view.CancelButtons();
-  if (preserve) view.LeaveCamera();
-  else view.Stop();
+  if (preserve)
+  {
+   if (orbiting && view.Active()) resumeZoom=view.zoom;
+   view.LeaveCamera();
+  }
+  else
+  {
+   resumeZoom=-1;
+   view.Stop();
+  }
  }
 
  // Single-player flight assist. A new F10 mark turns heading hold into
@@ -477,6 +485,93 @@ class OK_Cockpit
  protected bool wasAuto,manualStick;
  protected float pitchAxis,rollAxis,yawAxis;
  string holdLabel;
+
+ // Keep manual choices while the pilot changes F10 marks. F5 off
+ // returns the next engagement to automatic radius and turn selection.
+ protected float requestedRadius,commandSpeed;
+ protected bool selectedSide;
+ protected int resumeZoom=-1;
+ static const float KNOTS=1.94384;
+ static const float FEET=3.28084;
+
+ float OrbitSetting(int row)
+ {
+  if (row==0) return orbitRadius;
+  if (row==1) return holdSpeed*KNOTS;
+  return (holdY-jet.GetWorld().GetOceanBaseHeight())*FEET;
+ }
+
+ float OrbitReading(int row)
+ {
+  vector value=jet.GetOrigin();
+  if (row==2) return (value[1]-jet.GetWorld().GetOceanBaseHeight())*FEET;
+  if (row==1)
+  {
+   value=jet.GetPhysics().GetVelocity();
+   value[1]=0;
+   return value.Length()*KNOTS;
+  }
+  value-=view.point;
+  value[1]=0;
+  return value.Length();
+ }
+
+ bool Clockwise() {return orbitSide>0;}
+
+ // Reach the next round value even when the first setpoint was
+ // captured between ticks. Never step backwards at a limit.
+ protected float StepOrbit(float value,float increment,int direction,float low,float high)
+ {
+  float tick=Math.Round(value)/increment;
+  if (direction>0) return Math.Max(value,Math.Min(high,(Math.Floor(tick)+1)*increment));
+  return Math.Min(value,Math.Max(low,(Math.Ceil(tick)-1)*increment));
+ }
+
+ protected float MinimumRadius()
+ {
+  // Keep angular speed within the course controller's turn budget.
+  return Math.Max(140,holdSpeed*4);
+ }
+
+ protected void ChangeOrbit(int id)
+ {
+  if (!autoPilot || !orbiting || !view.locked) return;
+  int direction=1;
+  if (id%2==1) direction=-1;
+  if (id==51 || id==52)
+  {
+   requestedRadius=StepOrbit(orbitRadius,25,direction,MinimumRadius(),3500);
+   orbitRadius=requestedRadius;
+   if (orbitRadius<=MinimumRadius()+0.01) feedback="Minimum radius at this speed. Reduce the orbit speed for a tighter circle.";
+   else if (orbitRadius>=3500) feedback="Maximum orbit radius is 3500 m.";
+  }
+  else if (id==53 || id==54)
+  {
+   if (requestedRadius<=0) requestedRadius=orbitRadius;
+   holdSpeed=StepOrbit(OrbitSetting(1),5,direction,20*KNOTS,600)/KNOTS;
+   orbitRadius=Math.Max(requestedRadius,MinimumRadius());
+   if (orbitRadius>requestedRadius) feedback="Radius increased to allow room for this speed.";
+   else if (holdSpeed<=20.01 || OrbitSetting(1)>=599.99) feedback="Orbit speed range is 39 to 600 kt.";
+  }
+  else if (id==55 || id==56)
+  {
+   BaseWorld world=jet.GetWorld();
+   vector pos=jet.GetOrigin();
+   float sea=world.GetOceanBaseHeight();
+   float floorFeet=Math.Max(0,world.GetSurfaceY(pos[0],pos[2])-sea)*FEET+100;
+   holdY=sea+StepOrbit(OrbitSetting(2),100,direction,floorFeet,12000)/FEET;
+   if (OrbitSetting(2)<=floorFeet+0.1) feedback="Lower limit at this position. Check terrain around the whole orbit.";
+   else if (OrbitSetting(2)>=11999) feedback="Maximum orbit setting is 12000 ft above sea level.";
+  }
+  else
+  {
+   selectedSide=true;
+   orbitSide=1;
+   if (id==58) orbitSide=-1;
+  }
+  ShowHold();
+  if (feedback.IsEmpty()) feedback="Orbit updated. Check clearance around the circle. MSL is altitude above sea level.";
+ }
 
  protected bool CanHold()
  {
@@ -492,23 +587,26 @@ class OK_Cockpit
   autoPilot=false;
   orbiting=false;
   holdSpeed=0;
+  commandSpeed=0;
+  requestedRadius=0;
+  selectedSide=false;
   holdLabel="";
  }
 
  protected void ShowHold()
  {
-  int feet=Math.Round((holdY-jet.GetWorld().GetOceanBaseHeight())*3.28084);
+  int feet=Math.Round(OrbitSetting(2));
   vector bearing=holdForward.VectorToAngles();
   int hdg=Math.Round(bearing[0]);
   hdg=(hdg+360)%360;
   holdLabel="AP   HDG "+hdg.ToString(3);
   if (orbiting)
   {
-   string side="R";
-   if (orbitSide<0) side="L";
+   string side="CW";
+   if (!Clockwise()) side="CCW";
    holdLabel="AP   ORBIT "+side+"   "+Math.Round(orbitRadius).ToString()+" M";
   }
-  if (holdSpeed>0) holdLabel+="   /   "+Math.Round(holdSpeed*1.94384).ToString()+" KT";
+  if (holdSpeed>0) holdLabel+="   /   "+Math.Round(OrbitSetting(1)).ToString()+" KT";
   holdLabel+="   /   "+feet.ToString()+" FT";
  }
 
@@ -518,16 +616,24 @@ class OK_Cockpit
   motion[1]=0;
   float speed=motion.Length();
   // A stationary hover needs forward motion to form a circle.
-  if (holdSpeed<=0) holdSpeed=Math.Max(speed,20);
+  if (holdSpeed<=0)
+  {
+   holdSpeed=Math.Max(speed,20);
+   commandSpeed=holdSpeed;
+  }
   if (speed>5 && vector.Dot(motion,holdForward)>0) holdForward=motion.Normalized();
   vector inward=view.point-jet.GetOrigin();
   inward[1]=0;
-  orbitSide=1;
-  if (vector.Dot(vector.Up*holdForward,inward)<0) orbitSide=-1;
+  if (!selectedSide)
+  {
+   orbitSide=1;
+   if (vector.Dot(vector.Up*holdForward,inward)<0) orbitSide=-1;
+  }
   // Give faster jets more room to turn. Keep distant marks within
   // useful viewing distance and never pick a zero-radius orbit.
-  float minimum=Math.Min(2000,Math.Max(140,Math.Max(holdSpeed*4,holdSpeed*holdSpeed/22)));
-  orbitRadius=Math.Clamp(inward.Length(),minimum,Math.Max(minimum,1200));
+  float minimum=Math.Min(2000,Math.Max(MinimumRadius(),holdSpeed*holdSpeed/22));
+  if (requestedRadius>0) orbitRadius=Math.Max(requestedRadius,MinimumRadius());
+  else orbitRadius=Math.Clamp(inward.Length(),minimum,Math.Max(minimum,1200));
   orbiting=true;
   ShowHold();
  }
@@ -557,6 +663,7 @@ class OK_Cockpit
    if (controls) controls.SetCommand(0,0,0);
   }
   if (!kit.open) kit.Notice(feedback);
+  if (orbiting) feedback="";
  }
 
  // The desired course is tangent on the circle. Blend towards or away
@@ -583,7 +690,14 @@ class OK_Cockpit
   }
   vector right=vector.Up*holdForward;
   float error=Math.Atan2(vector.Dot(right,course),vector.Dot(holdForward,course));
-  float limit=Math.Clamp(2*speed/orbitRadius,0.25,0.6)*step;
+  // Pick a consistent turn at a reversed tangent. Turn out on
+  // tight circles, in on wide ones to stay within F10 range.
+  if (Math.AbsFloat(error)>2.65)
+  {
+   error=orbitSide*Math.AbsFloat(error);
+   if (orbitRadius>2000) error=-error;
+  }
+  float limit=Math.Clamp(2*speed/orbitRadius+0.30*Math.AbsFloat(error),0.25,0.6)*step;
   float angle=Math.Clamp(error,-limit,limit);
   holdForward=(holdForward*Math.Cos(angle)+right*Math.Sin(angle)).Normalized();
   return angle/step;
@@ -603,7 +717,7 @@ class OK_Cockpit
   if (!orbiting && view.CanCue() && !brakeHeld && !speedBrake)
   {
    BeginOrbit();
-   feedback=holdLabel;
+   feedback="";
   }
   else if (orbiting && !view.locked)
   {
@@ -626,8 +740,10 @@ class OK_Cockpit
    float speed=horizontal.Length();
    // ACM's drag and lift grow rapidly with speed. A fixed limit
    // cannot offset even ordinary drag on the faster passes.
-   float speedStep=Math.Max(12,0.0025*holdSpeed*holdSpeed)*step;
-   speed+=Math.Clamp(holdSpeed-speed,-speedStep,speedStep);
+   // Ramp the requested speed separately from the correction for drag.
+   commandSpeed+=Math.Clamp(holdSpeed-commandSpeed,-12*step,12*step);
+   float speedStep=Math.Max(12,0.0025*commandSpeed*commandSpeed)*step;
+   speed+=Math.Clamp(commandSpeed-speed,-speedStep,speedStep);
    if (orbiting) yawRate=OrbitCourse(speed,step);
    float vertical=velocity[1];
    velocity=holdForward*speed;
@@ -635,7 +751,7 @@ class OK_Cockpit
   }
   vector fwd=jet.GetWorldTransformAxis(2);
   vector up=jet.GetWorldTransformAxis(1);
-  float bank=Math.Clamp(Math.Atan2(yawRate*holdSpeed,9.81),-0.65,0.65);
+  float bank=Math.Clamp(Math.Atan2(yawRate*commandSpeed,9.81),-0.65,0.65);
   vector desiredUp=vector.Up*Math.Cos(bank)+(vector.Up*holdForward)*Math.Sin(bank);
   vector error=fwd*holdForward + up*desiredUp;
   vector turn=error*1.8+vector.Up*yawRate;
@@ -646,7 +762,7 @@ class OK_Cockpit
   float gain=0.85;
   if (holdSpeed>0) gain=1.5;
   float climb=Math.Clamp((holdY-position[1])*gain,-12,12);
-  float limit=Math.Max(28,0.0035*holdSpeed*holdSpeed)*step;
+  float limit=Math.Max(28,0.0035*commandSpeed*commandSpeed)*step;
   velocity[1]=velocity[1]+Math.Clamp(climb-velocity[1],-limit,limit);
   body.SetVelocity(velocity);
  }
@@ -701,6 +817,15 @@ class OK_Cockpit
   bool allow=ControlsAvailable(kit,input);
   UpdateBrake(kit,allow && input.GetActionValue("OK_Airbrake")>0.5);
   if (!allow) {SuspendPilot(kit.open && !exiting);return;}
+  if (resumeZoom>=0)
+  {
+   if (orbiting && view.locked && !view.Active())
+   {
+    view.zoom=resumeZoom;
+    view.Toggle(kit,this);
+   }
+   resumeZoom=-1;
+  }
   bool increase=input.GetActionValue("ACM_ThrustUp")>0.5;
   bool decrease=input.GetActionValue("ACM_ThrustDown")>0.5;
   if (increase!=decrease)
@@ -1188,6 +1313,7 @@ class OK_Cockpit
    if (id==40) kit.Close();
    return;
   }
+  if (id>=51 && id<=58) {ChangeOrbit(id);return;}
   if (holdSpeed>0 && (id==6 || id==7 || id==22 || id==23)) ToggleAuto(kit);
   switch (id)
   {
@@ -1286,7 +1412,12 @@ class OK_Cockpit
     else view.ChangeSpeed();
     feedback="F11 mouse speed    /    "+view.SpeedLabel()+"        Hold right click and scroll in F11 to adjust.";
     break;
-   case 28: kit.Close();view.Toggle(kit,this);break;
+   case 28:
+    kit.Close();
+    if (resumeZoom>=0) view.zoom=resumeZoom;
+    resumeZoom=-1;
+    view.Toggle(kit,this);
+    break;
    case 27:
     if (!taxi || !taxi.CanToggle(kit.player)) {feedback="Stop on level ground with the engine running and gear down.";break;}
     parking=false;

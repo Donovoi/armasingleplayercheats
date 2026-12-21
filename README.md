@@ -1,4 +1,4 @@
-# Omega Kit 3.18
+# Omega Kit 3.19
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -53,9 +53,10 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 | Panoramic cockpit display | Select **Open PCD** in F8. Pick one of the ten tabs above the live screen. The power-on test takes about seven seconds. The page name, remaining startup time and brightness appear at the top. Controls below the screen depend on the page. **Pilot controls** takes you back. |
 | Look around | While piloting, **right-click** or press **F11** to enter or exit the helmet. You can also open it with **F8 → Helmet**. Move the mouse to look up, behind or straight down. Scroll to zoom from 1x to 64x. **Delete** clears tracking, centres the view and resets zoom. |
 | Fly in helmet view | **W / S** pitch down / up, **A / D** roll left / right and **Q / E** yaw left / right. Hold **Left Alt** and move the mouse to steer without panning off an F10 mark. Release Left Alt to look around. **Left Shift / Left Ctrl** change thrust. |
-| Orbit a target | In level flight, **right-click** or press **F11**, centre the target and tap **F10**. Press **F5** or choose **Orbit** in F8. The jet circles the mark at the captured ground speed and altitude. Pan, zoom, change vision or fire normally. **ORBIT L/R** shows the turn direction, radius in metres, speed in knots and altitude in feet above sea level. |
+| Orbit a target | In level flight, **right-click** or press **F11**, centre the target and tap **F10**. Press **F5** or choose **Orbit** in F8. The jet circles the mark at the captured ground speed and altitude. Pan, zoom, change vision or fire normally. **ORBIT CW/CCW** shows the turn direction, radius in metres, speed in knots and altitude in feet above sea level. |
+| Adjust an active orbit | Press **F8**. The **Orbit** panel replaces Loadout in the middle column during an orbit. **Now** is measured and **Set** is requested. Click or hold **− / +** or scroll over a row. Radius moves to the next 25 m mark, ground speed to the next 5 kt and altitude to the next 100 ft above mean sea level (MSL). Choose **Clockwise** or **Anticlockwise** to reverse. Changes apply immediately. Closing F8 returns you to your previous helmet zoom if you opened it from a tracked orbit. |
 | Hold heading and altitude | With the engine running, climb above 8 m and bring the wings near level. Without a lock, **F5** or **F8 → Autopilot** holds heading and altitude with manual thrust. An F10 lock then starts an orbit. Press **F5** again or steer to take over. |
-| Change orbit target | Tap **F10** to release. The jet levels out on its current course and holds speed and altitude. Lock another mark to circle it. Losing a track has the same effect as releasing it. Leaving the helmet keeps the mark and orbit. |
+| Change orbit target | Tap **F10** to release. The jet levels out on its current course and holds speed and altitude. Lock another mark to circle it. Losing a track has the same effect as releasing it. Leaving the helmet keeps the mark and orbit. Your manual settings carry over to the next F10 lock until you disengage autopilot. |
 | Change vision | In the helmet, press **N** for night vision and **N** again for the previous mode. **Left Ctrl + N** is the ACM nozzle shortcut. Press **Page Up** to cycle Normal, White Hot, Black Hot, Night Vision, then Normal. **Page Down** goes backwards. You can also use the **Vision** button on the F8 pilot panel. Switching in the helmet keeps zoom and F10 tracking. |
 | See finer detail | Keep an **F10** lock centred and zoom to **8x** or higher. **DETAIL** appears when the camera moves closer. **F8 → Zoom detail** switches this on or off and saves the setting. |
 | Adjust sensitivity | Hold **right mouse** and scroll in F11. Releasing the button after scrolling leaves the helmet open. You can also use **− / +** beside **F8 → F11 mouse speed**. Speed ranges from 0.25x to 16x and starts at 4x. **Zoom precision** starts on and reduces angular movement as you zoom in. Switch it off for the same turning angle at every magnification. Both preferences are saved in the local profile. |
@@ -77,6 +78,8 @@ ACM F-35B 1.0.3 accepts the brake command but has no flight surface assigned to 
 The displayed speed is ground speed in knots. Vertical speed is in feet per minute. Terrain height excludes structures. The key hints assume default bindings. The aircraft mod supplies the flight model, weapons, avionics and cockpit graphics. In the runway test the jet moved under **Taxi mode**. A full-thrust test from rest with that mode off barely moved the jet. A complete takeoff and landing remains unverified.
 
 Orbit follows the F10 mark, including a moving vehicle. It starts from the horizontal distance to the mark, limits wide circles and gives faster jets more turning room. From a hover or slow flight, it accelerates to a minimum of about 39 knots. A fast contact can outrun the circle. While speed hold is active, changing thrust or using the airbrake returns you to manual flight. Your previous thrust setting stays in place until you adjust it.
+
+The panel allows up to 3,500 m radius, 600 kt and 12,000 ft MSL. The minimum radius starts at 140 m and rises with speed. If the jet needs more room, it widens the circle and shows the new setting. Reducing speed allows it to tighten again. The descent control stops at 100 ft above the terrain directly below the jet. Allow room to reverse direction. The jet can temporarily travel inside or outside the set radius while turning around.
 
 Autopilot holds altitude above sea level. Check terrain and obstacles along the entire circle. It cannot follow terrain, fly routes, take off or land. It disengages on loss of engine power, insufficient ground clearance or loss of pilot control.
 
@@ -263,7 +266,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.18.zip
+python tools/build.py --zip Omega-Kit-3.19.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

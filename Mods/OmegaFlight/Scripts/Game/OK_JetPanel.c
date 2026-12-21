@@ -80,6 +80,35 @@ modded class OK_Panel
   Line("F8    /    CLOSE",1146,866,240,20,ACCENT,true,true);
  }
 
+ // The grounded loadout selector and airborne orbit controls share
+ // this space. The two columns let the pilot see the jet settle.
+ protected void OrbitPanel(OK_Cockpit c)
+ {
+  int x=494;
+  Box(x,438,432,44,TILE);
+  Box(x,438,4,44,GREEN);
+  Line("ORBIT",x+18,442,124,21,PAPER,true);
+  Line("NOW",x+172,442,100,18,PAPER,true,false,true);
+  Line("SET",x+272,442,98,18,GREEN,true,false,true);
+  for (int row=0;row<3;row++)
+  {
+   int y=490+row*52;
+   int minus=51+2*row;
+   Tile(x,y,52,46,minus,HOT);
+   Line("-",x,y+4,52,26,PAPER,true,false,true);
+   Tile(x+380,y,52,46,minus+1,HOT);
+   Line("+",x+380,y+4,52,26,PAPER,true,false,true);
+   string label="Radius   m";
+   if (row==1) label="Speed   kt";
+   if (row==2) label="MSL   ft";
+   Line(label,x+65,y+5,112,20,PAPER);
+   Line(Math.Round(c.OrbitReading(row)).ToString(),x+172,y+5,100,22,PAPER,true,false,true);
+   Line(Math.Round(c.OrbitSetting(row)).ToString(),x+272,y+5,98,22,GREEN,true,false,true);
+  }
+  PilotButton(x,646,210,57,"Clockwise",c.Clockwise());
+  PilotButton(x+222,646,210,58,"Anticlockwise",!c.Clockwise());
+ }
+
  override void Draw(OK_Kit kit)
  {
   OK_Cockpit c=kit.cockpit;
@@ -90,7 +119,7 @@ modded class OK_Panel
   Line("F-35B    /    LIGHTNING II",32,22,480,32,PAPER,true);
   Line("ACM    /    PILOT CONTROLS",34,58,420,18,GREEN,true);
   Line(c.Summary(),462,26,526,24,ACCENT,true,false,true);
-  Line(kit.flight.navigation,462,58,526,19,MUTED,true,false,true);
+  if (kit.flight.Sample(c.jet,0.1)) Line(kit.flight.navigation,462,58,526,19,MUTED,true,false,true);
   Button(1040,27,205,2,"Item menu");
   Button(1257,27,129,1,"Close    x");
 
@@ -121,7 +150,8 @@ modded class OK_Panel
   PilotButton(256,705,210,49,"Zoom detail",c.view.detail);
   if (c.autoPilot) Line(c.holdLabel,34,765,432,18,GREEN,true);
   else Line("F10 lock + F5 orbits at your current speed.",34,765,432,19,PAPER);
-  Line("Hold Z for airbrake or Space for wheel brake.",34,795,432,19,MUTED);
+  if (c.orbiting) Line("Use the orbit controls to stay on autopilot.",34,795,432,19,MUTED);
+  else Line("Hold Z for airbrake or Space for wheel brake.",34,795,432,19,MUTED);
 
   string screen="OFF";
   if (c.mainScreen) screen=c.mainScreen.OK_Status();
@@ -134,13 +164,17 @@ modded class OK_Panel
   PilotButton(716,299,210,26,"Brightness   +");
   PilotButton(494,362,210,24,"Instruments",kit.flight.enabled);
   PilotButton(716,362,210,27,"Taxi mode",c.taxi && c.taxi.IsTaxiActive());
-  string loadout;
-  if (c.arm && c.arm.GetCurrentLoadout()>=0) loadout=c.arm.GetLoadoutName(c.arm.GetCurrentLoadout());
-  PilotHeading(494,438,"LOADOUT",loadout);
-  if (c.arm)
+  if (c.orbiting) OrbitPanel(c);
+  else
   {
-   for (int i=0;i<Math.Min(6,c.arm.GetLoadoutCount());i++)
-    PilotButton(494+222*(i%2),494+63*Math.Floor(i/2),210,100+i,c.arm.GetLoadoutName(i),c.arm.GetCurrentLoadout()==i);
+   string loadout;
+   if (c.arm && c.arm.GetCurrentLoadout()>=0) loadout=c.arm.GetLoadoutName(c.arm.GetCurrentLoadout());
+   PilotHeading(494,438,"LOADOUT",loadout);
+   if (c.arm)
+   {
+    for (int i=0;i<Math.Min(6,c.arm.GetLoadoutCount());i++)
+     PilotButton(494+222*(i%2),494+63*Math.Floor(i/2),210,100+i,c.arm.GetLoadoutName(i),c.arm.GetCurrentLoadout()==i);
+   }
   }
   PilotButton(494,705,210,29,"Open PCD");
   PilotButton(716,705,210,28,"Helmet   RMB / F11");
@@ -166,16 +200,17 @@ modded class OK_Panel
 
   Box(0,842,1420,86,TILE);
   string note=c.feedback;
+  if (c.orbiting && note.IsEmpty()) note="Click or hold + and - to adjust. You can also scroll over a row. MSL is altitude above sea level.";
   if (note.IsEmpty()) note="F11 aims the gun. F10 pins the target. V cycles weapons. Left click fires.";
   Line(note,34,866,1100,22,PAPER,true);
   Line("F8    /    CLOSE",1146,866,240,20,ACCENT,true,true);
  }
 
- protected int heldThrust,thrustTime;
+ protected int heldAction,repeatAt;
 
  override void ResetMouse()
  {
-  heldThrust=0;
+  heldAction=0;
   super.ResetMouse();
  }
 
@@ -196,15 +231,23 @@ modded class OK_Panel
    }
    tiles[i].SetColor(Color.FromInt(tint));
   }
-  if (!down || heldThrust!=action) heldThrust=0;
-  if (click && (action==22 || action==23))
+  if (!down || heldAction!=action) heldAction=0;
+  if (!down && wheel!=0 && c.orbiting && !c.pcd && x>=494 && x<926 && y>=490 && y<646)
   {
-   heldThrust=action;
-   thrustTime=System.GetTickCount()+125;
+   int row=Math.Floor((y-490)/52);
+   action=51+2*row;
+   if (wheel>0) action++;
+   click=true;
   }
-  if (!click && heldThrust>0 && System.GetTickCount()>=thrustTime)
+  if (click && down && (action==22 || action==23 || (action>=51 && action<=56)))
   {
-   thrustTime=System.GetTickCount()+125;
+   heldAction=action;
+   repeatAt=System.GetTickCount()+125;
+   if (action>=51) repeatAt+=175;
+  }
+  if (!click && heldAction>0 && System.GetTickCount()>=repeatAt)
+  {
+   repeatAt=System.GetTickCount()+125;
    click=true;
   }
   if (!click || action<=0) return;

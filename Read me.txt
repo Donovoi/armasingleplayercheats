@@ -1,4 +1,4 @@
-OMEGA KIT 3.18    /    Arma Reforger for Windows
+OMEGA KIT 3.19    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -68,10 +68,20 @@ ACM F-35B LIGHTNING II
   to steer with the mouse while keeping a locked mark in view.
   With the engine running, fly above 8 m with the wings near level.
   Right-click or press F11, centre the target and tap F10. Press F5
-  or choose Orbit in F8. ORBIT L/R shows turn direction, radius in
+  or choose Orbit in F8. ORBIT CW/CCW shows turn direction, radius in
   metres, speed in knots and altitude in feet above sea level.
   The jet follows the mark while you zoom, aim or fire. It keeps your
   ground speed and altitude. Slow or hovering jets build up to 39 kt.
+  During an orbit press F8. The Orbit panel appears in the middle
+  column in place of Loadout. NOW shows actual values. SET shows your
+  chosen values. Click or hold - or +, or scroll over a row to change
+  radius (25 m), ground speed (5 kt) or altitude above sea level
+  (100 ft). Choose Clockwise (CW) or Anticlockwise (CCW) to reverse.
+  Allow room for the turn. The jet may temporarily leave the circle.
+  Speed can widen the minimum radius. The descent limit checks only
+  the ground directly below you. Keep the entire orbit clear.
+  Closing F8 resumes helmet zoom if you started there. Your changes
+  carry over to the next F10 mark until you disengage autopilot.
   Without a lock, F5 holds heading and altitude with manual thrust.
   Lock a target to start orbiting. Release it with F10 or lose the
   track to fly straight at the held speed and altitude. Lock another
