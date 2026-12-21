@@ -100,7 +100,7 @@ modded class OK_Panel
    Line("+",x+380,y+4,52,26,PAPER,true,false,true);
    string label="Radius   m";
    if (row==1) label="Speed   kt";
-   if (row==2) label="MSL   ft";
+   if (row==2) label=c.AltitudeMode()+"   ft";
    Line(label,x+65,y+5,112,20,PAPER);
    Line(Math.Round(c.OrbitReading(row)).ToString(),x+172,y+5,100,22,PAPER,true,false,true);
    Line(Math.Round(c.OrbitSetting(row)).ToString(),x+272,y+5,98,22,GREEN,true,false,true);
@@ -148,10 +148,8 @@ modded class OK_Panel
   PilotButton(256,632,210,50,ap,c.autoPilot);
   PilotButton(34,705,210,48,"Vision   /   "+c.view.VisionLabel());
   PilotButton(256,705,210,49,"Zoom detail",c.view.detail);
-  if (c.autoPilot) Line(c.holdLabel,34,765,432,18,GREEN,true);
-  else Line("F10 lock + F5 orbits at your current speed.",34,765,432,19,PAPER);
-  if (c.orbiting) Line("Use the orbit controls to stay on autopilot.",34,795,432,19,MUTED);
-  else Line("Hold Z for airbrake or Space for wheel brake.",34,795,432,19,MUTED);
+  PilotButton(34,770,210,59,"MSL   /   Sea level",!c.aboveGround);
+  PilotButton(256,770,210,60,"AGL   /   Terrain",c.aboveGround);
 
   string screen="OFF";
   if (c.mainScreen) screen=c.mainScreen.OK_Status();
@@ -200,7 +198,7 @@ modded class OK_Panel
 
   Box(0,842,1420,86,TILE);
   string note=c.feedback;
-  if (c.orbiting && note.IsEmpty()) note="Click or hold + and - to adjust. You can also scroll over a row. MSL is altitude above sea level.";
+  if (c.autoPilot && note.IsEmpty()) note=c.holdLabel+"       "+kit.flight.altitude;
   if (note.IsEmpty()) note="F11 aims the gun. F10 pins the target. V cycles weapons. Left click fires.";
   Line(note,34,866,1100,22,PAPER,true);
   Line("F8    /    CLOSE",1146,866,240,20,ACCENT,true,true);

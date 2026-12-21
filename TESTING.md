@@ -61,6 +61,25 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.20 checks
+
+1. Start in the ACM F-35B. Check that F8 → Flight initially shows MSL / Sea level. Choose AGL / Terrain before engaging F5. Verify that manual flight continues until engagement and that F5 captures the current clearance.
+2. Lock a vehicle with F10, engage orbit and zoom into the helmet. Open F8. Compare the altitude row with the AGL and MSL readings. Switch between the two modes over raised ground. Check that each captures the current height in its own units and preserves the orbit, radius, speed, direction and F10 mark.
+3. With AGL selected, click, hold or scroll down to 200 ft over water on a course that crosses higher land. Record aircraft altitude, surface height and the requested clearance throughout a turn. Confirm the jet climbs ahead of the crest and descends over lower ground. Check that SET remains at 200 ft even when NOW is higher. Repeat in the opposite direction with extra clearance.
+4. Release F10. Check that the aircraft continues to follow the terrain on the last heading and keeps the requested clearance on re-lock. Verify F5 returns to manual control. Leave the aircraft and check that the next flight starts in MSL.
+
+### 3.20 observations on Windows, Reforger 1.9.0.42
+
+Scripted Combat Ops Arland flights used an isolated profile, an airborne starting position and simulated pilot and panel inputs. The F-35B began each orbit around an F10-marked M1025, flying clockwise at about 143 kt on a 1,099 m radius. The first and third paths crossed water and a ridge about 117 m above sea level. The helmet resumed 8x night vision after the panel closed.
+
+On the first flight, switching from MSL to AGL and lowering SET to 400 ft gave a minimum sampled clearance of 399.5 ft. The jet climbed to 241 m above sea level and descended to about 122 m over water. The clearance briefly reached 591 ft on the far side of the ridge. Switching back to MSL and then AGL kept the F10 mark and autopilot engaged. F5 returned control to the pilot.
+
+A second pass with 200 ft selected lost the ground vehicle track during descent. The jet rolled out onto heading 072 and kept the 200 ft clearance request. After settling over water the sampled clearance ranged from 200.9 to 202.2 ft. The existing F10 visibility rule still applies in AGL mode.
+
+For the third flight the test harness held the mark aloft to isolate terrain following from target visibility. No lock rules were changed. With 200 ft AGL selected, the aircraft climbed from about 61 m above sea level over water to about 180 m above sea level over the ridge. The terrain at the highest sample was 117.0 m above sea level. Measured clearance there was 206.2 ft. Over a full turn, the lowest sampled clearance was 199.5 ft. When the ground fell away it briefly exceeded 390 ft. The jet returned to about 201 ft over water.
+
+These flights exercised clockwise orbits, mode switches, altitude changes and loss of a track. They do not establish clearance over every slope, speed, reversal or map. They did not test collisions with structures or trees. The diagnostic logs contained no Omega script errors. Other messages included instigator, resupply and aircraft sound component errors.
+
 ## 3.19 checks
 
 1. In the ACM F-35B, open F8 on the ground and check the loadout choices. Fly level and mark a moving vehicle with F10 from the helmet. Zoom in, engage autopilot with F5 and open F8. Expect Orbit in place of Loadout with measured and selected radius, speed and altitude.

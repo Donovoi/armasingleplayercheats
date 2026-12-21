@@ -494,17 +494,60 @@ class OK_Cockpit
  static const float KNOTS=1.94384;
  static const float FEET=3.28084;
 
+ // Sea is the floor over water. The AP setpoint in AGL mode is
+ // independent of the temporary climb commanded for a ridge.
+ bool aboveGround;
+ protected float clearance,terrainTimer,terrainFloor;
+
+ string AltitudeMode()
+ {
+  if (aboveGround) return "AGL";
+  return "MSL";
+ }
+
+ protected float Surface(vector pos)
+ {
+  BaseWorld world=jet.GetWorld();
+  return Math.Max(world.GetOceanBaseHeight(),world.GetSurfaceY(pos[0],pos[2]));
+ }
+
+ protected void CaptureAltitude()
+ {
+  vector at=jet.GetOrigin();
+  holdY=at[1];
+  if (aboveGround) clearance=Math.Max(100/FEET,holdY-Surface(at));
+  terrainTimer=0;
+ }
+
+ protected void SetAltitudeMode(bool agl)
+ {
+  if (aboveGround==agl) return;
+  aboveGround=agl;
+  if (autoPilot)
+  {
+   CaptureAltitude();
+   ShowHold();
+  }
+  if (agl) feedback="AGL follows terrain and water. Allow extra clearance for trees, buildings and sharp ridges.";
+  else feedback="MSL holds a fixed altitude above sea level. Check terrain along the flight path.";
+ }
+
  float OrbitSetting(int row)
  {
   if (row==0) return orbitRadius;
   if (row==1) return holdSpeed*KNOTS;
+  if (aboveGround) return clearance*FEET;
   return (holdY-jet.GetWorld().GetOceanBaseHeight())*FEET;
  }
 
  float OrbitReading(int row)
  {
   vector value=jet.GetOrigin();
-  if (row==2) return (value[1]-jet.GetWorld().GetOceanBaseHeight())*FEET;
+  if (row==2)
+  {
+   if (aboveGround) return (value[1]-Surface(value))*FEET;
+   return (value[1]-jet.GetWorld().GetOceanBaseHeight())*FEET;
+  }
   if (row==1)
   {
    value=jet.GetPhysics().GetVelocity();
@@ -555,13 +598,14 @@ class OK_Cockpit
   }
   else if (id==55 || id==56)
   {
-   BaseWorld world=jet.GetWorld();
-   vector pos=jet.GetOrigin();
-   float sea=world.GetOceanBaseHeight();
-   float floorFeet=Math.Max(0,world.GetSurfaceY(pos[0],pos[2])-sea)*FEET+100;
-   holdY=sea+StepOrbit(OrbitSetting(2),100,direction,floorFeet,12000)/FEET;
-   if (OrbitSetting(2)<=floorFeet+0.1) feedback="Lower limit at this position. Check terrain around the whole orbit.";
-   else if (OrbitSetting(2)>=11999) feedback="Maximum orbit setting is 12000 ft above sea level.";
+   float sea=jet.GetWorld().GetOceanBaseHeight();
+   float floorFeet=100;
+   if (!aboveGround) floorFeet+=(Surface(jet.GetOrigin())-sea)*FEET;
+   float setting=StepOrbit(OrbitSetting(2),100,direction,floorFeet,12000)/FEET;
+   if (aboveGround) clearance=setting;
+   else holdY=sea+setting;
+   if (OrbitSetting(2)<=floorFeet+0.1) feedback="Lower limit. Allow room for obstacles and steep terrain.";
+   else if (OrbitSetting(2)>=11999) feedback="Maximum orbit setting is 12000 ft "+AltitudeMode()+".";
   }
   else
   {
@@ -570,7 +614,6 @@ class OK_Cockpit
    if (id==58) orbitSide=-1;
   }
   ShowHold();
-  if (feedback.IsEmpty()) feedback="Orbit updated. Check clearance around the circle. MSL is altitude above sea level.";
  }
 
  protected bool CanHold()
@@ -578,8 +621,7 @@ class OK_Cockpit
   if (!drive || !drive.IsEngineOn() || !jet || !jet.GetPhysics() || !jet.GetPhysics().IsDynamic() || parking || exiting) return false;
   if (taxi && taxi.IsTaxiActive()) return false;
   vector at=jet.GetOrigin();
-  BaseWorld world=jet.GetWorld();
-  return at[1]-Math.Max(world.GetSurfaceY(at[0],at[2]),world.GetOceanBaseHeight())>8;
+  return at[1]-Surface(at)>8;
  }
 
  protected void EndAuto()
@@ -595,6 +637,7 @@ class OK_Cockpit
 
  protected void ShowHold()
  {
+  terrainTimer=0;
   int feet=Math.Round(OrbitSetting(2));
   vector bearing=holdForward.VectorToAngles();
   int hdg=Math.Round(bearing[0]);
@@ -607,7 +650,7 @@ class OK_Cockpit
    holdLabel="AP   ORBIT "+side+"   "+Math.Round(orbitRadius).ToString()+" M";
   }
   if (holdSpeed>0) holdLabel+="   /   "+Math.Round(OrbitSetting(1)).ToString()+" KT";
-  holdLabel+="   /   "+feet.ToString()+" FT";
+  holdLabel+="   /   "+feet.ToString()+" FT "+AltitudeMode();
  }
 
  protected void BeginOrbit()
@@ -654,8 +697,7 @@ class OK_Cockpit
    holdForward=jet.GetWorldTransformAxis(2);
    holdForward[1]=0;
    holdForward.Normalize();
-   vector position=jet.GetOrigin();
-   holdY=position[1];
+   CaptureAltitude();
    autoPilot=true;
    if (view.CanCue()) BeginOrbit();
    else ShowHold();
@@ -669,27 +711,25 @@ class OK_Cockpit
  // The desired course is tangent on the circle. Blend towards or away
  // from the centre off the circle, then compensate for lateral motion
  // of a tracked contact without adding to the pilot's ground speed.
- protected float OrbitCourse(float speed,float step)
+ protected float OrbitAngle(vector pos,vector heading,vector mark,vector drift,float speed,float step)
  {
-  vector radial=jet.GetOrigin()-view.point;
+  vector radial=pos-mark;
   radial[1]=0;
   float distance=radial.Length();
   if (distance>1) radial=radial/distance;
-  else radial=(vector.Up*holdForward)*(-orbitSide);
+  else radial=(vector.Up*heading)*(-orbitSide);
   vector tangent=(vector.Up*radial)*orbitSide;
   float correction=Math.Clamp((orbitRadius-distance)*2.5/orbitRadius,-2.5,2.5);
   vector course=(tangent+radial*correction).Normalized();
-  if (view.target && !view.target.IsDeleted() && view.target.GetPhysics())
+  if (drift.LengthSq()>0 && speed>0.01)
   {
-   vector drift=view.target.GetPhysics().GetVelocity();
-   drift[1]=0;
    drift-=course*vector.Dot(drift,course);
    float cap=0.75*speed;
    if (drift.LengthSq()>cap*cap) drift=drift.Normalized()*cap;
    course=(course*Math.Sqrt(Math.Max(0,speed*speed-drift.LengthSq()))+drift).Normalized();
   }
-  vector right=vector.Up*holdForward;
-  float error=Math.Atan2(vector.Dot(right,course),vector.Dot(holdForward,course));
+  vector right=vector.Up*heading;
+  float error=Math.Atan2(vector.Dot(right,course),vector.Dot(heading,course));
   // Pick a consistent turn at a reversed tangent. Turn out on
   // tight circles, in on wide ones to stay within F10 range.
   if (Math.AbsFloat(error)>2.65)
@@ -698,9 +738,72 @@ class OK_Cockpit
    if (orbitRadius>2000) error=-error;
   }
   float limit=Math.Clamp(2*speed/orbitRadius+0.30*Math.AbsFloat(error),0.25,0.6)*step;
-  float angle=Math.Clamp(error,-limit,limit);
-  holdForward=(holdForward*Math.Cos(angle)+right*Math.Sin(angle)).Normalized();
-  return angle/step;
+  return Math.Clamp(error,-limit,limit);
+ }
+
+ protected vector MarkVelocity()
+ {
+  if (!orbiting || !view.target || view.target.IsDeleted() || !view.target.GetPhysics()) return vector.Zero;
+  vector velocity=view.target.GetPhysics().GetVelocity();
+  velocity[1]=0;
+  return velocity;
+ }
+
+ protected vector RotateCourse(vector heading,float angle)
+ {
+  return (heading*Math.Cos(angle)+(vector.Up*heading)*Math.Sin(angle)).Normalized();
+ }
+
+ // Forecast the actual turning path, including entry, reversals and
+ // moving marks. Never advance the real steering state in the preview.
+ protected float PreviewTerrain(vector pos,vector velocity,float surface)
+ {
+  velocity[1]=0;
+  float speed=velocity.Length();
+  float fastest=Math.Max(speed,holdSpeed);
+  if (fastest<1) return surface;
+  vector heading=holdForward;
+  if (!orbiting && speed>1) heading=velocity.Normalized();
+  vector mark=view.point;
+  vector drift=MarkVelocity();
+  // Bound terrain work, even during high-speed turns. Check both
+  // wings nearby and the centreline further out.
+  float stride=Math.Clamp(18/fastest,0.06,0.18);
+  float riseBudget=Math.Clamp(fastest*0.16,10,40);
+  float floorY=surface;
+  for (float t=stride;t<=7;t+=stride)
+  {
+   if (holdSpeed>0) speed+=Math.Clamp(holdSpeed-speed,-12*stride,12*stride);
+   if (orbiting)
+   {
+    float angle=OrbitAngle(pos,heading,mark,drift,speed,stride);
+    heading=RotateCourse(heading,angle);
+    mark+=drift*stride;
+   }
+   pos+=heading*(speed*stride);
+   float height=Surface(pos);
+   if (t<3)
+   {
+    vector wing=(vector.Up*heading)*7;
+    height=Math.Max(height,Math.Max(Surface(pos-wing),Surface(pos+wing)));
+   }
+   // Only reserve height that cannot be gained later. This lets the
+   // jet descend into valleys once the ridge is behind it.
+   floorY=Math.Max(floorY,height-riseBudget*Math.Max(0,t-1));
+  }
+  return floorY;
+ }
+
+ protected void FollowTerrain(vector pos,vector velocity,float dt)
+ {
+  float surface=Surface(pos);
+  terrainTimer-=dt;
+  if (terrainTimer<=0)
+  {
+   terrainFloor=PreviewTerrain(pos,velocity,surface);
+   terrainTimer=0.1;
+  }
+  holdY=Math.Max(surface,terrainFloor)+clearance;
  }
 
  protected void HoldFlight(OK_Kit kit,float dt)
@@ -744,7 +847,12 @@ class OK_Cockpit
    commandSpeed+=Math.Clamp(holdSpeed-commandSpeed,-12*step,12*step);
    float speedStep=Math.Max(12,0.0025*commandSpeed*commandSpeed)*step;
    speed+=Math.Clamp(commandSpeed-speed,-speedStep,speedStep);
-   if (orbiting) yawRate=OrbitCourse(speed,step);
+   if (orbiting)
+   {
+    float angle=OrbitAngle(jet.GetOrigin(),holdForward,view.point,MarkVelocity(),speed,step);
+    holdForward=RotateCourse(holdForward,angle);
+    yawRate=angle/step;
+   }
    float vertical=velocity[1];
    velocity=holdForward*speed;
    velocity[1]=vertical;
@@ -761,8 +869,22 @@ class OK_Cockpit
   vector position=jet.GetOrigin();
   float gain=0.85;
   if (holdSpeed>0) gain=1.5;
-  float climb=Math.Clamp((holdY-position[1])*gain,-12,12);
-  float limit=Math.Max(28,0.0035*commandSpeed*commandSpeed)*step;
+  float ascent=12;
+  float descent=12;
+  float acceleration=Math.Max(28,0.0035*commandSpeed*commandSpeed);
+  if (aboveGround)
+  {
+   FollowTerrain(position,velocity,dt);
+   vector groundSpeed=velocity;
+   groundSpeed[1]=0;
+   float travel=groundSpeed.Length();
+   gain=1.8;
+   ascent=Math.Clamp(0.45*travel,28,120);
+   descent=Math.Clamp(0.18*travel,12,36);
+   acceleration=Math.Max(acceleration,36);
+  }
+  float climb=Math.Clamp((holdY-position[1])*gain,-descent,ascent);
+  float limit=acceleration*step;
   velocity[1]=velocity[1]+Math.Clamp(climb-velocity[1],-limit,limit);
   body.SetVelocity(velocity);
  }
@@ -1314,6 +1436,7 @@ class OK_Cockpit
    return;
   }
   if (id>=51 && id<=58) {ChangeOrbit(id);return;}
+  if (id==59 || id==60) {SetAltitudeMode(id==60);return;}
   if (holdSpeed>0 && (id==6 || id==7 || id==22 || id==23)) ToggleAuto(kit);
   switch (id)
   {
