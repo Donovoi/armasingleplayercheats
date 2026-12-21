@@ -57,8 +57,16 @@ modded class ACMF_EngineTiltComponent
 
 modded class ACMF_KeybindHandler
 {
+ protected ref OK_JetAccess m_OK_Access;
+ protected bool m_OK_Checked;
  override void EOnFrame(IEntity owner,float timeSlice)
  {
+  if (!m_OK_Checked)
+  {
+   if (OK_JetAccess.LocalJet(owner)) m_OK_Access=new OK_JetAccess();
+   m_OK_Checked=true;
+  }
+  if (m_OK_Access) m_OK_Access.Update(owner);
   // The cockpit integrates these same actions once per frame. Suppress
   // the extra 25% step ACM normally adds on the first frame of a press.
   if (m_pTilt && m_pTilt.OK_HandThrottle())
@@ -82,7 +90,17 @@ modded class ACMF_FlightInputComponent
 // drag only while the local pilot requests it on that kind of airframe.
 modded class ACMF_APEX_FlightModelComponent
 {
- protected ref array<ref OK_MissileTrack> m_OK_Links;
+ protected ref array<ref OK_StoreTrack> m_OK_Links;
+ protected float m_OK_LastSim;
+
+ // A sleeping airframe has no simulation callbacks. Its released stores
+ // still move, so keep them updated from the pilot while it is asleep.
+ void OK_CheckStores(float dt)
+ {
+  if (!m_OK_Links || m_OK_Links.IsEmpty() || !GetOwner()) return;
+  if (GetOwner().GetWorld().GetWorldTime()-m_OK_LastSim>55) OK_FlightStep(dt);
+ }
+
 
  void OK_MarkForRelease(IEntity round,OK_Helmet mark)
  {
@@ -90,10 +108,9 @@ modded class ACMF_APEX_FlightModelComponent
   MissileMoveComponent motor=MissileMoveComponent.Cast(round.FindComponent(MissileMoveComponent));
   if (!motor) return;
   if (!m_OK_Links) m_OK_Links={};
-  foreach (OK_MissileTrack pending : m_OK_Links)
+  foreach (OK_StoreTrack pending : m_OK_Links)
    if (pending.projectile==round) return;
-  OK_MissileTrack track=new OK_MissileTrack(GetOwner(),mark,motor);
-  track.projectile=round;
+  OK_StoreTrack track=new OK_StoreTrack(GetOwner(),mark,round,motor);
   m_OK_Links.Insert(track);
  }
 
@@ -102,7 +119,7 @@ modded class ACMF_APEX_FlightModelComponent
   if (!m_OK_Links) return;
   for (int i=m_OK_Links.Count()-1;i>=0;i--)
   {
-   OK_MissileTrack track=m_OK_Links[i];
+   OK_StoreTrack track=m_OK_Links[i];
    if (!track.projectile || track.projectile.IsDeleted() || !track.Step(track.projectile,dt)) m_OK_Links.Remove(i);
   }
  }
@@ -120,7 +137,11 @@ modded class ACMF_APEX_FlightModelComponent
  override void EOnSimulate(IEntity owner,float timeSlice)
  {
   super.EOnSimulate(owner,timeSlice);
-  OK_FlightStep(timeSlice);
+  if (m_OK_Links && !m_OK_Links.IsEmpty())
+  {
+   m_OK_LastSim=owner.GetWorld().GetWorldTime();
+   OK_FlightStep(timeSlice);
+  }
   if (!OK_BrakeDrag || m_fAirbrake<=0 || ACMF_GroundTaxiComponent.SuppressesFlight(owner)) return;
   Physics phys=owner.GetPhysics();
   if (!phys || !phys.IsDynamic()) return;
@@ -269,6 +290,7 @@ class OK_Cockpit
  }
 
  bool missileLink=true;
+ bool bombLink=true;
  bool infiniteStores=true;
  protected float storeDelay;
 
@@ -282,7 +304,7 @@ class OK_Cockpit
   return SCR_RocketEjectorMuzzleComponent.Cast(weapon.GetCurrentMuzzle());
  }
 
- protected SCR_RocketEjectorMuzzleComponent GroupRack(int group,bool missilesOnly=false)
+ protected SCR_RocketEjectorMuzzleComponent GroupRack(int group,bool linkedOnly=false)
  {
   if (!groups || !groups.GetOwner() || group<0 || group>=groups.GetNumberOfAvailableWeaponGroups()) return null;
   array<int> list={};
@@ -291,13 +313,14 @@ class OK_Cockpit
   SCR_RocketEjectorMuzzleComponent pod=RackAt(list[0]);
   if (!pod) return null;
   string name=pod.GetDefaultRocketPrefab();
-  if (name.IsEmpty() || (missilesOnly && !name.Contains("/Missiles/"))) return null;
+  if (name.IsEmpty()) return null;
+  if (linkedOnly && !(missileLink && name.Contains("/Missiles/")) && !(bombLink && name.Contains("/Bombs/"))) return null;
   return pod;
  }
 
  protected void CueRound(int group)
  {
-  if (!missileLink || !view.CanCue()) return;
+  if (!view.CanCue()) return;
   SCR_RocketEjectorMuzzleComponent pod=GroupRack(group,true);
   if (!pod) return;
   int index=pod.GetCurrentBarrelIndex();
@@ -490,10 +513,10 @@ class OK_Cockpit
    return;
   }
   if (!down) {StopFire();return;}
-  if (view.locked && !view.CanCue() && missileLink && GroupRack(selected,true))
+  if (view.locked && !view.CanCue() && GroupRack(selected,true))
   {
    StopFire();
-   weaponHint="MISSILE    /    MASKED";
+   weaponHint="F10    /    MASKED";
    waitRelease=true;
    return;
   }
@@ -788,6 +811,7 @@ class OK_Cockpit
    bool hatchReady=Move(hatch,canopyOrder>0);
    if (glassReady && hatchReady) canopyOrder=0;
   }
+  if (flightModel) flightModel.OK_CheckStores(dt);
   ServiceStores(dt);
   PilotInput(kit,dt);
   if (parking && drive)
@@ -848,7 +872,7 @@ class OK_Cockpit
   else if (brakeHeld || speedBrake) lever="BRAKE";
   if (aimedGun && view.locked) label="F10   "+label;
   else if (aimedGun) label="F11   "+label;
-  else if (missileLink && view.CanCue() && GroupRack(Group(),true)) label="F10   "+label;
+  else if (view.CanCue() && GroupRack(Group(),true)) label="F10   "+label;
   if (!weaponHint.IsEmpty()) label=weaponHint;
   return "F8    /    "+lever+"     "+label;
  }
@@ -972,14 +996,28 @@ class OK_Cockpit
     if (missileLink) feedback="F10 guides the selected missile. V cycles weapons without dropping the lock.";
     else feedback="Missiles use ACM guidance. The gun still follows the helmet.";
     break;
+   case 44:
+    bombLink=!bombLink;
+    if (bombLink) feedback="Bombs follow the F10 mark at release. Left click once per drop.";
+    else feedback="Bombs use ACM guidance. The missile setting is unchanged.";
+    break;
    case 42:
     infiniteStores=!infiniteStores;
     if (infiniteStores) feedback="Missiles and bombs reload automatically.";
     else feedback="Automatic store refill off. Faction ammo has its own switch.";
     break;
+   case 47:
+    view.ToggleScale();
+    if (view.scaleMouse) feedback="Zoom precision on. Mouse travel scales with magnification.";
+    else feedback="Zoom precision off. Each mouse movement turns the same angle at every zoom.";
+    break;
    case 43:
-    view.ChangeSpeed();
-    feedback="Helmet mouse speed    /    "+view.SpeedLabel();
+   case 45:
+   case 46:
+    if (id==45) view.ChangeSpeed(-1);
+    else if (id==46) view.ChangeSpeed(1);
+    else view.ChangeSpeed();
+    feedback="F11 mouse speed    /    "+view.SpeedLabel()+"        Hold right click and scroll in F11 to adjust.";
     break;
    case 28: kit.Close();view.Toggle(kit,this);break;
    case 27:

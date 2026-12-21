@@ -61,6 +61,22 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.15 checks
+
+- Spawn an ACM F-35B with the F8 placement tool. Stand on each side of the closed canopy. Aim at the glass, nozzle control, battery, hatch and centre display. Check for **Get in as pilot** and the absence of cockpit controls. Check that exterior services still work. Board using F, confirm cockpit controls return and check that a second occupant cannot board. Park and exit, then check that switches disappear again.
+- In F11 scroll from 1x through 64x. Check the on-screen zoom, camera field of view, reticle and lock. At maximum zoom hold right mouse and scroll both ways. Check that only sensitivity changes and that the minimum and maximum settings stop at 0.25x and 16x. Toggle **Zoom precision** in F8. Check the speed buttons, saved settings on re-entry and Delete to reset zoom.
+- With Strike loaded select an Mk 82, designate a moving vehicle with F10 and click once. Pan away or clear the mark during the drop. Verify the original bomb follows the contact, the replacement stays on the rack and the target takes damage. Repeat while hovering and with a bay weapon. Check a fixed patch of ground, obstructed marks, a destroyed target, no mark and the independent F10 switches. Recheck the 3.14 missile and gun controls below.
+
+### 3.15 observations on Windows, Reforger 1.9.0.42
+
+The isolated diagnostic ran Combat Ops on Arland with ACM, a separate profile and scripted input. Both sides of the closed canopy displayed Get in as pilot. The boarding action seated the pilot from the right and, on a second run, from the left. The outside test hid engine tilt, APU and display power while rearm remained available. After boarding, engine tilt and display power were usable, and the occupied seat stopped offering entry.
+
+The F11 camera reported 60 degrees at 1x and 1.03371 degrees at 64x. Right mouse plus wheel input changed the speed from 4x to 1x at 64x. A 64-unit mouse movement then changed the angle by 0.115 degrees. Delete returned the view to 1x, azimuth zero and elevation zero. The cockpit speed buttons increased and decreased the value. The F10 bombs control switched independently. The next session restored the saved 1x speed. At 64x, the pilot could see the marked vehicle at 298 m.
+
+An Mk 82 from station L2 tracked an M1025 moving at a commanded 5 m/s. The aircraft was moving forward, the helmet panned away and F10 was released before impact. The rack refilled and the vehicle's health fell from 4,000 to zero. The same drop from a stationary test aircraft also destroyed a moving vehicle after the lock was released. A GBU-10 released from the open internal bay after leaving F11 followed the moving contact after F10 was cleared. The vehicle was destroyed and the bay was replenished.
+
+These observations cover scripted actions and specific aircraft configurations. Physical key and mouse delivery, every bomb variant, all mod combinations and a full sortie remain unverified. The game logged scenario catalogue warnings. An earlier run stopped in the scenario framework while generating AI groups. The diagnostic scripts and profile are excluded from the package.
+
 ## 3.14 checks
 
 - Fly the ACM F-35B in a local session. With taxi mode and wheel brake off, hold Left Shift, release at partial thrust, then hold Left Ctrl. Check the pilot's percentage against ACM's engine command. Check both limits, holding both keys, Idle, parking, and a change of pilot. In F8 hold each thrust button, slide away and release.

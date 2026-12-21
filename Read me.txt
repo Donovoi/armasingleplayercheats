@@ -1,4 +1,4 @@
-OMEGA KIT 3.14    /    Arma Reforger for Windows
+OMEGA KIT 3.15    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -34,6 +34,8 @@ F8 VEHICLE SUPPLIES
   may use custom supply systems.
 
 ACM F-35B LIGHTNING II
+  Stand beside the canopy and press F on Get in as pilot. The seat must
+  be free. Cockpit switches and the display require the pilot seat.
   F8 in the pilot seat opens the flight controls. Choose Item menu for
   the usual kit. Close and reopen F8 to return to the cockpit.
   Boarding closes the hatch and canopy and powers the displays. Start
@@ -57,18 +59,24 @@ ACM F-35B LIGHTNING II
   carries bombs and Clean leaves the gun.
   Choose Open PCD in F8 for a live panoramic cockpit display. Allow about
   seven seconds for startup. Pick a tab, then use its controls below.
-  F11 opens Helmet 360. The mouse looks around and the wheel zooms.
-  Use F8 > F11 mouse speed to cycle 1x, 2x, 4x (default), 8x and 16x.
+  F11 opens Helmet 360. Scroll to zoom from 1x to 64x. Hold the right
+  mouse button and scroll to adjust sensitivity without leaving F11.
+  In F8 use the - and + buttons beside F11 mouse speed. The range is
+  0.25x to 16x, starting at 4x. Zoom precision scales mouse movement
+  with magnification. Turn it off for constant turning speed. Both
+  settings are saved in this profile.
   Select GUN. In F11 the cannon follows the centre of the view. Hold
   left click to fire. Tap F10 on a person, vehicle, object or the ground
   to pin your aim. Look around or leave F11 and the gun stays on that
   mark. F10 releases it. Delete clears the mark and resets the view.
-  For guided fire, select a missile with V or in F8. Mark a visible target
-  with F10 in F11, then left-click once. You can switch from the gun to
-  a missile without losing the mark. MASKED means the view is blocked.
-  F8 > F10 missile link and Infinite stores start on each time you board.
-  Infinite stores refills fitted missiles and bombs after release. Bombs
-  retain their usual guidance. With missile link off, ACM guides missiles.
+  For bombs, choose Strike while stopped. Select a bomb with V or F8.
+  Use F11, put the reticle on your target and press F10. Wait for TRACK
+  or SENSOR LOCK and for the bay to open if needed. Left-click once.
+  The bomb follows the marked point or moving contact even if you
+  release F10 after the drop. Missiles use the same controls.
+  MASKED means the view is blocked. Terrain can still stop a shot.
+  F8 > F10 bombs, F10 missiles and Infinite stores start on when you
+  board. Toggle the links separately to use normal ACM behaviour.
   The helmet controls apply only to the ACM F-35B in single player.
 
 For the BARS objective, equip the mission M112 from your inventory.

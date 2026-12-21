@@ -64,7 +64,10 @@ barrett_ids={k:ids[k] for k in ('','Prefabs','Prefabs/Weapons','Prefabs/Weapons/
 barrett_ids['Prefabs/Weapons/Rifles/M14/Rifle_BaconBarrettM82.et']=0xC323203FE8ABF5CC
 build_index(barrett,barrett_ids)
 flight=root/'Mods/OmegaFlight'
-build_index(flight,{k:ids[k] for k in ('','Scripts','Scripts/Game')})
+flight_ids={k:ids[k] for k in ('','Scripts','Scripts/Game','Prefabs')}
+flight_ids.update({'Prefabs/F35':0x33E1B865D947DF85,
+                   'Prefabs/F35/F35 Lighting ll.et':0x56B604EE4DC3274D})
+build_index(flight,flight_ids)
 allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted((root/'Mods').glob('*/Scripts/Game/*.c')))
 assert not any(t in allcode for t in ('OKTest','RequestClose(', 'SetActionValue(', 'Rpc(', 'RplRpc('))
 assert 'Replication.IsRunning()' in allcode and 'RplMode.None' in allcode
@@ -179,6 +182,8 @@ if '--validate-packs' in sys.argv:
         chunk=re.split(r'\n static void Pack\d+\(',optional.split(' static void Pack'+str(i)+'(OK_Stock stock)')[1],maxsplit=1)[0]
         expected=re.findall(r'"\{([A-F0-9]{16})\}([^"]+\.(?:edds|et))"',chunk)
         assert expected
+        if code=='6A213917891BFA8E':
+            assert all((f'{guid:016X}',path) in expected for path,guid in flight_ids.items() if path.endswith('.et'))
         if code=='595F2BF2F44836FB':
             expected.extend((f'{guid:016X}',path) for path,guid in campaign_ids.items() if path.endswith('.et'))
         if code=='5AC2954C784671B3':
@@ -203,7 +208,7 @@ for number in (4,5):
 flight_keys={'OK_Airbrake':'keyboard:KC_Z', 'OK_HelmetView':'keyboard:KC_F11',
              'OK_PilotFire':'mouse:button0', 'OK_PilotNext':'keyboard:KC_V'}
 helmet_keys={'OK_Designation':'keyboard:KC_F10', 'OK_Recenter':'keyboard:KC_DELETE',
-             'OK_HeadX':'mouse:x_rel', 'OK_HeadY':'mouse:y_rel'}
+             'OK_HelmetRate':'mouse:button1', 'OK_HeadX':'mouse:x_rel', 'OK_HeadY':'mouse:y_rel'}
 for context,controls in [('OK_FlightContext',flight_keys),('OK_HelmetContext',helmet_keys)]:
     block=conf.split(f'ActionContext {context} {{',1)[1].split('ActionContext ',1)[0]
     assert f'ActivateContext("{context}")' in allcode
@@ -216,8 +221,8 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.14/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.15/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for addon in (mod,sight,campaign,barrett,flight):
-            assert f'Omega Kit 3.14/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.15/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{56B604EE4DC3274D}Prefabs/F35/F35 Lighting ll.et"
+ Configurations {
+  EntityTemplateResourceClass PC {
+  }
+ }
+}

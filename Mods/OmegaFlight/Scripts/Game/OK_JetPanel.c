@@ -139,8 +139,9 @@ modded class OK_Panel
   }
   PilotButton(494,705,210,29,"Open PCD");
   PilotButton(716,705,210,28,"Helmet 360   F11");
-  PilotButton(494,770,210,41,"F10 missile link",c.missileLink);
-  PilotButton(716,770,210,42,"Infinite stores",c.infiniteStores);
+  PilotButton(494,770,136,41,"F10 missiles",c.missileLink);
+  PilotButton(642,770,136,44,"F10 bombs",c.bombLink);
+  PilotButton(790,770,136,42,"Infinite stores",c.infiniteStores);
 
   PilotHeading(954,117,"WEAPON STATIONS","ROUNDS");
   for (int j=0;j<Math.Min(9,c.Count());j++)
@@ -152,8 +153,11 @@ modded class OK_Panel
    if (rounds<1) id=0;
    PilotButton(954,173+j*58,432,id,label,group==c.Group() && rounds>0);
   }
-  PilotButton(954,705,432,18,"Weapon bay doors",c.bay && Math.AbsFloat(c.bay.GetCurrentAngle()-c.bay.GetOpenValue())<0.05);
-  PilotButton(954,770,432,43,"F11 mouse speed     /     "+c.view.SpeedLabel());
+  PilotButton(954,705,210,18,"Weapon bay doors",c.bay && Math.AbsFloat(c.bay.GetCurrentAngle()-c.bay.GetOpenValue())<0.05);
+  PilotButton(1176,705,210,47,"Zoom precision",c.view.scaleMouse);
+  PilotButton(954,770,54,45,"-");
+  PilotButton(1020,770,300,43,"F11 mouse speed    /    "+c.view.SpeedLabel());
+  PilotButton(1332,770,54,46,"+");
 
   Box(0,842,1420,86,TILE);
   string note=c.feedback;

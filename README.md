@@ -1,4 +1,4 @@
-# Omega Kit 3.14
+# Omega Kit 3.15
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -47,21 +47,24 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 
 | Task | Pilot controls |
 | --- | --- |
+| Board | Stand beside the canopy and use **F → Get in as pilot**. The pilot seat must be free. On foot you can still use exterior service actions. The switches and PCD require the pilot seat. |
 | Start | Boarding closes the canopy and hatch together, switches on the helmet HUD and powers both screens. Choose **Start aircraft**. Wait for the auxiliary power unit (APU) countdown and **RUNNING**. The centre screen has its own boot animation. |
 | Taxi | With the engine running and gear down, stop on level ground. Choose **Taxi mode**, close F8, and use W or S. Release the key to brake. Stop and switch taxi mode off before flight. |
 | Panoramic cockpit display | Select **Open PCD** in F8. Pick one of the ten tabs above the live screen. The power-on test takes about seven seconds. The page name, remaining startup time and brightness appear at the top. Controls below the screen depend on the page. **Pilot controls** takes you back. |
-| Look around | **F11** or **F8 → Helmet 360** opens a view through the airframe. Move the mouse to look up, behind or straight down. Scroll to zoom from 1x to 8x. **F8 → F11 mouse speed** cycles through 1x, 2x, 4x (default), 8x and 16x. Zoom keeps the same mouse response. **Delete** clears tracking, centres the view and resets zoom. |
+| Look around | **F11** or **F8 → Helmet 360** opens a view through the airframe. Move the mouse to look up, behind or straight down. Scroll to zoom from 1x to 64x. **Delete** clears tracking, centres the view and resets zoom. |
+| Adjust sensitivity | Hold **right mouse** and scroll in F11 or use **− / +** beside **F8 → F11 mouse speed**. Speed ranges from 0.25x to 16x and starts at 4x. **Zoom precision** starts on and reduces angular movement as you zoom in. Switch it off for the same turning angle at every magnification. Both preferences are saved in the local profile. |
 | Track a contact | Centre a visible person, vehicle, object or patch of ground. Tap **F10** to follow it. **TRACK** means the helmet is following it. **SENSOR LOCK** means the aircraft targeting pod also accepted it. **MASKED** means the sight line is blocked. Sustained obstruction drops tracking. Tap **F10** to release. **F11** returns to the cockpit with the track retained. |
 | Adjust thrust | Release the wheel brake and leave taxi mode. Hold **Left Shift** to increase thrust or **Left Ctrl** to reduce it. Release to keep that percentage. Full travel takes about 2.5 seconds. You can also hold **Thrust +** or **Thrust −** in F8. **Idle** cuts thrust to zero. |
 | Airbrake | With the menu closed, **hold Z** for more drag and release it to retract. The flight instruments show **BRAKE**. For hands-free braking, toggle **F8 → Airbrake**. If you turned it on there, click it again to release it. Z only takes over in the ACM F-35B pilot seat. |
 | Stop and get out | Land with the gear down, release forward input and hold **Space** for wheel braking. Choose **Park & exit** on the ground. The kit idles the engine and brakes, waits for the aircraft to settle, shuts down, opens the canopy and finds a clear spot beside the aircraft. Keep watching for a blocked exit. **Cancel exit** leaves the brake on. |
 | Select weapons | Tap **V** to cycle loaded stations or click a loaded row under **Weapon stations**. The kit falls back to the gun when an empty station is selected. Close F8 and **left-click** to fire. Hold for the cannon. Use a fresh click for each store. Wait for the bay to open before firing a bay weapon. |
 | Aim the cannon | With **GUN** selected, the M61A1 points where you look in F11. Hold left click to fire. **F10** pins the gun to a contact or patch of ground. You can look elsewhere or leave F11 while it tracks. Tap F10 again to resume aiming with the mouse in F11 or straight ahead in normal view. |
-| Fire a linked missile | Designate in F11 with **F10**. Select a missile with **V** or **F8**, then left-click once. You can select the missile before or after locking. F10 keeps the current weapon selected. Each missile keeps its launch mark when you pan or release the lock. Both **TRACK** and **SENSOR LOCK** work with **F10 missile link** enabled. |
-| Refill missiles and bombs | **Infinite stores** replenishes fitted racks as you fire. Wait for **RELOADING** to clear before clicking again. The gun uses its regular ammo settings. Both Infinite stores and F10 missile link start on each time you board. You can turn either off in F8. |
+| Drop a linked bomb | Choose **Strike** on the ground. Select a bomb with **V** or **F8**. In F11 centre the reticle on a vehicle, person or ground point and tap **F10**. Look for **TRACK** or **SENSOR LOCK**, wait for the bay if needed, then **left-click once**. Each bomb follows its own mark, including a moving contact, after you release or change the lock. |
+| Fire a linked missile | Designate in F11 with **F10**. Select a missile with **V** or **F8**, then left-click once. You can select the missile before or after locking. F10 keeps the current weapon selected. Each missile keeps its launch mark when you pan or release the lock. Both **TRACK** and **SENSOR LOCK** work with **F10 missiles** enabled. |
+| Refill missiles and bombs | **Infinite stores** replenishes fitted racks as you fire. Wait for **RELOADING** to clear before clicking again. The gun uses its regular ammo settings. **Infinite stores**, **F10 missiles** and **F10 bombs** start on each time you board. Switch each one independently in F8. |
 | Change stores | Stop on the ground and choose a loadout. Air Patrol carries missiles. Strike carries bombs. Clean leaves the gun fitted. This offline control uses ACM's loadout system and works away from a support station. |
 
-The helmet view simulates the [distributed aperture system](https://www.rtx.com/raytheon/what-we-do/air/eodas) with a single steerable game camera. It hides the pilot's own aircraft while the view is active. You can mark visible contacts of any side. The steerable cannon and missile link are single-player assists. They leave the aircraft's flight direction alone. Terrain, obstructions, range and target movement can still spoil a shot. Bombs retain their usual behaviour. Switch **F10 missile link** off to leave missile guidance to ACM.
+The helmet view simulates the [distributed aperture system](https://www.rtx.com/raytheon/what-we-do/air/eodas) with a single steerable game camera. It hides the pilot's own aircraft while the view is active. You can mark visible contacts of any side. The steerable cannon and bomb and missile links are single-player assists. They leave the aircraft's flight direction alone. Terrain, obstructions, range and target movement can still spoil a shot. Disable a link or release without a mark to use the corresponding ACM behaviour.
 
 ACM F-35B 1.0.3 accepts the brake command but has no flight surface assigned to it. Omega Flight adds drag during airborne braking on this model. If a model includes an airbrake surface, the kit leaves drag to ACM.
 
@@ -240,7 +243,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.14.zip
+python tools/build.py --zip Omega-Kit-3.15.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

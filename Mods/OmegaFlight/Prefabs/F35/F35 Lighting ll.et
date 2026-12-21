@@ -1,0 +1,25 @@
+Vehicle {
+ components {
+  ActionsManagerComponent "{C97BE5489221AE18}" {
+   ActionContexts {
+    UserActionContext "{6A1C186B4B0A7BA9}" {
+     Position PointInfo "{6A1C186B4B0A7BA8}" {
+      Offset 0 2.1 4
+     }
+     Radius 1.35
+     Omnidirectional 1
+    }
+   }
+  }
+  SCR_BaseCompartmentManagerComponent "{20FB66C5DCB8DF72}" {
+   CompartmentSlots {
+    PilotCompartmentSlot PilotCompartment {
+     CompartmentAction ACMF_GetInWhenOpenAction "{5086DB209BDE8253}" {
+      VisibilityRange 4
+      "Sort Priority" 20
+     }
+    }
+   }
+  }
+ }
+}

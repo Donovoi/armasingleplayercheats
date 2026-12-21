@@ -103,19 +103,61 @@ class OK_Helmet
  bool locked;
  float azimuth,elevation;
  int zoom;
- protected int speedIndex=2;
+ protected static const string MOUSE_FILE="$profile:OmegaKitHelmet.txt";
+ protected int speedIndex=4;
+ bool scaleMouse=true;
  bool lookAway;
- bool CanCue() {return locked && missing<=0 && (!entityTrack || target);}
- void ChangeSpeed() {speedIndex=(speedIndex+1)%5;}
- int Speed()
+
+ void OK_Helmet()
  {
-  if (speedIndex==0) return 1;
-  if (speedIndex==1) return 2;
-  if (speedIndex==2) return 4;
-  if (speedIndex==3) return 8;
-  return 16;
+  if (!FileIO.FileExists(MOUSE_FILE)) return;
+  FileHandle file=FileIO.OpenFile(MOUSE_FILE,FileMode.READ);
+  if (!file) return;
+  string speed,scale;
+  file.ReadLine(speed);
+  file.ReadLine(scale);
+  file.Close();
+  int index=speed.ToInt();
+  if (index>=0 && index<=6 && speed==index.ToString()) speedIndex=index;
+  scaleMouse=scale!="0";
  }
- string SpeedLabel() {return Speed().ToString()+"x";}
+
+ protected void SaveMouse()
+ {
+  FileHandle file=FileIO.OpenFile(MOUSE_FILE,FileMode.WRITE);
+  if (!file) return;
+  file.WriteLine(speedIndex.ToString());
+  if (scaleMouse) file.WriteLine("1");
+  else file.WriteLine("0");
+  file.Close();
+ }
+
+ bool CanCue() {return locked && missing<=0 && (!entityTrack || target);}
+
+ void ChangeSpeed(int direction=0)
+ {
+  int index=speedIndex+direction;
+  if (direction==0) index=(speedIndex+1)%7;
+  if (index<0 || index>6) return;
+  speedIndex=index;
+  SaveMouse();
+ }
+
+ void ToggleScale()
+ {
+  scaleMouse=!scaleMouse;
+  SaveMouse();
+ }
+
+ protected ref array<int> powers={1,2,4,8,16,32,64};
+ float Speed() {return powers[speedIndex]*0.25;}
+
+ string SpeedLabel()
+ {
+  if (speedIndex==0) return "0.25x";
+  if (speedIndex==1) return "0.5x";
+  return powers[speedIndex-2].ToString()+"x";
+ }
 
  string status;
  static const float RANGE=6000;
@@ -152,13 +194,7 @@ class OK_Helmet
  }
 
 
- int Power()
- {
-  if (zoom==3) return 8;
-  if (zoom==2) return 4;
-  if (zoom==1) return 2;
-  return 1;
- }
+ int Power() {return powers[zoom];}
 
  bool Active() {return camera!=null;}
 
@@ -247,7 +283,8 @@ class OK_Helmet
   m[1]=aircraft.VectorToParent(Vector(-sa*se,ce,-ca*se));
   m[2]=aircraft.VectorToParent(Vector(sa*ce,se,ca*ce));
   m[3]=Eye();
-  camera.SetVerticalFOV(60.0/Power());
+  // Scale the projection so each wheel step doubles apparent size.
+  camera.SetVerticalFOV(2*Math.Atan2(0.57735027,Power())*Math.RAD2DEG);
   camera.SetTransform(m);
  }
 
@@ -416,20 +453,28 @@ class OK_Helmet
     if (hud) hud.OK_SensorMode(true);
    }
    float wheel=input.GetActionValue("MouseWheel");
-   if (wheel>0 && zoom<3) zoom++;
-   if (wheel<0 && zoom>0) zoom--;
-   // Motion actions already report this frame's displacement. No time
-   // multiplier, zoom penalty or smoothing. Keep the mark while panning.
+   if (input.GetActionValue("OK_HelmetRate")>0.5)
+   {
+    if (wheel>0) ChangeSpeed(1);
+    if (wheel<0) ChangeSpeed(-1);
+   }
+   else
+   {
+    if (wheel>0 && zoom<6) zoom++;
+    if (wheel<0 && zoom>0) zoom--;
+   }
+   // Apply this frame's mouse displacement immediately. Precision mode
+   // keeps the same screen travel as the field of view narrows.
    float dx=input.GetActionValue("OK_HeadX");
    float dy=input.GetActionValue("OK_HeadY");
    if (locked && (dx!=0 || dy!=0)) lookAway=true;
    if (!locked || lookAway)
    {
     float sensitivity=0.115*Speed();
+    if (scaleMouse) sensitivity/=Power();
     azimuth+=dx*sensitivity;
     elevation=Math.Clamp(elevation-dy*sensitivity,-90,90);
-    if (azimuth>180) azimuth-=360;
-    if (azimuth<-180) azimuth+=360;
+    azimuth-=360*Math.Floor((azimuth+180)/360);
     Move();
     if (press) Acquire(kit);
    }
@@ -483,10 +528,11 @@ class OK_HelmetOverlay : OK_Hud
   if (view.status=="MASKED" || view.status=="NO CONTACT" || view.status=="TRACK LOST") color=ORANGE;
   At(readout,x,108,mode+"    /    "+view.status,color);
   string angles=string.Format("AZ  %1 deg      EL  %2 deg",Math.Round(view.azimuth),Math.Round(view.elevation));
-  if (view.Active()) angles+="      "+view.Power().ToString()+"x";
+  if (view.Active()) angles+="      ZOOM "+view.Power().ToString()+"x      MOUSE "+view.SpeedLabel();
   At(bearing,x,136,angles,WHITE);
-  string hint="Mouse   Aim     Wheel   Zoom     F10   Lock     V   Weapon     Del   Centre     F11   Exit";
-  if (view.locked) hint="F10   Release     Mouse   Look     V   Weapon     F11   Switch     Left click   Fire";
+  string hint="Wheel   Zoom     RMB + wheel   Speed     F10   Lock     V   Weapon     F11   Exit";
+  if (view.locked) hint="F10   Release     RMB + wheel   Speed     V   Weapon     F11   Exit     LMB   Fire";
+  if (!view.Active()) hint="F10   Release     V   Weapon     F11   Helmet     Left click   Fire";
   At(keysLine,x,h-62,hint,WHITE);
   aim.SetVisible(view.Active());
   if (view.Active()) At(aim,x,y,"+",WHITE);
