@@ -744,7 +744,7 @@ class OK_HelmetOverlay : OK_Hud
   flightLine.SetVisible(showFlight);
   if (showFlight)
   {
-   string tips="W/S   Pitch      A/D   Roll      Q/E   Yaw      L Alt + mouse   Fly      F5   Autopilot";
+   string tips="W/S   Pitch      A/D   Roll      Q/E   Yaw      L Alt + mouse   Fly      F5   Recon orbit";
    if (view.locked) tips="F5   Orbit F10 target      W/S   Pitch      A/D   Roll      Q/E   Yaw      L Alt + mouse   Fly";
    if (view.steering) tips="MOUSE FLIGHT      /      Release Left Alt to look around";
    if (pilot.autoPilot) tips=pilot.holdLabel+"       F5 or steer   Manual flight";

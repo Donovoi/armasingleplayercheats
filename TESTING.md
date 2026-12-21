@@ -61,6 +61,23 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.21 checks
+
+1. In an upright ACM F-35B, start parked in an open area with the engine off, wheel brake set and no F10 mark. Try F5 with the helmet open and Circle here in F8. Check engine startup, brake release, vertical climb, acceleration and turn entry. Cancel with F5 during startup and confirm there is no automatic lift. Try again with the engine running.
+2. Change the altitude with the F8 height row before lift and in the circle. Check both altitude modes, radius, speed, turn direction and helmet zoom on return. Use an overwater start to check the nearby land search. Repeat over open sea where no island is within 3 km.
+3. Open Map orbit or F9. Check green for the current area and orange for the proposed circle. Confirm a valid centre with F9 and verify that a new position is approached in flight. Check F8 cancels a second selection and the F6 return pin stays unchanged. Repeat with no active autopilot.
+4. Mark and release a vehicle during recon. Check that the centre stays fixed. Use Follow F10 to change to a tracked orbit, then Circle here to return to recon. Check Hold heading and manual takeover. Verify that a pilot leaving the aircraft clears the assist and that F9 still offers normal travel when on foot.
+
+### 3.21 observations on Windows, Reforger 1.9.0.42
+
+Scripted tests in Combat Ops Arland used a separate diagnostic desktop and local profile. A parked jet had a cold engine, wheel brake on, no mark and near-zero clearance. F5 engaged recon, including from the helmet. The engine came on about 22 seconds later. The climb crossed 90 m above the runway before accelerating into a 600 m circle at 120 kt. The aircraft started on its wheels with no scripted boost or airborne repositioning.
+
+An F8 altitude increase changed SET from 1,000 to 1,100 ft. After the jet settled, measured radius stayed within 1 m of 600 m during the sampled interval before the map change. An F10 lock on a vehicle left the original area fixed. The kit showed the current and proposed circles on its map, rejected an out-of-bounds cursor, and took a scripted valid selection at E 1900 N 2400. The 4x helmet zoom and lock returned after the map. The test then reduced clearance to 1,000 ft and reversed direction. Follow F10 switched the centre to the tracked vehicle. Circle here restored a fixed centre, releasing F10 left recon active and F5 disengaged normally.
+
+In a separate cold start, scripted F9 opened the map, a pan moved a valid point under the cursor and a second F9 chose a centre 529.5 m away. Two panel clicks lowered the planned height to 800 ft before liftoff. The jet approached the circle at 120 kt without a lock. A sample before disengagement measured a 598.8 m radius and 805.6 ft clearance against the 600 m and 800 ft settings.
+
+Inputs were scripted, without a physical mouse or keyboard. These tests used an open runway. They did not cover obstructed or sloping starts, the automatic search over open water, all taxi states or cancellation mid-startup. The completed flight logs showed no Omega script errors. They did include scenario waypoint, instigator, resupply and aircraft sound messages.
+
 ## 3.20 checks
 
 1. Start in the ACM F-35B. Check that F8 → Flight initially shows MSL / Sea level. Choose AGL / Terrain before engaging F5. Verify that manual flight continues until engagement and that F5 captures the current clearance.

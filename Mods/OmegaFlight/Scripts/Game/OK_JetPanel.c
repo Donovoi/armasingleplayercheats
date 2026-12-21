@@ -87,7 +87,11 @@ modded class OK_Panel
   int x=494;
   Box(x,438,432,44,TILE);
   Box(x,438,4,44,GREEN);
-  Line("ORBIT",x+18,442,124,21,PAPER,true);
+  string title="ORBIT";
+  if (c.recon) title="RECON";
+  if (c.departing) title="CLIMB";
+  if (c.starting) title="STARTING";
+  Line(title,x+18,442,145,21,PAPER,true);
   Line("NOW",x+172,442,100,18,PAPER,true,false,true);
   Line("SET",x+272,442,98,18,GREEN,true,false,true);
   for (int row=0;row<3;row++)
@@ -143,21 +147,29 @@ modded class OK_Panel
   string park="Park & exit";
   if (c.exiting) park="Cancel exit";
   Button(34,632,210,9,park);
-  string ap="Autopilot   F5";
-  if (c.orbiting || (!c.autoPilot && c.view.locked)) ap="Orbit   F5";
+  string ap="Recon   F5";
+  if (c.view.locked) ap="Orbit   F5";
+  if (c.autoPilot) ap="Stop AP   F5";
   PilotButton(256,632,210,50,ap,c.autoPilot);
   PilotButton(34,705,210,48,"Vision   /   "+c.view.VisionLabel());
   PilotButton(256,705,210,49,"Zoom detail",c.view.detail);
   PilotButton(34,770,210,59,"MSL   /   Sea level",!c.aboveGround);
   PilotButton(256,770,210,60,"AGL   /   Terrain",c.aboveGround);
 
-  string screen="OFF";
-  if (c.mainScreen) screen=c.mainScreen.OK_Status();
-  PilotHeading(494,117,"SYSTEMS",screen);
+  PilotButton(494,110,210,61,"Circle here",c.recon);
+  PilotButton(716,110,210,62,"Map orbit   F9");
   PilotButton(494,173,210,10,"Helmet HUD",c.helmet && c.helmet.OK_Visible());
   PilotButton(716,173,210,11,"Screen power",c.mainScreen && c.mainScreen.IsPowered());
-  PilotButton(494,236,210,12,"<    Screen page");
-  PilotButton(716,236,210,13,"Screen page    >");
+  if (c.autoPilot)
+  {
+   PilotButton(494,236,210,63,"Follow F10",c.orbiting && !c.recon);
+   PilotButton(716,236,210,64,"Hold heading",!c.orbiting);
+  }
+  else
+  {
+   PilotButton(494,236,210,12,"<    Screen page");
+   PilotButton(716,236,210,13,"Screen page    >");
+  }
   PilotButton(494,299,210,25,"Brightness   -");
   PilotButton(716,299,210,26,"Brightness   +");
   PilotButton(494,362,210,24,"Instruments",kit.flight.enabled);

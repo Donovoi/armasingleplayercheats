@@ -1,4 +1,4 @@
-OMEGA KIT 3.20    /    Arma Reforger for Windows
+OMEGA KIT 3.21    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -66,33 +66,35 @@ ACM F-35B LIGHTNING II
   previous view. Left Ctrl + N is ACM's nozzle control.
   Fly with W/S for pitch, A/D for roll and Q/E for yaw. Hold Left Alt
   to steer with the mouse while keeping a locked mark in view.
-  With the engine running, fly above 8 m with the wings near level.
-  Right-click or press F11, centre the target and tap F10. Press F5
-  or choose Orbit in F8. ORBIT CW/CCW shows turn direction, radius in
-  metres, speed in knots and altitude in feet (MSL or AGL).
-  In F8 under Flight choose AGL / Terrain to follow the ground or
-  water. Choose MSL / Sea level (default) for fixed altitude.
-  Switch during an orbit without losing your F10 mark. Each switch
-  captures your current height in the new mode. You can also choose
-  the mode before F5. It stays selected until you leave the jet.
-  The jet follows the mark while you zoom, aim or fire. It keeps your
-  ground speed and altitude. Slow or hovering jets build up to 39 kt.
-  During an orbit press F8. The Orbit panel appears in the middle
-  column in place of Loadout. NOW shows actual values. SET shows your
-  chosen values. Click or hold - or +, or scroll over a row to change
-  radius (25 m), ground speed (5 kt) or altitude (100 ft).
-  Choose Clockwise (CW) or Anticlockwise (CCW) to reverse.
-  Allow room for the turn. The jet may temporarily leave the circle.
-  Speed can widen the minimum radius. AGL has a 100 ft minimum.
-  In MSL, lowering the setting checks only the ground below you.
-  Closing F8 resumes helmet zoom if you started there. Your changes
-  carry over to the next F10 mark until you disengage autopilot.
-  Without a lock, F5 holds heading and altitude with manual thrust.
-  Lock a target to start orbiting. Release it with F10 or lose the
-  track to fly straight at the held speed and altitude. Lock another
-  mark to orbit it. Leaving the helmet keeps the lock and orbit.
-  Press F5 or steer to take over. Changing thrust or applying the
-  airbrake during speed hold also returns you to manual flight.
+  As pilot, press F5 without an F10 lock to start recon, or choose
+  F8 > Circle here. You can do this while parked. Allow time for the
+  engine to start. Keep the space overhead clear for a vertical climb.
+  Watch for STARTING, CLIMB and then RECON.
+  The default circle is 600 m at 120 kt and 1,000 ft above the ground.
+  Faster or higher jets keep their speed or height. Over water the jet
+  looks for nearby land within 3 km. Otherwise it circles where you are.
+  To pick an area before departure or in flight, open F9 or choose
+  F8 > Map orbit. Move the orange circle to the new area and press F9
+  to confirm. F8 cancels. Green shows the current recon circle.
+  Your return pin is separate. This map control only applies as pilot.
+  During recon use F11 or right-click to look around. F10 marks and
+  releases contacts without moving the circle. Choose Follow F10 in
+  F8 to orbit the mark, or Circle here to resume fixed-area recon.
+  With autopilot off, F10 then F5 starts a tracked orbit directly.
+  If that track ends in flight the jet continues straight until a
+  new lock. Hold heading in F8 keeps you on the current course.
+  Use the middle column in F8 to change flight settings, even during
+  startup. NOW is measured and SET is requested. Click or hold - or +
+  or scroll on a row for radius (25 m), speed (5 kt) or height (100 ft).
+  Choose Clockwise or Anticlockwise to reverse. Allow room for the turn.
+  Close F8 to resume your helmet zoom. Press F5 or steer for manual
+  control. Changing thrust or braking during speed hold also cancels
+  autopilot. Be ready to add thrust after an automatic departure.
+  AGL / Terrain follows land and water. MSL / Sea level holds a fixed
+  altitude. Recon and ground departures default to AGL unless you chose
+  the mode yourself. In flight a switch captures your current height.
+  The minimum selectable clearance is 100 ft. In MSL, lowering the
+  setting checks only the ground below you.
   AGL also works in heading hold. It checks up to seven seconds
   ahead, climbs early and descends gradually. NOW can rise above SET.
   Allow extra height for sharp ridges, turns and high speeds. Trees,

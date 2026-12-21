@@ -312,7 +312,7 @@ class OK_Cockpit
   canopyOrder=-1;
   retry=0.35;
   selectLoaded=true;
-  feedback="Choose Start aircraft for automatic startup. Release the brake before taxiing.";
+  feedback="F5 starts a recon orbit. Choose Map orbit to circle a different area, or Start aircraft for manual flight.";
  }
 
  bool missileLink=true;
@@ -467,7 +467,7 @@ class OK_Cockpit
   view.CancelButtons();
   if (preserve)
   {
-   if (orbiting && view.Active()) resumeZoom=view.zoom;
+   if (view.Active()) resumeZoom=view.zoom;
    view.LeaveCamera();
   }
   else
@@ -477,9 +477,15 @@ class OK_Cockpit
   }
  }
 
- // Single-player flight assist. A new F10 mark turns heading hold into
- // an orbit. The camera can pan or close without moving the orbit centre.
- bool autoPilot,orbiting;
+ // The recon centre belongs to the flight controller. It never writes
+ // to the helmet, the weapon cue or the player's saved return pin.
+ bool autoPilot,orbiting,recon,departing,starting;
+ protected vector area;
+ protected float startTime,liftTime;
+ protected bool altitudeChosen,headingOnly;
+ static const float RECON_RADIUS=600;
+ static const float RECON_KT=120;
+ static const float RECON_FT=1000;
  protected vector holdForward;
  protected float holdY,holdSpeed,orbitRadius,orbitSide;
  protected bool wasAuto,manualStick;
@@ -521,11 +527,18 @@ class OK_Cockpit
 
  protected void SetAltitudeMode(bool agl)
  {
+  altitudeChosen=true;
   if (aboveGround==agl) return;
   aboveGround=agl;
   if (autoPilot)
   {
-   CaptureAltitude();
+   if (departing)
+   {
+    float base=Surface(jet.GetOrigin());
+    if (agl) clearance=Math.Max(100/FEET,holdY-base);
+    else holdY=base+clearance;
+   }
+   else CaptureAltitude();
    ShowHold();
   }
   if (agl) feedback="AGL follows terrain and water. Allow extra clearance for trees, buildings and sharp ridges.";
@@ -554,7 +567,7 @@ class OK_Cockpit
    value[1]=0;
    return value.Length()*KNOTS;
   }
-  value-=view.point;
+  value-=OrbitCentre();
   value[1]=0;
   return value.Length();
  }
@@ -578,7 +591,7 @@ class OK_Cockpit
 
  protected void ChangeOrbit(int id)
  {
-  if (!autoPilot || !orbiting || !view.locked) return;
+  if (!autoPilot || !orbiting) return;
   int direction=1;
   if (id%2==1) direction=-1;
   if (id==51 || id==52)
@@ -628,6 +641,10 @@ class OK_Cockpit
  {
   autoPilot=false;
   orbiting=false;
+  recon=false;
+  headingOnly=false;
+  starting=false;
+  departing=false;
   holdSpeed=0;
   commandSpeed=0;
   requestedRadius=0;
@@ -647,7 +664,11 @@ class OK_Cockpit
   {
    string side="CW";
    if (!Clockwise()) side="CCW";
-   holdLabel="AP   ORBIT "+side+"   "+Math.Round(orbitRadius).ToString()+" M";
+   string mode="ORBIT";
+   if (recon) mode="RECON";
+   if (departing) mode="CLIMB";
+   if (starting) mode="STARTING";
+   holdLabel="AP   "+mode+" "+side+"   "+Math.Round(orbitRadius).ToString()+" M";
   }
   if (holdSpeed>0) holdLabel+="   /   "+Math.Round(OrbitSetting(1)).ToString()+" KT";
   holdLabel+="   /   "+feet.ToString()+" FT "+AltitudeMode();
@@ -665,9 +686,9 @@ class OK_Cockpit
    commandSpeed=holdSpeed;
   }
   if (speed>5 && vector.Dot(motion,holdForward)>0) holdForward=motion.Normalized();
-  vector inward=view.point-jet.GetOrigin();
+  vector inward=OrbitCentre()-jet.GetOrigin();
   inward[1]=0;
-  if (!selectedSide)
+  if (!selectedSide && !orbiting)
   {
    orbitSide=1;
    if (vector.Dot(vector.Up*holdForward,inward)<0) orbitSide=-1;
@@ -681,31 +702,181 @@ class OK_Cockpit
   ShowHold();
  }
 
+ float PreviewRadius()
+ {
+  if (autoPilot && orbitRadius>0) return orbitRadius;
+  return Math.Max(RECON_RADIUS,4*OrbitReading(1)/KNOTS);
+ }
+
+ vector OrbitCentre()
+ {
+  if (recon) return area;
+  return view.point;
+ }
+
+ // Prefer the land under the jet. Over water, look out in expanding
+ // rings, starting ahead, then use the current position in open sea.
+ protected vector NearbyLand()
+ {
+  vector origin=jet.GetOrigin();
+  BaseWorld world=jet.GetWorld();
+  float sea=world.GetOceanBaseHeight();
+  if (Surface(origin)>sea) return origin;
+  vector ahead=jet.GetWorldTransformAxis(2);
+  ahead[1]=0;
+  ahead.Normalize();
+  for (float r=100;r<=3000;r+=100)
+  {
+   for (int i=0;i<24;i++)
+   {
+    vector sample=origin+RotateCourse(ahead,i*15*Math.DEG2RAD)*r;
+    sample[1]=100000;
+    if (SCR_Global.IsPositionWithinTerrainBounds(sample) && Surface(sample)>sea+1) return sample;
+   }
+  }
+  return origin;
+ }
+
+ protected void StartAircraft()
+ {
+  canopyOrder=-1;
+  if (power) power.RequestStart();
+  Screens(true);
+  if (helmet) helmet.OK_Display(true);
+ }
+
+ protected bool Engage(OK_Kit kit,bool survey,vector centre)
+ {
+  if (!drive || !jet || !jet.GetPhysics() || exiting || kit.player.GetCharacterController().IsUnconscious())
+  {feedback="Pilot controls unavailable.";return false;}
+  vector up=jet.GetWorldTransformAxis(1);
+  if (up[1]<0.55) {feedback="Bring the wings closer to level before engaging autopilot.";return false;}
+  vector at=jet.GetOrigin();
+  float base=Surface(at);
+  float height=at[1]-base;
+  bool launch=height<=8 || Ground();
+  if (!launch && !CanHold()) {feedback="Start the engine and release the parking brake first.";return false;}
+  if (launch && !drive.IsEngineOn() && !power) {feedback="Start the engine first.";return false;}
+  if (brakeHeld || (!launch && speedBrake)) {feedback="Release the airbrake before starting an orbit.";return false;}
+  if (taxi && taxi.IsTaxiActive())
+  {
+   if (!taxi.CanToggle(kit.player)) {feedback="Stop and switch off taxi mode first.";return false;}
+   taxi.RequestToggle(kit.player);
+  }
+
+  holdForward=jet.GetWorldTransformAxis(2);
+  holdForward[1]=0;
+  holdForward.Normalize();
+  autoPilot=true;
+  recon=survey;
+  area=centre;
+  departing=launch;
+  starting=launch && !drive.IsEngineOn();
+  liftTime=0;
+  startTime=0;
+  if (launch)
+  {
+   canopyOrder=-1;
+   parking=false;
+   speedBrake=false;
+   ApplyBrake();
+   Idle();
+   if (starting) StartAircraft();
+  }
+  if ((survey || launch) && !altitudeChosen) aboveGround=true;
+  CaptureAltitude();
+  if (survey || launch)
+  {
+   clearance=Math.Max(height,RECON_FT/FEET);
+   holdY=base+clearance;
+   float actual=OrbitReading(1)/KNOTS;
+   holdSpeed=Math.Max(actual,RECON_KT/KNOTS);
+   commandSpeed=actual;
+   if (survey) requestedRadius=RECON_RADIUS;
+  }
+  BeginOrbit();
+  if (controls) controls.SetCommand(0,0,0);
+  feedback="";
+  return true;
+ }
+
+ void CircleArea(OK_Kit kit,vector centre)
+ {
+  if (!autoPilot) Engage(kit,true,centre);
+  else
+  {
+   // Moving a map circle must preserve user choices and the F10 mark.
+   area=centre;
+   recon=true;
+   headingOnly=false;
+   if (orbitRadius>0) requestedRadius=orbitRadius;
+   else requestedRadius=RECON_RADIUS;
+   BeginOrbit();
+   feedback="";
+  }
+  if (!kit.open && !autoPilot) kit.Notice(feedback);
+ }
+
  protected void ToggleAuto(OK_Kit kit)
  {
-  vector currentUp=jet.GetWorldTransformAxis(1);
   if (autoPilot)
   {
    EndAuto();
    feedback="Autopilot off. Manual flight.";
   }
-  else if (!CanHold()) feedback="Start the engine and climb above 8 m to engage autopilot.";
-  else if (currentUp[1]<0.55) feedback="Bring the wings closer to level before engaging autopilot.";
-  else if (view.locked && (speedBrake || brakeHeld)) feedback="Release the airbrake before starting an orbit.";
-  else
+  else if (view.CanCue()) Engage(kit,false,vector.Zero);
+  else Engage(kit,true,NearbyLand());
+  if (!kit.open && !feedback.IsEmpty()) kit.Notice(feedback);
+ }
+
+ protected void AbortFlight(OK_Kit kit,string reason)
+ {
+  EndAuto();
+  feedback=reason;
+  if (!kit.open) kit.Notice(reason);
+ }
+
+ // Keep the aircraft above its starting spot until clear of the ground.
+ // Startup can take several seconds. Never move a cold or parked jet.
+ protected void Depart(OK_Kit kit,float dt)
+ {
+  Physics body=jet.GetPhysics();
+  if (starting)
   {
-   holdForward=jet.GetWorldTransformAxis(2);
-   holdForward[1]=0;
-   holdForward.Normalize();
-   CaptureAltitude();
-   autoPilot=true;
-   if (view.CanCue()) BeginOrbit();
-   else ShowHold();
-   feedback=holdLabel+"    /    Steer to resume manual control.";
-   if (controls) controls.SetCommand(0,0,0);
+   startTime+=dt;
+   if (startTime>60) {AbortFlight(kit,"Startup timed out. Check battery, fuel and engine.");return;}
+   if (!drive.IsEngineOn()) return;
+   starting=false;
+   ShowHold();
   }
-  if (!kit.open) kit.Notice(feedback);
-  if (orbiting) feedback="";
+  if (!drive.IsEngineOn() || parking || (taxi && taxi.IsTaxiActive()))
+  {AbortFlight(kit,"Departure cancelled. Check engine, taxi mode and brakes.");return;}
+  liftTime+=dt;
+  if (liftTime>20) {AbortFlight(kit,"Climb blocked. Check overhead clearance and try again.");return;}
+  drive.SetPersistentWheelBrake(false);
+  if (!body.IsDynamic() || canopyOrder!=0) return;
+  vector at=jet.GetOrigin();
+  float base=Surface(at);
+  float desired=holdY-base;
+  if (aboveGround) desired=clearance;
+  float height=at[1]-base;
+  if (height>=Math.Clamp(desired*0.7,20,90))
+  {
+   departing=false;
+   commandSpeed=OrbitReading(1)/KNOTS;
+   ShowHold();
+   return;
+  }
+  vector velocity=body.GetVelocity();
+  float step=Math.Min(dt,0.1);
+  float vertical=velocity[1];
+  velocity[1]=0;
+  velocity*=Math.Max(0,1-6*step);
+  float rise=Math.Clamp((desired-height)*0.75,5,24);
+  velocity[1]=vertical+Math.Clamp(rise-vertical,-24*step,24*step);
+  vector level=jet.GetWorldTransformAxis(1)*vector.Up;
+  body.SetAngularVelocity(vector.Lerp(body.GetAngularVelocity(),level*2,Math.Clamp(dt*10,0,1)));
+  body.SetVelocity(velocity);
  }
 
  // The desired course is tangent on the circle. Blend towards or away
@@ -743,7 +914,7 @@ class OK_Cockpit
 
  protected vector MarkVelocity()
  {
-  if (!orbiting || !view.target || view.target.IsDeleted() || !view.target.GetPhysics()) return vector.Zero;
+  if (recon || !orbiting || !view.target || view.target.IsDeleted() || !view.target.GetPhysics()) return vector.Zero;
   vector velocity=view.target.GetPhysics().GetVelocity();
   velocity[1]=0;
   return velocity;
@@ -764,7 +935,7 @@ class OK_Cockpit
   if (fastest<1) return surface;
   vector heading=holdForward;
   if (!orbiting && speed>1) heading=velocity.Normalized();
-  vector mark=view.point;
+  vector mark=OrbitCentre();
   vector drift=MarkVelocity();
   // Bound terrain work, even during high-speed turns. Check both
   // wings nearby and the centreline further out.
@@ -809,28 +980,31 @@ class OK_Cockpit
  protected void HoldFlight(OK_Kit kit,float dt)
  {
   if (!autoPilot || dt<=0) return;
-  if (!CanHold() || kit.player.GetCharacterController().IsUnconscious())
-  {
-   EndAuto();
-   feedback="Autopilot disconnected.";
-   if (!kit.open) kit.Notice(feedback);
-   return;
-  }
-  if (kit.open && view.locked) view.Follow(dt);
-  if (!orbiting && view.CanCue() && !brakeHeld && !speedBrake)
+  if (!drive || !jet.GetPhysics() || exiting || kit.player.GetCharacterController().IsUnconscious())
+  {AbortFlight(kit,"Autopilot disconnected.");return;}
+  if ((kit.open || kit.kitMap) && view.locked) view.Follow(dt);
+  if (!recon && !headingOnly && !orbiting && view.CanCue() && !brakeHeld && !speedBrake)
   {
    BeginOrbit();
    feedback="";
   }
-  else if (orbiting && !view.locked)
+  else if (!recon && orbiting && !view.locked)
   {
-   // Roll out on the last tangent. Never return to the original
-   // heading or keep chasing stale coordinates after losing a mark.
-   orbiting=false;
-   ShowHold();
-   feedback="Orbit ended. Holding course, speed and altitude.";
-   if (!kit.open) kit.Notice(feedback);
+   if (departing)
+   {
+    // Losing sight of a mark cannot strand a departure on the ground.
+    CircleArea(kit,NearbyLand());
+   }
+   else
+   {
+    orbiting=false;
+    ShowHold();
+    feedback="Orbit ended. Holding course, speed and altitude.";
+    if (!kit.open) kit.Notice(feedback);
+   }
   }
+  if (departing) {Depart(kit,dt);return;}
+  if (!CanHold()) {AbortFlight(kit,"Autopilot disconnected.");return;}
 
   float step=Math.Min(dt,0.1);
   Physics body=jet.GetPhysics();
@@ -849,7 +1023,7 @@ class OK_Cockpit
    speed+=Math.Clamp(commandSpeed-speed,-speedStep,speedStep);
    if (orbiting)
    {
-    float angle=OrbitAngle(jet.GetOrigin(),holdForward,view.point,MarkVelocity(),speed,step);
+    float angle=OrbitAngle(jet.GetOrigin(),holdForward,OrbitCentre(),MarkVelocity(),speed,step);
     holdForward=RotateCourse(holdForward,angle);
     yawRate=angle/step;
    }
@@ -938,10 +1112,10 @@ class OK_Cockpit
   InputManager input=GetGame().GetInputManager();
   bool allow=ControlsAvailable(kit,input);
   UpdateBrake(kit,allow && input.GetActionValue("OK_Airbrake")>0.5);
-  if (!allow) {SuspendPilot(kit.open && !exiting);return;}
+  if (!allow) {SuspendPilot((kit.open || kit.kitMap) && !exiting);return;}
   if (resumeZoom>=0)
   {
-   if (orbiting && view.locked && !view.Active())
+   if (orbiting && (recon || view.locked) && !view.Active())
    {
     view.zoom=resumeZoom;
     view.Toggle(kit,this);
@@ -1375,6 +1549,9 @@ class OK_Cockpit
   else if (aimedGun) label="F11   "+label;
   else if (view.CanCue() && GroupRack(Group(),true)) label="F10   "+label;
   if (!weaponHint.IsEmpty()) label=weaponHint;
+  if (starting) return "STARTING    /    "+Engine();
+  if (departing) return "CLIMB    /    "+label;
+  if (recon) return "RECON    /    "+label;
   if (orbiting) return "ORBIT    /    "+label;
   if (autoPilot) return "AP    /    "+lever+"     "+label;
   return "F8    /    "+lever+"     "+label;
@@ -1437,16 +1614,15 @@ class OK_Cockpit
   }
   if (id>=51 && id<=58) {ChangeOrbit(id);return;}
   if (id==59 || id==60) {SetAltitudeMode(id==60);return;}
-  if (holdSpeed>0 && (id==6 || id==7 || id==22 || id==23)) ToggleAuto(kit);
+  if (departing && (id==3 || id==5 || id==14 || id==15 || id==16 || id==27 || (id>=100 && id<110)))
+  {feedback="F5 cancels departure. Stop autopilot before changing the ground configuration.";return;}
+  if (holdSpeed>0 && (id==6 || id==7 || id==22 || id==23 || (departing && (id==4 || id==8 || id==9)))) ToggleAuto(kit);
   switch (id)
   {
    case 3:
     if (power && drive && !drive.IsEngineOn())
     {
-     canopyOrder=-1;
-     power.RequestStart();
-     Screens(true);
-     if (helmet) helmet.OK_Display(true);
+     StartAircraft();
      feedback="Startup in progress. Wait for RUNNING before adding thrust.";
     }
     break;
@@ -1513,6 +1689,28 @@ class OK_Cockpit
     else feedback="Automatic store refill off. Faction ammo has its own switch.";
     break;
    case 50: ToggleAuto(kit);break;
+   case 61: CircleArea(kit,NearbyLand());break;
+   case 62: kit.OpenMap();return;
+   case 63:
+    if (!view.CanCue()) {feedback="Use F10 in the helmet to mark a target first.";break;}
+    if (!autoPilot) Engage(kit,false,vector.Zero);
+    else
+    {
+     recon=false;
+     headingOnly=false;
+     BeginOrbit();
+    }
+    break;
+   case 64:
+    if (departing) {feedback="Wait for the climb to finish.";break;}
+    if (autoPilot)
+    {
+     headingOnly=true;
+     recon=false;
+     orbiting=false;
+     ShowHold();
+    }
+    break;
    case 48:
     view.CycleVision(1);
     feedback="F11    /    "+view.VisionLabel()+"        N toggles night vision. Page Up and Page Down cycle all modes.";
@@ -1579,6 +1777,20 @@ modded class OK_Kit
   super.Close();
  }
 
+ override void CenterMap(SCR_MapEntity mapUI,bool resetZoom)
+ {
+  if (!resetZoom || !cockpit) {super.CenterMap(mapUI,resetZoom);return;}
+  vector centre=cockpit.jet.GetOrigin();
+  if (cockpit.recon) centre=cockpit.OrbitCentre();
+  WorkspaceWidget ws=GetGame().GetWorkspace();
+  float w,h;
+  ws.GetScreenSize(w,h);
+  mapUI.SetZoom(Math.Min(0.9,Math.Min(w,h)/(3*cockpit.PreviewRadius())),true);
+  int x,y;
+  mapUI.WorldToScreen(centre[0],centre[2],x,y,false);
+  mapUI.SetPan(ws.DPIUnscale(x),ws.DPIUnscale(y));
+ }
+
  override void Show()
  {
   if (cockpit && cockpit.jet && Local()) {cockpit.SuspendPilot(true);cockpit.pcd=false;cockpit.visible=true;}
@@ -1612,9 +1824,74 @@ modded class OK_Keys
  }
 }
 
+// The ordinary map travel key cannot teleport a seated pilot. Use it
+// to choose a fixed orbit instead, without changing the saved pin.
+modded class OK_Field
+{
+ override void Travel(OK_Kit kit,vector pos,bool exact=false)
+ {
+  if (!kit.cockpit || exact) {super.Travel(kit,pos,exact);return;}
+  if (!kit.Local() || OK_Cockpit.Aircraft(kit.player)!=kit.cockpit.jet) return;
+  if (!InBounds(pos)) {kit.Notice("Choose a point inside the map.");return;}
+  kit.cockpit.CircleArea(kit,pos);
+  if (!kit.cockpit.recon) return;
+  GetGame().GetMenuManager().CloseMenuByPreset(ChimeraMenuPreset.MapMenu);
+  kit.kitMap=false;
+  kit.Notice(string.Format("Recon centre     E %1    N %2",Math.Round(pos[0]),Math.Round(pos[2])));
+ }
+}
+
 modded class OK_Hud
 {
- protected TextWidget cockpitText;
+ protected TextWidget cockpitText,areaLabel;
+ protected CanvasWidget routeCanvas;
+ protected ref array<ref CanvasWidgetCommand> routes={};
+
+ // Map projections already use device pixels. FrameSlot text uses
+ // reference units, so convert only the centre label.
+ protected void MapCircle(SCR_MapEntity mapUI,vector centre,float radius,int tint,bool current)
+ {
+  int x,y,edge,unused;
+  mapUI.WorldToScreen(centre[0],centre[2],x,y,true);
+  mapUI.WorldToScreen(centre[0]+radius,centre[2],edge,unused,true);
+  float pixels=Math.AbsFloat(edge-x);
+  if (pixels<2) return;
+  LineDrawCommand arc=new LineDrawCommand();
+  arc.m_iColor=tint;
+  arc.m_fWidth=2;
+  arc.m_bShouldEnclose=true;
+  arc.m_Vertices={};
+  routeCanvas.TessellateCircle(Vector(x,y,0),pixels,96,arc.m_Vertices);
+  routes.Insert(arc);
+  if (current) At(areaLabel,space.DPIUnscale(x),space.DPIUnscale(y)-22,"+   RECON",GREEN);
+ }
+
+ protected void MapOrbit(OK_Kit kit,SCR_MapEntity mapUI)
+ {
+  OK_Cockpit c=kit.cockpit;
+  if (areaLabel) areaLabel.SetVisible(false);
+  if (routeCanvas) routeCanvas.SetVisible(false);
+  if (!mapUI || !c || !root || !c.jet || !c.jet.GetPhysics()) return;
+  if (!areaLabel) areaLabel=Text(156,20,GREEN);
+  if (!routeCanvas)
+  {
+   routeCanvas=CanvasWidget.Cast(space.CreateWidget(WidgetType.CanvasWidgetTypeID,FLAGS | WidgetFlags.BLEND,Color.White,0,root));
+   if (!routeCanvas) return;
+   FrameSlot.SetSize(routeCanvas,width,height);
+  }
+  routeCanvas.SetVisible(true);
+  routes.Clear();
+  float radius=c.PreviewRadius();
+  if (c.recon) MapCircle(mapUI,c.OrbitCentre(),radius,GREEN,true);
+  float east,north;
+  mapUI.GetMapCursorWorldPosition(east,north);
+  MapCircle(mapUI,Vector(east,0,north),radius,ORANGE,false);
+  routeCanvas.SetDrawCommands(routes);
+  string hint=string.Format("F9   Set orbit    /    %1 m    /    E %2    N %3",Math.Round(radius),Math.Round(east),Math.Round(north));
+  if (kit.kitMap) hint+="    /    F8   Close";
+  if (kit.messageTime<=0 || kit.message.IsEmpty()) At(notice,width/2,height-134,hint,WHITE);
+ }
+
  override void Hide()
  {
   super.Hide();
@@ -1626,12 +1903,16 @@ modded class OK_Hud
  {
   if (sensorOverlay) sensorOverlay.Clear();
   cockpitText=null;
+  areaLabel=null;
+  routeCanvas=null;
+  routes.Clear();
   super.Clear();
  }
 
  override void Update(OK_Kit kit,float dt,SCR_MapEntity mapUI)
  {
   super.Update(kit,dt,mapUI);
+  MapOrbit(kit,mapUI);
   if (kit.cockpit && !mapUI && !kit.open)
   {
    if (!sensorOverlay) sensorOverlay=new OK_HelmetOverlay();
