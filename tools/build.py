@@ -208,6 +208,7 @@ for number in (4,5):
 flight_keys={'OK_Airbrake':'keyboard:KC_Z', 'OK_HelmetView':'keyboard:KC_F11',
              'OK_PilotFire':'mouse:button0', 'OK_PilotNext':'keyboard:KC_V'}
 helmet_keys={'OK_Designation':'keyboard:KC_F10', 'OK_Recenter':'keyboard:KC_DELETE',
+             'OK_VisionNext':'keyboard:KC_PRIOR', 'OK_VisionPrev':'keyboard:KC_NEXT',
              'OK_HelmetRate':'mouse:button1', 'OK_HeadX':'mouse:x_rel', 'OK_HeadY':'mouse:y_rel'}
 for context,controls in [('OK_FlightContext',flight_keys),('OK_HelmetContext',helmet_keys)]:
     block=conf.split(f'ActionContext {context} {{',1)[1].split('ActionContext ',1)[0]
@@ -221,8 +222,8 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.15/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.16/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for addon in (mod,sight,campaign,barrett,flight):
-            assert f'Omega Kit 3.15/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.16/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

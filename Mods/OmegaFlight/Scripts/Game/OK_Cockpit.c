@@ -1006,6 +1006,15 @@ class OK_Cockpit
     if (infiniteStores) feedback="Missiles and bombs reload automatically.";
     else feedback="Automatic store refill off. Faction ammo has its own switch.";
     break;
+   case 48:
+    view.CycleVision(1);
+    feedback="F11    /    "+view.VisionLabel()+"        Use Page Up or Page Down in the helmet to switch.";
+    break;
+   case 49:
+    view.ToggleDetail();
+    if (view.detail) feedback="Zoom detail on. Centre an F10 lock at 8x or above for a closer view.";
+    else feedback="Zoom detail off. The viewpoint stays at the aircraft.";
+    break;
    case 47:
     view.ToggleScale();
     if (view.scaleMouse) feedback="Zoom precision on. Mouse travel scales with magnification.";

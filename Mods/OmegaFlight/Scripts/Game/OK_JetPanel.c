@@ -114,9 +114,10 @@ modded class OK_Panel
   string park="Park & exit";
   if (c.exiting) park="Cancel exit";
   Button(34,632,432,9,park);
-  Line("Hold Z for airbrake. Click to keep it on.",34,705,432,20,PAPER);
-  Line("Hold L Shift for more thrust, L Ctrl for less.",34,741,432,20,MUTED);
-  Line("Hold Space to brake on the runway.",34,773,432,20,MUTED);
+  PilotButton(34,705,210,48,"F11   /   "+c.view.VisionLabel());
+  PilotButton(256,705,210,49,"Zoom detail",c.view.detail);
+  Line("Hold L Shift or L Ctrl to adjust thrust.",34,765,432,20,PAPER);
+  Line("Hold Z for airbrake or Space for wheel brake.",34,795,432,19,MUTED);
 
   string screen="OFF";
   if (c.mainScreen) screen=c.mainScreen.OK_Status();

@@ -61,6 +61,20 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.16 checks
+
+1. Pilot the ACM F-35B. Open F11, use F10 on a vehicle, then scroll to 64x. Tap Page Up four times. Expect White Hot, Black Hot, Night Vision and Normal. Hold a key for several frames and check for a single change. Page Down should step backwards.
+2. In thermal view, scroll down and up, release the mark and reacquire it. Compare the same view with F8 Zoom detail on and off. Reopen F11 and zoom back in after using the panel. DETAIL should appear only at 8x or higher with a centred, unobstructed mark and sufficient distance. Pan away and check tracking stays on while DETAIL turns off.
+3. At night compare Normal and Night Vision. Leave F11 with Night Vision on, then reopen it. Repeat using F8 and click the F11 mode button. Confirm the flight view stays clear and the F10 mark survives. Delete should centre the view, clear the mark and reset magnification.
+
+### 3.16 observations on Windows, Reforger 1.9.0.42
+
+In a separate diagnostic profile, scripted inputs in Combat Ops on Arland tested the stationary aircraft over a vehicle 308 m away. At 64x the camera moved from 307.7 m to 19.2 m from the same mark. Screenshots showed more grass, shadows and surface detail. At 32x the camera was 38.5 m from the mark. Panning at 64x restored the 307.7 m viewpoint while keeping the tracked entity.
+
+The same vehicle stayed selected across the four modes. Holding the forward action for eight frames advanced one mode. Thermal release and reacquisition worked. At midnight the night view revealed the vehicle and vegetation. Both F11 exit and opening F8 cleared the effect while preserving the mark. Reopening the helmet restored the chosen mode at 1x. Panel clicks changed the mode and toggled detail off and on.
+
+These checks used scripted actions at 864 by 540. They did not test a physical keyboard, every weather condition or performance in fast flight. The engine logged unrelated scenario and resupply errors. No Omega script errors were observed.
+
 ## 3.15 checks
 
 - Spawn an ACM F-35B with the F8 placement tool. Stand on each side of the closed canopy. Aim at the glass, nozzle control, battery, hatch and centre display. Check for **Get in as pilot** and the absence of cockpit controls. Check that exterior services still work. Board using F, confirm cockpit controls return and check that a second occupant cannot board. Park and exit, then check that switches disappear again.

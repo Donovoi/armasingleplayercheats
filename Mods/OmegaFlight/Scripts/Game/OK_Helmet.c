@@ -108,26 +108,128 @@ class OK_Helmet
  bool scaleMouse=true;
  bool lookAway;
 
+ // The main view shares camera slot 0 with the pilot. Use a private
+ // effect slot below ACM's sensor and worn-helmet effects. Replacing
+ // the main HDR tonemapper here leaves daylight overexposed on exit.
+ protected static const int VISION_SLOT=16;
+ protected static const string NV_COLOR="{6B5C0A1000000050}Assets/SOKA_Vision/ACM_HelmNV_Farbe.emat";
+ protected BaseWorld visionWorld;
+ protected int visionId=-1;
+ protected int applied,vision;
+ protected float gainTime,baseExposure;
+ protected bool wasVision;
+ bool detail=true;
+ bool closeView;
+
+ bool Thermal() {return vision==1 || vision==2;}
+
+ string VisionLabel()
+ {
+  if (vision==1) return "WHITE HOT";
+  if (vision==2) return "BLACK HOT";
+  if (vision==3) return "NIGHT VISION";
+  return "NORMAL";
+ }
+
+ void CycleVision(int direction)
+ {
+  vision=(vision+direction+4)%4;
+ }
+
+ void ToggleDetail()
+ {
+  detail=!detail;
+  SavePreferences();
+ }
+
+ protected void ReleaseVision()
+ {
+  if (visionWorld && visionId>=0)
+  {
+   visionWorld.SetCameraPostProcessEffect(visionId,VISION_SLOT,PostProcessEffectType.None,string.Empty);
+   visionWorld.SetCameraHDRBrightness(visionId,-1);
+  }
+  visionId=-1;
+  visionWorld=null;
+  applied=0;
+ }
+
+ protected void UpdateVision(InputManager input,float dt)
+ {
+  bool nextMode=input.GetActionValue("OK_VisionNext")>0.5;
+  bool prevMode=input.GetActionValue("OK_VisionPrev")>0.5;
+  if (!wasVision && nextMode!=prevMode)
+  {
+   if (nextMode) CycleVision(1);
+   else CycleVision(-1);
+  }
+  wasVision=nextMode || prevMode;
+  if (vision==0)
+  {
+   if (applied!=0) ReleaseVision();
+   return;
+  }
+
+  BaseWorld world=camera.GetWorld();
+  int id=camera.GetCameraIndex();
+  if (visionWorld && (world!=visionWorld || id!=visionId)) ReleaseVision();
+  if (id<0 || world.GetCurrentCameraId()!=id) {ReleaseVision();return;}
+  if (applied!=vision)
+  {
+   if (!visionWorld) baseExposure=world.GetCameraHDRBrightness(id);
+   visionWorld=world;
+   visionId=id;
+   if (vision==3)
+   {
+    world.SetCameraPostProcessEffect(id,VISION_SLOT,PostProcessEffectType.Colors,NV_COLOR);
+    gainTime=0;
+   }
+   else
+   {
+    string palette=SOKA_Sicht.TI_WEISS;
+    if (vision==2) palette=SOKA_Sicht.TI_SCHWARZ;
+    world.SetCameraPostProcessEffect(id,VISION_SLOT,PostProcessEffectType.ThermalImaging,palette);
+    world.SetCameraHDRBrightness(id,0.35);
+   }
+   applied=vision;
+  }
+  if (vision!=3) return;
+  gainTime-=dt;
+  if (gainTime>0) return;
+  gainTime=0.4;
+  // Stock scenes differ substantially in daylight exposure. At night
+  // adapt to the available moonlight instead of amplifying the day image.
+  float light=SOKA_Sicht.Resthelligkeit();
+  float day=Math.Clamp(baseExposure*1.3,0.06,0.27);
+  float gain=Math.Lerp(22,15,Math.Clamp(light/0.13,0,1));
+  if (light>0.13) gain=Math.Lerp(15,day,Math.Clamp((light-0.13)/0.17,0,1));
+  world.SetCameraHDRBrightness(id,gain);
+ }
+
  void OK_Helmet()
  {
   if (!FileIO.FileExists(MOUSE_FILE)) return;
   FileHandle file=FileIO.OpenFile(MOUSE_FILE,FileMode.READ);
   if (!file) return;
-  string speed,scale;
+  string speed,scale,quality;
   file.ReadLine(speed);
   file.ReadLine(scale);
+  file.ReadLine(quality);
   file.Close();
   int index=speed.ToInt();
   if (index>=0 && index<=6 && speed==index.ToString()) speedIndex=index;
   scaleMouse=scale!="0";
+  detail=quality!="0";
  }
 
- protected void SaveMouse()
+ protected void SavePreferences()
  {
   FileHandle file=FileIO.OpenFile(MOUSE_FILE,FileMode.WRITE);
   if (!file) return;
   file.WriteLine(speedIndex.ToString());
   if (scaleMouse) file.WriteLine("1");
+  else file.WriteLine("0");
+  if (detail) file.WriteLine("1");
   else file.WriteLine("0");
   file.Close();
  }
@@ -140,13 +242,13 @@ class OK_Helmet
   if (direction==0) index=(speedIndex+1)%7;
   if (index<0 || index>6) return;
   speedIndex=index;
-  SaveMouse();
+  SavePreferences();
  }
 
  void ToggleScale()
  {
   scaleMouse=!scaleMouse;
-  SaveMouse();
+  SavePreferences();
  }
 
  protected ref array<int> powers={1,2,4,8,16,32,64};
@@ -200,6 +302,9 @@ class OK_Helmet
 
  void LeaveCamera()
  {
+  ReleaseVision();
+  wasVision=false;
+  closeView=false;
   if (camera || !masked.IsEmpty()) CharacterControllerComponent.SetMouseControlAircraft(savedSteering);
   Unmask(true);
   if (hud) hud.OK_SensorMode(false);
@@ -238,6 +343,7 @@ class OK_Helmet
   ClearTrack();
   aircraft=null;
   messageTime=0;
+  vision=0;
   wasLock=false;
   wasCenter=false;
  }
@@ -283,8 +389,28 @@ class OK_Helmet
   m[1]=aircraft.VectorToParent(Vector(-sa*se,ce,-ca*se));
   m[2]=aircraft.VectorToParent(Vector(sa*ce,se,ca*ce));
   m[3]=Eye();
-  // Scale the projection so each wheel step doubles apparent size.
-  camera.SetVerticalFOV(2*Math.Atan2(0.57735027,Power())*Math.RAD2DEG);
+  // Enfusion chooses terrain detail by camera distance. For a centred
+  // mark, shorten only the render distance and widen the field of view
+  // in the same ratio. All sight and weapon checks still start at Eye().
+  float ratio=1;
+  if (detail && zoom>=3 && !lookAway && CanCue())
+  {
+   float range=vector.Distance(m[3],point);
+   float factor=Math.Min(Power()*0.25,range/18.0);
+   if (factor>1)
+   {
+    vector closer=m[3]+m[2]*(range-range/factor);
+    vector hit;
+    IEntity blocker;
+    if (!SampleSight(closer,hit,blocker))
+    {
+     m[3]=closer;
+     ratio=factor;
+    }
+   }
+  }
+  closeView=ratio>1;
+  camera.SetVerticalFOV(2*Math.Atan2(0.57735027*ratio,Power())*Math.RAD2DEG);
   camera.SetTransform(m);
  }
 
@@ -427,7 +553,7 @@ class OK_Helmet
 
  void Tick(OK_Kit kit,OK_Cockpit cockpit,InputManager input,float dt)
  {
-  if ((!camera && !masked.IsEmpty()) || (camera && GetGame().GetCameraManager().CurrentCamera()!=camera)) LeaveCamera();
+  if ((!camera && (applied!=0 || !masked.IsEmpty())) || (camera && GetGame().GetCameraManager().CurrentCamera()!=camera)) LeaveCamera();
   if (!Active() && !locked) return;
   input.ActivateContext("OK_HelmetContext");
   bool button=input.GetActionValue("OK_Designation")>0.5;
@@ -444,6 +570,7 @@ class OK_Helmet
   if (press && locked) {ClearTrack();press=false;}
   if (camera)
   {
+   UpdateVision(input,dt);
    maskTime-=dt;
    if (maskTime<=0)
    {
@@ -497,7 +624,7 @@ class OK_Helmet
 class OK_HelmetOverlay : OK_Hud
 {
  protected TextWidget readout,keysLine,bearing,marker,aim;
- protected Widget titleBox,helpBox;
+ protected Widget titleBox,helpBox,verticalEdge,horizontalEdge;
  void Render(OK_Helmet view)
  {
   if (!view || (!view.Active() && !view.locked)) {Hide();return;}
@@ -513,28 +640,37 @@ class OK_HelmetOverlay : OK_Hud
   {
    root=space.CreateWidget(WidgetType.FrameWidgetTypeID,FLAGS,Color.White,10024);
    FrameSlot.SetSize(root,w,h);
-   titleBox=Rect(x-248,88,496,68,0xFC051012);
-   helpBox=Rect(x-388,h-85,776,46,DARK);
-   readout=Text(490,24,GREEN);
-   bearing=Text(490,19,WHITE);
-   keysLine=Text(766,20,WHITE);
+   titleBox=Rect(x-310,88,620,68,0xFC051012);
+   helpBox=Rect(x-510,h-85,1020,46,0xFC051012);
+   readout=Text(614,24,GREEN);
+   bearing=Text(614,19,WHITE);
+   keysLine=Text(1014,20,WHITE);
+   verticalEdge=Rect(x-3,y-10,6,20,0xED020507);
+   horizontalEdge=Rect(x-10,y-3,20,6,0xED020507);
    marker=Text(90,34,GREEN);
    aim=Text(68,22,WHITE);
   }
   root.SetVisible(true);
-  string mode="DAS";
+  string mode=view.VisionLabel();
   if (!view.Active()) mode="HMD";
   int color=GREEN;
   if (view.status=="MASKED" || view.status=="NO CONTACT" || view.status=="TRACK LOST") color=ORANGE;
   At(readout,x,108,mode+"    /    "+view.status,color);
   string angles=string.Format("AZ  %1 deg      EL  %2 deg",Math.Round(view.azimuth),Math.Round(view.elevation));
   if (view.Active()) angles+="      ZOOM "+view.Power().ToString()+"x      MOUSE "+view.SpeedLabel();
+  if (view.closeView) angles+="      DETAIL";
   At(bearing,x,136,angles,WHITE);
-  string hint="Wheel   Zoom     RMB + wheel   Speed     F10   Lock     V   Weapon     F11   Exit";
-  if (view.locked) hint="F10   Release     RMB + wheel   Speed     V   Weapon     F11   Exit     LMB   Fire";
+  string hint="PgUp / PgDn   Vision       Wheel   Zoom       RMB + wheel   Speed       F10   ";
+  if (view.locked) hint+="Release";
+  else hint+="Lock";
+  hint+="       V   Weapon       LMB   Fire       F11   Exit";
   if (!view.Active()) hint="F10   Release     V   Weapon     F11   Helmet     Left click   Fire";
   At(keysLine,x,h-62,hint,WHITE);
   aim.SetVisible(view.Active());
+  bool thermal=view.Active() && view.Thermal();
+  verticalEdge.SetVisible(thermal);
+  horizontalEdge.SetVisible(thermal);
+  if (thermal) color=ORANGE;
   if (view.Active()) At(aim,x,y,"+",WHITE);
   marker.SetVisible(false);
   if (view.Active() && !view.lookAway) At(marker,x,y,"[     ]",color);
