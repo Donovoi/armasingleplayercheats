@@ -61,6 +61,24 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.22 checks
+
+1. Start with an empty optional pack list and repeat with all packs selected. Press 2 at the launcher. Check that it requests Omega Kit, ACM F-35B and Omega Flight, leaves the selection file unchanged and reports a missing dependency before starting Reforger. On a normal launch, the default remains 1. Starting an unrelated solo scenario with ACM enabled must leave Skywatch inactive.
+2. Check for the custom mission title and a seated pilot on the northern apron. Confirm that the briefing shows five legs, zero elapsed time and zero visuals. Check for a tanker, crew, repair truck and parked Huey beside the apron. Check the four survey locations for roofs, trees, water or object intersections.
+3. Select Fly route from a cold start. Watch the engine start and the vertical departure. Use F9 to check the complete route, return with F8, and confirm that the route continues without a designation. F5 or steering should allow manual flight. Setting a custom F9 orbit must stop automatic leg changes until Fly route is selected again.
+4. Survey each scene without opening the helmet and check that ordinary passes count. Repeat with Look at site. Confirm that the site stays centered as the aircraft turns, gives a visual after one second of clear view and counts only once. Test zoom, pan, exit and returning to normal flight. Confirm the existing F10 mark is preserved if Look at site is blocked.
+5. Return within 950 m of the apron at survey altitude. Verify the debrief, final time and number of visuals. Choose Fly again to reset survey progress without duplicating scenery, or exit the briefing for free flight. Return to the main menu and check it stays open.
+
+### 3.22 observations on Windows, Reforger 1.9.0.42
+
+Skywatch was exercised with a local diagnostic client on a separate non-interactive desktop, a disposable profile, no audio and a temporary test add-on. The test used simulated panel clicks and real game updates. The test add-on is excluded from the build.
+
+A first flight at 280 kt completed all four surveys without confirmed visuals and finished over the apron in 02:17. Camera drift on that pass led to a stabilized site view. A subsequent 120 kt pass earned all four visuals and returned to base in 04:02. Scene inspection then led to closer rendering for distant props and changes to the headland, clinic and pasture locations. A 280 kt flight with the new 16× detail view confirmed four visuals in 02:02. Selecting Fly again reset the leg and visual count and resumed the guided route. The five overhead checks showed the stock objects at the selected locations. The blue van was subsequently shifted a few metres away from some rocks.
+
+The diagnostic log included a world-path lookup message for the scenario header before loading Everon, a missing ACM sonic-boom sound component with audio disabled and resupply station catalog warnings on shutdown. These messages did not block the patrol.
+
+The launcher selection logic was run against copies of the pack list, including no packs, all packs, both patrol cases, six partial selections and missing dependencies. Steam sign-in and the normal interactive client were outside this test. Manual takeoff, recovery after a crash, every scenery collision, user input hardware and multiplayer were not validated by the route test.
+
 ## 3.21 checks
 
 1. In an upright ACM F-35B, start parked in an open area with the engine off, wheel brake set and no F10 mark. Try F5 with the helmet open and Circle here in F8. Check engine startup, brake release, vertical climb, acceleration and turn entry. Cancel with F5 during startup and confirm there is no automatic lift. Try again with the engine running.

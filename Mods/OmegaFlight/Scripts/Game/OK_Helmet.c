@@ -310,12 +310,53 @@ class OK_Helmet
  }
 
 
+ bool OK_Observing(vector loc)
+ {
+  if (!Active() || !aircraft) return false;
+  vector dir=(loc-Eye()).Normalized();
+  if (vector.Dot(dir,camera.GetTransformAxis(2))<0.987) return false;
+  vector hit;
+  IEntity part;
+  return !SampleSight(loc,hit,part) || vector.Distance(hit,loc)<45;
+ }
+
+ // Stabilize the selected scene through a bank. Moving the mouse returns
+ // control to the pilot. This is independent of the F10 designation.
+ protected int m_OK_Survey=-1;
+ protected float m_OK_Settle;
+
+ void OK_PointAt(int site)
+ {
+  if (!Active() || !aircraft || locked) return;
+  m_OK_Survey=site;
+  m_OK_Settle=0.2;
+  zoom=4;
+  SurveyCamera(0,0,0,false);
+  Move();
+ }
+
+ protected void SurveyCamera(float dx,float dy,float dt,bool cancel)
+ {
+  if (m_OK_Survey<0) return;
+  OK_Skywatch s=OK_Skywatch.current;
+  m_OK_Settle-=dt;
+  if (!s || s.finished || s.leg!=m_OK_Survey || locked || cancel || (m_OK_Settle<=0 && (dx!=0 || dy!=0)))
+  {
+   m_OK_Survey=-1;
+   return;
+  }
+  vector loc=s.sites[m_OK_Survey];
+  vector dir=aircraft.VectorToLocal((loc-Eye()).Normalized());
+  azimuth=Math.Atan2(dir[0],dir[2])*Math.RAD2DEG;
+  elevation=Math.Asin(Math.Clamp(dir[1],-1,1))*Math.RAD2DEG;
+ }
  int Power() {return powers[zoom];}
 
  bool Active() {return camera!=null;}
 
  void LeaveCamera()
  {
+  m_OK_Survey=-1;
   ReleaseVision();
   wasVision=false;
   wasNight=false;
@@ -409,10 +450,18 @@ class OK_Helmet
   // mark, shorten only the render distance and widen the field of view
   // in the same ratio. All sight and weapon checks still start at Eye().
   float ratio=1;
-  if (detail && zoom>=3 && !lookAway && CanCue())
+  bool survey=m_OK_Survey>=0 && OK_Skywatch.current;
+  if (detail && zoom>=3 && !lookAway && (CanCue() || survey))
   {
-   float range=vector.Distance(m[3],point);
-   float factor=Math.Min(Power()*0.25,range/18.0);
+   vector focus=point;
+   float scale=0.25;
+   if (survey)
+   {
+    focus=OK_Skywatch.current.sites[m_OK_Survey];
+    scale=0.5;
+   }
+   float range=vector.Distance(m[3],focus);
+   float factor=Math.Min(Power()*scale,range/18.0);
    if (factor>1)
    {
     vector closer=m[3]+m[2]*(range-range/factor);
@@ -654,6 +703,7 @@ class OK_Helmet
     if (scaleMouse) sensitivity/=Power();
     azimuth+=dx*sensitivity;
     elevation=Math.Clamp(elevation-dy*sensitivity,-90,90);
+    SurveyCamera(dx,dy,dt,center || press);
     azimuth-=360*Math.Floor((azimuth+180)/360);
     Move();
     if (press) Acquire(kit);
@@ -667,6 +717,7 @@ class OK_Helmet
   if (!locked)
   {
    if (messageTime>0) status=message;
+   else if (m_OK_Survey>=0) status="SURVEY";
    else status="SCAN";
   }
  }

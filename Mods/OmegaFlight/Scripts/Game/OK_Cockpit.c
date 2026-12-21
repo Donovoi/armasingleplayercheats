@@ -1598,6 +1598,21 @@ class OK_Cockpit
  void Command(OK_Kit kit,int id)
  {
   if (!kit.Local() || Aircraft(kit.player)!=jet || !jet) return;
+  OK_Skywatch sky=OK_Skywatch.current;
+  if (sky && id>=65 && id<=69)
+  {
+   sky.briefing=id==65;
+   if (id==67 || id==68) sky.Guide(kit,id==67);
+   if (id==69)
+   {
+    if (view.locked) {feedback="Release F10 to look at the survey site.";return;}
+    kit.Close();
+    resumeZoom=-1;
+    view.Toggle(kit,this);
+    view.OK_PointAt(sky.leg);
+   }
+   return;
+  }
   if (id==1) {kit.Close();return;}
   if (id==2) {visible=false;kit.panel.ResetMouse();kit.panel.Draw(kit);return;}
   if (exiting)
@@ -1774,6 +1789,7 @@ modded class OK_Kit
  override void Close()
  {
   if (cockpit) cockpit.visible=false;
+  if (OK_Skywatch.current) OK_Skywatch.current.briefing=false;
   super.Close();
  }
 
@@ -1785,7 +1801,13 @@ modded class OK_Kit
   WorkspaceWidget ws=GetGame().GetWorkspace();
   float w,h;
   ws.GetScreenSize(w,h);
-  mapUI.SetZoom(Math.Min(0.9,Math.Min(w,h)/(3*cockpit.PreviewRadius())),true);
+  float zoom=Math.Min(0.9,Math.Min(w,h)/(3*cockpit.PreviewRadius()));
+  if (OK_Skywatch.current)
+  {
+   centre="5800 0 8100";
+   zoom=Math.Min(w,h)/10000;
+  }
+  mapUI.SetZoom(zoom,true);
   int x,y;
   mapUI.WorldToScreen(centre[0],centre[2],x,y,false);
   mapUI.SetPan(ws.DPIUnscale(x),ws.DPIUnscale(y));
@@ -1844,6 +1866,62 @@ modded class OK_Field
 modded class OK_Hud
 {
  protected TextWidget cockpitText,areaLabel;
+ protected ref array<TextWidget> waypoints={};
+ protected ref array<Widget> waypointBacks={};
+
+ protected override void Navigate(OK_Kit kit,SCR_MapEntity mapUI)
+ {
+  OK_Skywatch s=OK_Skywatch.current;
+  foreach (TextWidget label : waypoints) label.SetVisible(false);
+  foreach (Widget back : waypointBacks) back.SetVisible(false);
+  if (!s) {super.Navigate(kit,mapUI);return;}
+  objectiveBox.SetVisible(!mapUI);
+  direction.SetVisible(false);
+  objective.SetVisible(false);
+  destination.SetVisible(false);
+  if (mapUI)
+  {
+   while (waypoints.Count()<5)
+   {
+    waypointBacks.Insert(Rect(0,0,228,34,DARK));
+    waypoints.Insert(Text(224,20,WHITE));
+   }
+   for (int i=0;i<5;i++)
+   {
+    vector wp=Project(s.sites[i],mapUI);
+    int tint=WHITE;
+    if (i<s.leg || s.finished) tint=GREEN;
+    else if (i==s.leg) tint=ORANGE;
+    if (!InView(wp)) continue;
+    float y=wp[1]-26;
+    if (i==2) y=wp[1]-54;
+    if (y<20) y=wp[1]+26;
+    FrameSlot.SetPos(waypointBacks[i],wp[0]-114,y-17);
+    waypointBacks[i].SetVisible(true);
+    At(waypoints[i],wp[0],y,(i+1).ToString()+"    /    "+s.names[i],tint);
+   }
+   return;
+  }
+  if (s.finished)
+  {
+   At(objective,width-246,116,"PATROL COMPLETE    /    "+s.Clock(),GREEN);
+   At(direction,width-246,145,"Visuals "+s.photos.ToString()+" / 4     F8   Debrief",WHITE);
+   return;
+  }
+  vector centre=s.sites[s.leg];
+  vector offset=centre-kit.player.GetOrigin();
+  int distance=Math.Round(s.range);
+  int heading=Math.Round(offset.VectorToAngles()[0]);
+  heading=(360+heading)%360;
+  string order=string.Format("%1 m    /    HDG %2    /    F8  Skywatch",distance,heading);
+  if (s.progress>0 && s.range<=1200) order="Scan  "+Math.Round(s.progress*100/12).ToString()+"%    /    "+s.clues[s.leg];
+  if (kit.cockpit && kit.cockpit.starting) order="Starting    /    "+kit.cockpit.Engine();
+  At(objective,width-246,116,(s.leg+1).ToString()+"   /   "+s.names[s.leg],WHITE);
+  At(direction,width-246,145,order,ORANGE);
+  vector target=Project(centre,null);
+  if (InView(target)) At(destination,target[0],target[1]-40,"[   "+distance.ToString()+" m   ]",ORANGE);
+ }
+
  protected CanvasWidget routeCanvas;
  protected ref array<ref CanvasWidgetCommand> routes={};
 
@@ -1863,7 +1941,11 @@ modded class OK_Hud
   arc.m_Vertices={};
   routeCanvas.TessellateCircle(Vector(x,y,0),pixels,96,arc.m_Vertices);
   routes.Insert(arc);
-  if (current) At(areaLabel,space.DPIUnscale(x),space.DPIUnscale(y)-22,"+   RECON",GREEN);
+  if (current)
+  {
+   if (OK_Skywatch.current) At(areaLabel,space.DPIUnscale(x),space.DPIUnscale(y)+8,"+",GREEN);
+   else At(areaLabel,space.DPIUnscale(x),space.DPIUnscale(y)-22,"+   RECON",GREEN);
+  }
  }
 
  protected void MapOrbit(OK_Kit kit,SCR_MapEntity mapUI)
@@ -1881,6 +1963,22 @@ modded class OK_Hud
   }
   routeCanvas.SetVisible(true);
   routes.Clear();
+  if (OK_Skywatch.current)
+  {
+   LineDrawCommand route=new LineDrawCommand();
+   route.m_iColor=0xC8FFE1A5;
+   route.m_fWidth=2;
+   route.m_bShouldEnclose=true;
+   route.m_Vertices={};
+   foreach (vector site : OK_Skywatch.current.sites)
+   {
+    int px,py;
+    mapUI.WorldToScreen(site[0],site[2],px,py,true);
+    route.m_Vertices.Insert(px);
+    route.m_Vertices.Insert(py);
+   }
+   routes.Insert(route);
+  }
   float radius=c.PreviewRadius();
   if (c.recon) MapCircle(mapUI,c.OrbitCentre(),radius,GREEN,true);
   float east,north;
@@ -1904,6 +2002,8 @@ modded class OK_Hud
   if (sensorOverlay) sensorOverlay.Clear();
   cockpitText=null;
   areaLabel=null;
+  waypoints.Clear();
+  waypointBacks.Clear();
   routeCanvas=null;
   routes.Clear();
   super.Clear();

@@ -67,6 +67,8 @@ flight=root/'Mods/OmegaFlight'
 flight_ids={k:ids[k] for k in ('','Scripts','Scripts/Game','Prefabs')}
 flight_ids.update({'Prefabs/F35':0x33E1B865D947DF85,
                    'Prefabs/F35/F35 Lighting ll.et':0x56B604EE4DC3274D})
+flight_ids.update({'Missions':0x34CC4294D4DEBEAD,
+                   'Missions/OmegaSkywatch.conf':0x72EF9596CA7BD820})
 build_index(flight,flight_ids)
 allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted((root/'Mods').glob('*/Scripts/Game/*.c')))
 assert not any(t in allcode for t in ('OKTest','RequestClose(', 'SetActionValue(', 'Rpc(', 'RplRpc('))
@@ -127,6 +129,16 @@ assert '72EF9596CA7BD816' in allcode
 assert '72EF9596CA7BD817' in launcher and '595F2BF2F44836FB' in (campaign/'addon.gproj').read_text()
 assert 'if defined ACMFLIGHT' in launcher and '72EF9596CA7BD819' in launcher
 assert 'if /I "%1"=="6A213917891BFA8E" set "ACMFLIGHT=1"' in launcher
+# A patrol may only reference installed assets. The map, preview and game
+# systems are resolved from the player's copy, never bundled in the ZIP.
+sky=(flight/'Scripts/Game/OK_Skywatch.c').read_text()
+header=(flight/'Missions/OmegaSkywatch.conf').read_text()
+assert '{72EF9596CA7BD820}Missions/OmegaSkywatch.conf' in sky
+assert 'm_iPlayerCount 1' in header and 'm_sName "Skywatch - Everon Air Patrol"' in header
+assert '-omegaSkywatch' in launcher and 'call :enable 6A213917891BFA8E' in launcher
+objects=re.findall(r'"(\{[0-9A-F]{16}\}[^"]+\.et)"',sky)
+assert objects and set(objects)<=set(items+pack_refs)
+assert sky.count('  Put("')==56
 flight_project=(flight/'addon.gproj').read_text()
 for code in ('72EF9596CA7BD819','72EF9596CA7BD813','6A213917891BFA8E','6A391ACE98228BA0','6A1502DE87DE7924'):
     assert code in flight_project
@@ -165,6 +177,10 @@ if '--validate-game' in sys.argv:
     aim=(src/'OK_HeadLock.c').read_text(encoding='utf-8')
     materials=re.findall(r'"(\{[A-F0-9]{16}\}Common/Materials/Game/[^"]+\.gamemat)"',aim)
     assert materials and len(materials)==len(set(materials))==aim.count('.gamemat"')
+    for guid,path in re.findall(r'"\{([0-9A-F]{16})\}([^"]+)"',header):
+        name=(path+'\0').encode()
+        at=db.find(struct.pack('<I',len(name))+name)
+        assert at>=0 and struct.unpack_from('<Q',db,at+4+len(name)+6)[0]==int(guid,16),path
     expected=set(items+art+materials) | overlays
     for match in re.finditer(rb'(?:Prefabs(?:Editable)?|UI/Textures/EditorPreviews|Common/Materials/Game)/[\x20-\x7e]+?\.(?:et|edds|gamemat)\x00',db):
         if struct.unpack_from('<I',db,match.start()-4)[0]!=len(match[0]): continue
@@ -227,8 +243,8 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.21/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.22/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for addon in (mod,sight,campaign,barrett,flight):
-            assert f'Omega Kit 3.21/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.22/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

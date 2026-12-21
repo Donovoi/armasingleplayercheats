@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.21 - Arma Reforger
+title Omega Kit 3.22 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -37,6 +37,14 @@ goto waitForSteam
 :launch
 if not exist "%SAVES%\" mkdir "%SAVES%"
 if not exist "%SAVES%\" goto problem
+set "PATROL="
+set "EXTRA="
+echo.
+echo   1   Omega Kit - normal game with your saved mod selection
+echo   2   Skywatch - Everon air patrol in the F-35B
+echo.
+choice /C 12 /N /T 7 /D 1 /M "Press 1 or 2. Normal launch in 7 seconds. "
+if errorlevel 2 if not errorlevel 3 set "PATROL=1"
 set "PACKS=%USERPROFILE%\Documents\My Games\ArmaReforger-OmegaKit-Packs\addons"
 set "LOAD=72EF9596CA7BD813"
 set "SIGHT="
@@ -45,7 +53,16 @@ set "BARRETT="
 set "ACMFLIGHT="
 if exist "%PACKS%\" set "MODS=%MODS%,%PACKS%"
 set "CHOICES=%SAVES%\profile\OmegaKitMods.txt"
-if exist "%CHOICES%" (
+if defined PATROL (
+  call :enable 6A213917891BFA8E
+  if not defined ACMFLIGHT (
+    echo Skywatch needs the ACM F-35B and both ACM dependencies.
+    goto problem
+  )
+  if not exist "%~dp0Mods\OmegaFlight\Missions\OmegaSkywatch.conf" goto problem
+  if not exist "%~dp0Mods\OmegaFlight\resourceDatabase.rdb" goto problem
+  set "EXTRA=-omegaSkywatch %RANDOM%%RANDOM%%RANDOM%"
+) else if exist "%CHOICES%" (
   for %%G in (5ABD0CB57F7E9EB1 5AB301290317994A 5CA125536EE7430A 5B3ED33ADA805340 629B2BA37EFFD577 5C721177A220B42F 5B02128D896F7DE8 5D1880C4AD410C14 595F2BF2F44836FB 5D6ABA88F8781C1C 5CF0C3158AB2337E 5B383D4CB27E0D54 5E0AB16BEB16D6A4 5E524E4FEECCA92B 684CE0507D2F8AD2 6A3E76326382FB6A 5CCCC1DFB9C93581 59D64ADD6FC59CBF 5D5A20A8AE33C21E 5C961A93A16EB866 97DD041C5E2A28FB 7CA4A3C1D0F5E201 5AC2954C784671B3 5CA8F34E77DD532C 5AD299F4421F1D6A 5AD6FDAC65418DEA 5CA6BA2F63DE1174 6AFAEDC5936FE7CC 6B1E036CD7AB7C7E 82F0497073CE6269 6B22F4D9CE3EEEDA 6B1F5DC5CE5831C1 6A94CB0D4DB8E511 6A213917891BFA8E 6F35B2C0C0F35B01) do (
     findstr /L /X /C:"%%G" "%CHOICES%" >nul && call :enable %%G
   )
@@ -54,8 +71,9 @@ if defined SIGHT if exist "%~dp0Mods\OmegaSight\resourceDatabase.rdb" set "LOAD=
 if defined CAMPAIGN set "LOAD=%LOAD%,72EF9596CA7BD817"
 if defined BARRETT if exist "%~dp0Mods\OmegaBarrett\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD818"
 if defined ACMFLIGHT if exist "%~dp0Mods\OmegaFlight\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD819"
-echo Choose Campaign and open Operation Omega. Press F8 for the kit and F9 for the map.
-start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD%
+if defined PATROL echo Loading Skywatch. Choose Fly route on the briefing screen.
+if not defined PATROL echo Choose Campaign and open Operation Omega. Press F8 for the kit and F9 for the map.
+start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD% %EXTRA%
 if errorlevel 1 goto problem
 exit /b 0
 :: Only known IDs reach the command line. Reforger mounts their dependencies.

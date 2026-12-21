@@ -1,4 +1,4 @@
-# Omega Kit 3.21
+# Omega Kit 3.22
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -6,9 +6,30 @@ An offline Arma Reforger add-on for Operation Omega and other single-player scen
 
 1. Download the repository ZIP from **Code → Download ZIP** and extract it, or clone the repository.
 2. Close Reforger and run **Play Omega Kit.cmd**. If you use a different Steam library, set `GAME` in the launcher.
-3. Start or continue **Campaign → Operation Omega** with the add-on enabled. Press **F8** or **Insert** once you control your soldier.
+3. Press **2** for **Skywatch**. Press **1** or wait seven seconds for your usual mod selection and **Campaign → Operation Omega**. Press **F8** or **Insert** once you control your soldier.
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
+
+## Skywatch · Everon Air Patrol
+
+A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow the helicopter's last delivery route and find the crew. This solo scenario uses the built-in Everon map. The launcher needs [ACM F-35B](https://reforger.armaplatform.com/workshop/6A213917891BFA8E), ACM Flight CORE and ACM Strike Package installed in the Omega Kit profile or packs directory. It loads those with Omega Kit and Omega Flight for this session only. Your normal mod list stays intact.
+
+**First flight** — Choose **Fly route** in the opening briefing. Give the engine time to start. The jet climbs from the apron and flies all five legs. Watch the upper-right display for your next clue and scan progress. Steer or press **F5** to take over. To resume, press **F8 → Skywatch / Briefing → Fly route**. You can also close the briefing and use the flight controls for a manual departure.
+
+| Leg | Location | What to look for |
+| --- | --- | --- |
+| 1 | North headland | The orange tanker and its emergency crew |
+| 2 | East quay | Red and blue containers, dockworkers and cargo vans |
+| 3 | Levie clinic | An ambulance, medical tent and supplies |
+| 4 | West pasture | The missing red Mi-8 and its crew |
+| 5 | Saint-Philippe airfield | Fly back over the apron to file your report |
+
+- **F9** shows the route. **F8** closes the map. Pressing **F9** again sets a custom orbit at the cursor and interrupts the guided route.
+- **F8 → Skywatch / Briefing → Look at site** opens a stabilized 16× helmet view. Zoom with the wheel. Move the mouse to pan or use **F11** or right-click to exit. Release any existing **F10** lock first. You can inspect a site without designating it.
+- For each survey, spend 12 seconds within 1,200 m horizontally and between 25 and 1,600 m above the terrain. Progress carries over between passes. Keep the site in clear view in the helmet for one second to earn a visual confirmation. Survey progress doubles while you have a clear view. All four visuals are optional.
+- **Orbit this site** holds the current area for a closer look. **Fly route** advances to the next site after each survey. For an easy pass keep the default 600 m radius and 1,000 ft above ground. Large custom orbits can take you outside survey range.
+- Finish within 950 m of the apron at survey altitude. No landing is required. Open the briefing for your time and visual confirmations. Choose **Fly again** to repeat from your current position or **Free flight** to keep exploring. If autopilot is circling the field, press **F5** to resume manual flight.
+- Use **F8 → Item menu** from the pilot controls to add more scenery. Skywatch places 56 stock vehicles, people and props across the five locations in addition to the pilot and aircraft. The add-on references installed game and Workshop assets. It contains no copies of their models or terrain.
 
 ## Controls
 
@@ -276,7 +297,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.21.zip
+python tools/build.py --zip Omega-Kit-3.22.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

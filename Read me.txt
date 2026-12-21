@@ -1,4 +1,4 @@
-OMEGA KIT 3.21    /    Arma Reforger for Windows
+OMEGA KIT 3.22    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -7,13 +7,37 @@ START PLAYING
    folder if you downloaded a ZIP. Keep Mods beside Play Omega Kit.cmd.
 2. Double-click Play Omega Kit.cmd. It starts Steam if needed. If your
    library is elsewhere, set GAME near the top of the launcher.
-3. Select Campaign and play Operation Omega with the add-on enabled.
+3. Press 2 for Skywatch or press 1 for your saved mod selection.
+   After seven seconds the launcher selects 1 automatically.
+   For the campaign, choose 1 and open Campaign > Operation Omega.
    Wait until you control your soldier. Open the kit with F8 or Insert.
    Laptop keyboards may need Fn. The mission keeps running.
 
 The first launch enables god mode, ammo refill, detection and objectives.
 Previous settings from Omega Kit are read automatically. Use the same
 launcher for each session. Your regular Steam profile remains separate.
+
+SKYWATCH    /    EVERON AIR PATROL
+
+Press 2 in the launcher. This solo mission needs ACM F-35B, ACM Flight
+CORE and ACM Strike Package. It leaves your usual mod selection intact.
+
+Choose Fly route to start the engine and take off from Saint-Philippe.
+The jet will survey the headland, quay, clinic and missing helicopter
+before returning over the airfield. Allow time for the engine to start.
+F5 or steering takes over. Use F8 > Skywatch / Briefing to resume.
+
+F9 shows the route. F8 closes the map. A second F9 sets a custom orbit.
+In the briefing, choose Look at site for a stabilized 16x helmet view.
+Release any F10 lock first. Zoom with the wheel, move the mouse to pan
+and press F11 or right-click to exit. Orbit this site keeps you nearby.
+Use F8 > Item menu from the pilot controls to add more scenery.
+
+Stay within 1,200 m for 12 seconds per site, 25 to 1,600 m above ground.
+Keeping the site in sight in the helmet doubles the scan rate and earns
+a visual after a second. The 600 m default orbit works well. Finish by
+flying within 950 m of the apron. No landing required. Open the briefing
+for your results, replay from the air, or keep flying.
 
 BROWSING AND SPAWNING
 

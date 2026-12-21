@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{72EF9596CA7BD820}Missions/OmegaSkywatch.conf"
+ Configurations {
+  CONFResourceClass PC {
+  }
+ }
+}

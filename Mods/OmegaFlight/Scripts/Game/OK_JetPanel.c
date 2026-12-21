@@ -113,15 +113,96 @@ modded class OK_Panel
   PilotButton(x+222,646,210,58,"Anticlockwise",!c.Clockwise());
  }
 
+ protected void PatrolPanel(OK_Skywatch s)
+ {
+  Line("SKYWATCH",36,24,400,36,PAPER,true);
+  Line("EVERON    /    AIR PATROL                                      F-35B",36,66,585,19,GREEN,true);
+  Button(950,32,273,66,"Flight controls");
+  Button(1235,32,150,1,"Close   x");
+  Box(36,130,596,654,TILE);
+  Box(655,130,730,654,TILE);
+  Line("FLIGHT PLAN",64,154,290,23,MUTED,true);
+  Line(s.Clock(),409,154,188,23,PAPER,true,true);
+  for (int i=0;i<5;i++)
+  {
+   int y=216+i*106;
+   int color=MUTED;
+   string state=(i+1).ToString(2);
+   if (i<s.leg || s.finished) {state="OK";color=GREEN;}
+   else if (i==s.leg)
+   {
+    Box(50,y,568,94,0xFF204142);
+    Box(50,y,5,94,ACCENT);
+    color=ACCENT;
+   }
+   Line(state,72,y+27,64,24,color,true);
+   Line(s.names[i],141,y+9,436,26,PAPER,true);
+   Line(s.clues[i],141,y+48,432,20,color);
+  }
+  string status="Manual flight";
+  if (s.guided) status="Guided route";
+  else if (s.finished) status="Debrief";
+  Line(s.StageName(),690,154,340,22,GREEN,true);
+  Line(status,1038,154,308,21,MUTED,true,true);
+  Line(s.names[s.leg],690,211,656,34,PAPER,true);
+  string aim=s.clues[s.leg];
+  string task="A relief helicopter is missing. Trace its last supply run.";
+  string how="Fly within 1,200 m of each site for 12 seconds.";
+  string bonus="Inspect the scene in F11 for a faster survey and a visual.";
+  if (s.leg==s.HOME)
+  {
+   task="The missing crew is safe. Return to Saint-Philippe.";
+   how="Fly within 950 m of the apron to finish the patrol.";
+   bonus="You can stay airborne over the field or land manually.";
+  }
+  if (s.finished)
+  {
+   aim="All four sites surveyed";
+   task="Relief flight located. The airfield has your report.";
+   how="Fly again to improve your time or collect all four visuals.";
+   bonus="Close this panel for free flight over Everon.";
+  }
+  Line(aim,690,262,660,25,ACCENT,true);
+  Line(task,690,335,660,22,PAPER);
+  Line(how,690,381,660,22,PAPER);
+  Line(bonus,690,427,660,22,PAPER);
+  Box(690,502,657,5,HOT);
+  float portion=s.progress/12;
+  if (s.finished) portion=1;
+  if (portion>0) Box(690,502,Math.Round(657*portion),5,GREEN);
+  Line("VISUALS    "+s.photos.ToString()+" / 4",690,532,310,20,GREEN,true);
+  if (!s.finished) Line(Math.Round(s.range).ToString()+" m    /    TO SITE",1000,532,346,20,PAPER,true,true);
+  string action="Fly route";
+  if (s.finished) action="Fly again";
+  Button(690,616,656,67,action,true);
+  if (!s.finished)
+  {
+   PilotButton(690,695,318,68,"Orbit this site");
+   PilotButton(1020,695,326,69,"Look at site   /   F11");
+  }
+  else Button(690,695,656,1,"Free flight");
+  Box(0,822,1420,106,TILE);
+  string flightTip="Fly route starts the engine and flies every leg. Steer or press F5 to take over.";
+  if (s.finished) flightTip="Fly again restarts the patrol from your current position. Press F5 to take over from autopilot.";
+  Line(flightTip,36,837,1280,23,PAPER,true);
+  Line("F8    Pilot controls and briefing          F9    Map          F11    Helmet          Mouse wheel    Zoom",36,876,1324,20,MUTED);
+ }
+
  override void Draw(OK_Kit kit)
  {
   OK_Cockpit c=kit.cockpit;
   if (!c || !c.visible || !c.jet) {super.Draw(kit);return;}
   if (!kit.open || !Start(1420,928,0.5,0)) return;
 
+  OK_Skywatch sky=OK_Skywatch.current;
+  if (sky && sky.briefing) {PatrolPanel(sky);return;}
   if (c.pcd && c.mainScreen) {DisplayPanel(c);return;}
-  Line("F-35B    /    LIGHTNING II",32,22,480,32,PAPER,true);
-  Line("ACM    /    PILOT CONTROLS",34,58,420,18,GREEN,true);
+  if (sky) Button(34,27,400,65,"Skywatch    /    Briefing",true);
+  else
+  {
+   Line("F-35B    /    LIGHTNING II",32,22,480,32,PAPER,true);
+   Line("ACM    /    PILOT CONTROLS",34,58,420,18,GREEN,true);
+  }
   Line(c.Summary(),462,26,526,24,ACCENT,true,false,true);
   if (kit.flight.Sample(c.jet,0.1)) Line(kit.flight.navigation,462,58,526,19,MUTED,true,false,true);
   Button(1040,27,205,2,"Item menu");
@@ -242,7 +323,8 @@ modded class OK_Panel
    tiles[i].SetColor(Color.FromInt(tint));
   }
   if (!down || heldAction!=action) heldAction=0;
-  if (!down && wheel!=0 && c.orbiting && !c.pcd && x>=494 && x<926 && y>=490 && y<646)
+  bool brief=OK_Skywatch.current && OK_Skywatch.current.briefing;
+  if (!brief && !down && wheel!=0 && c.orbiting && !c.pcd && x>=494 && x<926 && y>=490 && y<646)
   {
    int row=Math.Floor((y-490)/52);
    action=51+2*row;
