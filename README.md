@@ -1,4 +1,4 @@
-# Omega Kit 3.16
+# Omega Kit 3.17
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -51,10 +51,12 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 | Start | Boarding closes the canopy and hatch together, switches on the helmet HUD and powers both screens. Choose **Start aircraft**. Wait for the auxiliary power unit (APU) countdown and **RUNNING**. The centre screen has its own boot animation. |
 | Taxi | With the engine running and gear down, stop on level ground. Choose **Taxi mode**, close F8, and use W or S. Release the key to brake. Stop and switch taxi mode off before flight. |
 | Panoramic cockpit display | Select **Open PCD** in F8. Pick one of the ten tabs above the live screen. The power-on test takes about seven seconds. The page name, remaining startup time and brightness appear at the top. Controls below the screen depend on the page. **Pilot controls** takes you back. |
-| Look around | **F11** or **F8 → Helmet 360** opens a view through the airframe. Move the mouse to look up, behind or straight down. Scroll to zoom from 1x to 64x. **Delete** clears tracking, centres the view and resets zoom. |
-| Change vision | In F11 press **Page Up** to cycle Normal, White Hot, Black Hot, Night Vision, then Normal. **Page Down** goes backwards. You can also cycle the **F11** mode button on the F8 pilot panel. Switching in the helmet keeps zoom and F10 tracking. |
+| Look around | While piloting, **right-click** or press **F11** to enter or exit the helmet. You can also open it with **F8 → Helmet**. Move the mouse to look up, behind or straight down. Scroll to zoom from 1x to 64x. **Delete** clears tracking, centres the view and resets zoom. |
+| Fly in helmet view | **W / S** pitch down / up, **A / D** roll left / right and **Q / E** yaw left / right. Hold **Left Alt** and move the mouse to steer without panning off an F10 mark. Release Left Alt to look around. **Left Shift / Left Ctrl** change thrust. |
+| Hold heading and altitude | Start the aircraft, climb above 8 m and bring the wings near level. Press **F5** or use **F8 → Autopilot**. The AP strip shows the captured heading and altitude above sea level. Steer or press **F5** to take over. You still manage speed, throttle, nozzle position and terrain clearance. |
+| Change vision | In the helmet, press **N** for night vision and **N** again for the previous mode. **Left Ctrl + N** is the ACM nozzle shortcut. Press **Page Up** to cycle Normal, White Hot, Black Hot, Night Vision, then Normal. **Page Down** goes backwards. You can also use the **Vision** button on the F8 pilot panel. Switching in the helmet keeps zoom and F10 tracking. |
 | See finer detail | Keep an **F10** lock centred and zoom to **8x** or higher. **DETAIL** appears when the camera moves closer. **F8 → Zoom detail** switches this on or off and saves the setting. |
-| Adjust sensitivity | Hold **right mouse** and scroll in F11 or use **− / +** beside **F8 → F11 mouse speed**. Speed ranges from 0.25x to 16x and starts at 4x. **Zoom precision** starts on and reduces angular movement as you zoom in. Switch it off for the same turning angle at every magnification. Both preferences are saved in the local profile. |
+| Adjust sensitivity | Hold **right mouse** and scroll in F11. Releasing the button after scrolling leaves the helmet open. You can also use **− / +** beside **F8 → F11 mouse speed**. Speed ranges from 0.25x to 16x and starts at 4x. **Zoom precision** starts on and reduces angular movement as you zoom in. Switch it off for the same turning angle at every magnification. Both preferences are saved in the local profile. |
 | Track a contact | Centre a visible person, vehicle, object or patch of ground. Tap **F10** to follow it. **TRACK** means the helmet is following it. **SENSOR LOCK** means the aircraft targeting pod also accepted it. **MASKED** means the sight line is blocked. Sustained obstruction drops tracking. Tap **F10** to release. **F11** returns to the cockpit with the track retained. |
 | Adjust thrust | Release the wheel brake and leave taxi mode. Hold **Left Shift** to increase thrust or **Left Ctrl** to reduce it. Release to keep that percentage. Full travel takes about 2.5 seconds. You can also hold **Thrust +** or **Thrust −** in F8. **Idle** cuts thrust to zero. |
 | Airbrake | With the menu closed, **hold Z** for more drag and release it to retract. The flight instruments show **BRAKE**. For hands-free braking, toggle **F8 → Airbrake**. If you turned it on there, click it again to release it. Z only takes over in the ACM F-35B pilot seat. |
@@ -71,6 +73,10 @@ The helmet view simulates the [distributed aperture system](https://www.rtx.com/
 ACM F-35B 1.0.3 accepts the brake command but has no flight surface assigned to it. Omega Flight adds drag during airborne braking on this model. If a model includes an airbrake surface, the kit leaves drag to ACM.
 
 The displayed speed is ground speed in knots. Vertical speed is in feet per minute. Terrain height excludes structures. The key hints assume default bindings. The aircraft mod supplies the flight model, weapons, avionics and cockpit graphics. In the runway test the jet moved under **Taxi mode**. A full-thrust test from rest with that mode off barely moved the jet. A complete takeoff and landing remains unverified.
+
+Autopilot is a single-player heading and altitude assist. It levels the wings and makes small corrections while you scan or use the pilot panel. It does not follow waypoints, avoid obstacles, take off or land. It disengages on loss of engine power, insufficient ground clearance or loss of pilot control.
+
+The F10 store links leave the initial release to ACM. After separation, the mod turns each linked missile or bomb towards its own mark and aligns the model with the changing flight direction. A turn takes time. A shot can miss at short range or with a large change of direction. Unlinked shots keep their normal behaviour.
 
 #### Helmet picture quality
 
@@ -253,7 +259,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.16.zip
+python tools/build.py --zip Omega-Kit-3.17.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

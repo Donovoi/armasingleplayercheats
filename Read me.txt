@@ -1,4 +1,4 @@
-OMEGA KIT 3.16    /    Arma Reforger for Windows
+OMEGA KIT 3.17    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -59,11 +59,20 @@ ACM F-35B LIGHTNING II
   carries bombs and Clean leaves the gun.
   Choose Open PCD in F8 for a live panoramic cockpit display. Allow about
   seven seconds for startup. Pick a tab, then use its controls below.
-  F11 opens Helmet 360. Scroll to zoom from 1x to 64x. Hold the right
-  mouse button and scroll to adjust sensitivity without leaving F11.
+  Right-click or press F11 to enter or exit the helmet as the pilot.
+  Scroll to zoom from 1x to 64x. Hold right mouse and scroll to adjust
+  sensitivity. Release after scrolling to stay in the helmet.
+  Press N in the helmet to switch night vision on or return to your
+  previous view. Left Ctrl + N is ACM's nozzle control.
+  Fly with W/S for pitch, A/D for roll and Q/E for yaw. Hold Left Alt
+  to steer with the mouse while keeping a locked mark in view.
+  With the engine running, fly above 8 m with the wings near level.
+  Press F5 or click Autopilot in F8 to hold heading and altitude.
+  Steer or press F5 to take over. Manage speed and terrain clearance
+  yourself. The assist does not fly routes, take off or land.
   In F11 press Page Up to cycle Normal, White Hot, Black Hot, Night Vision
   and back to Normal. Page Down reverses the order. Switching keeps zoom
-  and F10 tracking. The F8 pilot panel also has an F11 mode button.
+  and F10 tracking. The F8 pilot panel also has a Vision button.
   At 8x or higher keep an F10 mark centred for a closer view. DETAIL
   means the camera has moved nearer. Pan away to return to the aircraft
   viewpoint or disable Zoom detail in F8. For a sharper picture start

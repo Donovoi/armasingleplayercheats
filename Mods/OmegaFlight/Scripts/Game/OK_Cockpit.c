@@ -92,6 +92,7 @@ modded class ACMF_APEX_FlightModelComponent
 {
  protected ref array<ref OK_StoreTrack> m_OK_Links;
  protected float m_OK_LastSim;
+ protected bool m_OK_Post;
 
  // A sleeping airframe has no simulation callbacks. Its released stores
  // still move, so keep them updated from the pilot while it is asleep.
@@ -112,6 +113,11 @@ modded class ACMF_APEX_FlightModelComponent
    if (pending.projectile==round) return;
   OK_StoreTrack track=new OK_StoreTrack(GetOwner(),mark,round,motor);
   m_OK_Links.Insert(track);
+  if (!(GetEventMask() & EntityEvent.POSTFRAME))
+  {
+   SetEventMask(GetOwner(),EntityEvent.POSTFRAME);
+   m_OK_Post=true;
+  }
  }
 
  protected void OK_FlightStep(float dt)
@@ -121,6 +127,20 @@ modded class ACMF_APEX_FlightModelComponent
   {
    OK_StoreTrack track=m_OK_Links[i];
    if (!track.projectile || track.projectile.IsDeleted() || !track.Step(track.projectile,dt)) m_OK_Links.Remove(i);
+  }
+ }
+
+ protected override void EOnPostFrame(IEntity owner,float timeSlice)
+ {
+  super.EOnPostFrame(owner,timeSlice);
+  if (m_OK_Links && !m_OK_Links.IsEmpty())
+  {
+   foreach (OK_StoreTrack store : m_OK_Links) store.Present();
+  }
+  else if (m_OK_Post)
+  {
+   ClearEventMask(owner,EntityEvent.POSTFRAME);
+   m_OK_Post=false;
   }
  }
 
@@ -352,7 +372,7 @@ class OK_Cockpit
 
  ref OK_Helmet view=new OK_Helmet();
  bool nextRequested;
- protected bool wasNext,wasView,wasFire,waitRelease=true;
+ protected bool wasNext,wasFire,waitRelease=true;
  protected int releaseGuard;
  protected TurretControllerComponent trigger;
  protected float retryLoad;
@@ -437,8 +457,128 @@ class OK_Cockpit
   releaseGuard=2;
   nextRequested=false;
   weaponHint="";
+  ReleaseStick();
+  view.CancelButtons();
   if (preserve) view.LeaveCamera();
   else view.Stop();
+ }
+
+ // Single-player flight assist. Capture the current horizontal heading
+ // and MSL altitude. Leave forward speed and engine power to the pilot.
+ bool autoPilot;
+ protected vector holdForward;
+ protected float holdY;
+ protected bool wasAuto,manualStick;
+ protected float pitchAxis,rollAxis,yawAxis;
+ string holdLabel;
+
+ protected bool CanHold()
+ {
+  if (!drive || !drive.IsEngineOn() || !jet || !jet.GetPhysics() || !jet.GetPhysics().IsDynamic() || parking || exiting) return false;
+  if (taxi && taxi.IsTaxiActive()) return false;
+  vector at=jet.GetOrigin();
+  BaseWorld world=jet.GetWorld();
+  return at[1]-Math.Max(world.GetSurfaceY(at[0],at[2]),world.GetOceanBaseHeight())>8;
+ }
+
+ protected void ToggleAuto(OK_Kit kit)
+ {
+  vector currentUp=jet.GetWorldTransformAxis(1);
+  if (autoPilot)
+  {
+   autoPilot=false;
+   feedback="Autopilot off. Manual flight.";
+  }
+  else if (!CanHold()) feedback="Start the engine and climb above 8 m to engage autopilot.";
+  else if (currentUp[1]<0.55) feedback="Bring the wings closer to level before engaging autopilot.";
+  else
+  {
+   holdForward=jet.GetWorldTransformAxis(2);
+   holdForward[1]=0;
+   holdForward.Normalize();
+   vector position=jet.GetOrigin();
+   holdY=position[1];
+   vector bearing=holdForward.VectorToAngles();
+   int hdg=Math.Round(bearing[0]);
+   hdg=(hdg+360)%360;
+   int feet=Math.Round((holdY-jet.GetWorld().GetOceanBaseHeight())*3.28084);
+   holdLabel="AP    HDG "+hdg.ToString(3)+"    /    "+feet.ToString()+" FT";
+   autoPilot=true;
+   feedback=holdLabel+"    /    Steer to resume manual control.";
+   if (controls) controls.SetCommand(0,0,0);
+  }
+  if (!kit.open) kit.Notice(feedback);
+ }
+
+ protected void HoldFlight(OK_Kit kit,float dt)
+ {
+  if (!autoPilot) return;
+  if (!CanHold() || kit.player.GetCharacterController().IsUnconscious())
+  {
+   autoPilot=false;
+   feedback="Autopilot disconnected.";
+   if (!kit.open) kit.Notice(feedback);
+   return;
+  }
+  Physics body=jet.GetPhysics();
+  vector fwd=jet.GetWorldTransformAxis(2);
+  vector up=jet.GetWorldTransformAxis(1);
+  vector level=vector.Up;
+  vector error=fwd*holdForward + up*level;
+  vector turn=error*1.8;
+  if (turn.LengthSq()>0.81) turn=turn.Normalized()*0.9;
+  body.SetAngularVelocity(vector.Lerp(body.GetAngularVelocity(),turn,Math.Clamp(dt*12,0,1)));
+
+  vector velocity=body.GetVelocity();
+  vector position=jet.GetOrigin();
+  float climb=Math.Clamp((holdY-position[1])*0.85,-12,12);
+  float limit=28*Math.Clamp(dt,0,0.1);
+  velocity[1]=velocity[1]+Math.Clamp(climb-velocity[1],-limit,limit);
+  body.SetVelocity(velocity);
+ }
+
+ protected void ReleaseStick()
+ {
+  if (manualStick && controls) controls.SetCommand(0,0,0);
+  pitchAxis=0;
+  rollAxis=0;
+  yawAxis=0;
+  manualStick=false;
+ }
+
+ protected void PilotAxes(OK_Kit kit,InputManager input,float dt)
+ {
+  bool key=input.GetActionValue("OK_AutoPilot")>0.5;
+  if (key && !wasAuto) ToggleAuto(kit);
+  wasAuto=key;
+  float pitch=input.GetActionValue("ACM_PitchUp")-input.GetActionValue("ACM_PitchDown");
+  float roll=input.GetActionValue("ACM_RollRight")-input.GetActionValue("ACM_RollLeft");
+  float yaw=input.GetActionValue("ACM_YawRight")-input.GetActionValue("ACM_YawLeft");
+  if (view.Active())
+  {
+   float p=input.GetActionValue("OK_PitchUp")-input.GetActionValue("OK_PitchDown");
+   float r=input.GetActionValue("OK_RollRight")-input.GetActionValue("OK_RollLeft");
+   float y=input.GetActionValue("OK_YawRight")-input.GetActionValue("OK_YawLeft");
+   if (p!=0) pitch=p;
+   if (r!=0) roll=r;
+   if (y!=0) yaw=y;
+   if (view.steering)
+   {
+    if (pitch==0) pitch=Math.Clamp(-input.GetActionValue("OK_HeadY")*0.12,-1,1);
+    if (roll==0) roll=Math.Clamp(input.GetActionValue("OK_HeadX")*0.12,-1,1);
+   }
+  }
+  bool steer=Math.AbsFloat(pitch)>0.08 || Math.AbsFloat(roll)>0.08 || Math.AbsFloat(yaw)>0.08;
+  if (autoPilot && !view.Active() && CharacterControllerComponent.GetMouseControlAircraft())
+   steer=steer || Math.AbsFloat(input.GetActionValue("MouseX"))>0.2 || Math.AbsFloat(input.GetActionValue("MouseY"))>0.2;
+  if (autoPilot && steer) ToggleAuto(kit);
+  if (autoPilot || !view.Active() || !controls) {ReleaseStick();return;}
+  if (!manualStick && !steer) return;
+  pitchAxis=ACMF_FlightMath.RateLimit(pitchAxis,pitch,4,dt);
+  rollAxis=ACMF_FlightMath.RateLimit(rollAxis,roll,4,dt);
+  yawAxis=ACMF_FlightMath.RateLimit(yawAxis,yaw,4,dt);
+  controls.SetCommand(pitchAxis,rollAxis,yawAxis);
+  manualStick=steer || pitchAxis!=0 || rollAxis!=0 || yawAxis!=0;
  }
 
  protected void PilotInput(OK_Kit kit,float dt)
@@ -455,10 +595,8 @@ class OK_Cockpit
    if (decrease) change=-change;
    AdjustThrust(change);
   }
-  bool toggle=input.GetActionValue("OK_HelmetView")>0.5;
-  if (toggle && !wasView) view.Toggle(kit,this);
-  wasView=toggle;
   view.Tick(kit,this,input,dt);
+  PilotAxes(kit,input,dt);
   bool cycle=input.GetActionValue("OK_PilotNext")>0.5;
   bool advance=nextRequested || (cycle && !wasNext);
   if (wasNext && cycle) advance=false;
@@ -814,6 +952,7 @@ class OK_Cockpit
   if (flightModel) flightModel.OK_CheckStores(dt);
   ServiceStores(dt);
   PilotInput(kit,dt);
+  HoldFlight(kit,dt);
   if (parking && drive)
   {
    if (!Ground()) {parking=false;exiting=false;drive.SetPersistentWheelBrake(false);}
@@ -874,6 +1013,7 @@ class OK_Cockpit
   else if (aimedGun) label="F11   "+label;
   else if (view.CanCue() && GroupRack(Group(),true)) label="F10   "+label;
   if (!weaponHint.IsEmpty()) label=weaponHint;
+  if (autoPilot) return "AP    /    "+lever+"     "+label;
   return "F8    /    "+lever+"     "+label;
  }
 
@@ -1006,9 +1146,10 @@ class OK_Cockpit
     if (infiniteStores) feedback="Missiles and bombs reload automatically.";
     else feedback="Automatic store refill off. Faction ammo has its own switch.";
     break;
+   case 50: ToggleAuto(kit);break;
    case 48:
     view.CycleVision(1);
-    feedback="F11    /    "+view.VisionLabel()+"        Use Page Up or Page Down in the helmet to switch.";
+    feedback="F11    /    "+view.VisionLabel()+"        N toggles night vision. Page Up and Page Down cycle all modes.";
     break;
    case 49:
     view.ToggleDetail();
@@ -1123,7 +1264,7 @@ modded class OK_Hud
   if (kit.cockpit && !mapUI && !kit.open)
   {
    if (!sensorOverlay) sensorOverlay=new OK_HelmetOverlay();
-   sensorOverlay.Render(kit.cockpit.view);
+   sensorOverlay.Render(kit.cockpit.view,kit.cockpit);
   }
   else if (sensorOverlay) sensorOverlay.Hide();
   if (cockpitText) cockpitText.SetVisible(false);

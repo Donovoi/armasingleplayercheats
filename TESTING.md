@@ -61,6 +61,27 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.17 checks
+
+1. Fly the ACM F-35B locally. Right-click to enter the helmet, mark a vehicle with F10 and zoom in. Select White Hot, press N, hold it, release and press it again. Expect a single switch to night vision and a return to White Hot with the same lock and zoom. Check Black Hot too. Scroll while holding right mouse. Releasing the button should leave the camera open. Try opening and closing F8 while holding right mouse.
+2. In the helmet, steer with W/S, A/D and Q/E. Check thrust with Left Shift and Left Ctrl. Hold Left Alt and move the mouse. The jet should turn while the helmet follows the mark. Release Alt and move the mouse to pan independently.
+3. Confirm F5 rejects ground use. With the engine running in near-level flight, press F5 or click Autopilot in F8. Check the captured heading and altitude strip. Try a scan, F10 lock and F8. Check manual takeover with pitch, roll, yaw and Left Alt plus mouse. Keep clear of terrain.
+4. Try separate F10 releases of an AAM-001, Mistral and Mk 82 at moving contacts. Look for clearance from the rack, a continuous turn and a nose aligned with motion. Check that the next round stays on the rack. With the corresponding link off, verify standard ACM behaviour.
+
+### 3.17 observations on Windows, Reforger 1.9.0.42
+
+Scripted tests used a separate profile in Combat Ops on Arland. Right-click and F11 opened and closed the camera. Night vision returned to White Hot, keeping a 64x mark at 308 m. Holding N gave one transition. Right-click plus the wheel changed mouse speed from 1x to 2x and back without exiting. A button held through F8 no longer opened the camera on release.
+
+ACM received pitch, roll and yaw commands during an F10 track. Left Alt plus mouse gave opposite pitch and roll with the camera still centred. The thrust command increased while aiming.
+
+An earlier Mk 82 test captured about 77 degrees between the nose and velocity. After the changes, the Air Patrol test sampled 30 end-of-frame orientations of linked missiles. Median deviation between the nose and travel direction was 0.6 degrees, with a maximum of 5.2 degrees. The moving vehicle took damage. These figures measure model alignment only.
+
+In the moving aircraft test, a linked Mk 82 reached the moving M1025. All 51 end-of-frame samples reported a unit dot product between model heading and motion to the precision logged by the engine. The initial rack separation is excluded from the alignment checks.
+
+Autopilot refused to engage on the ground. Airborne, it captured 405.98 m MSL with the camera locked in night vision. After a scripted vertical and angular disturbance the aircraft was back at 405.85 m with 0.01 degrees of bank. Keyboard steering released the hold without dropping F10. F8 toggled it off and on. Native yaw input outside the helmet and Left Alt plus mouse in the helmet also released the hold.
+
+The tests used injected game actions and sampled transforms. Physical inputs, every projectile type, full-length sorties and every frame on the user's display remain unverified. Two earlier attempts stopped before release with a recursive SCR_ScenarioFrameworkArea callback. Isolated reruns completed with no Omega script errors. The scenario still reported catalogue and resupply errors.
+
 ## 3.16 checks
 
 1. Pilot the ACM F-35B. Open F11, use F10 on a vehicle, then scroll to 64x. Tap Page Up four times. Expect White Hot, Black Hot, Night Vision and Normal. Hold a key for several frames and check for a single change. Page Down should step backwards.

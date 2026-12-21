@@ -206,24 +206,29 @@ for number in (4,5):
     assert f'Action OK_Mouse{number} {{' in block and f'Input "mouse:button{number-1}"' in block
     assert f'ActivateContext("OK_Side{number}Context")' in allcode
 flight_keys={'OK_Airbrake':'keyboard:KC_Z', 'OK_HelmetView':'keyboard:KC_F11',
+             'OK_HelmetMouse':'mouse:button1', 'OK_AutoPilot':'keyboard:KC_F5',
              'OK_PilotFire':'mouse:button0', 'OK_PilotNext':'keyboard:KC_V'}
-helmet_keys={'OK_Designation':'keyboard:KC_F10', 'OK_Recenter':'keyboard:KC_DELETE',
+track_keys={'OK_Designation':'keyboard:KC_F10', 'OK_Recenter':'keyboard:KC_DELETE'}
+helmet_keys={'OK_HelmetNight':'keyboard:KC_N', 'OK_HelmetSteer':'keyboard:KC_LMENU',
+             'OK_PitchUp':'keyboard:KC_S', 'OK_PitchDown':'keyboard:KC_W',
+             'OK_RollLeft':'keyboard:KC_A', 'OK_RollRight':'keyboard:KC_D',
+             'OK_YawLeft':'keyboard:KC_Q', 'OK_YawRight':'keyboard:KC_E',
              'OK_VisionNext':'keyboard:KC_PRIOR', 'OK_VisionPrev':'keyboard:KC_NEXT',
-             'OK_HelmetRate':'mouse:button1', 'OK_HeadX':'mouse:x_rel', 'OK_HeadY':'mouse:y_rel'}
-for context,controls in [('OK_FlightContext',flight_keys),('OK_HelmetContext',helmet_keys)]:
+             'OK_HeadX':'mouse:x_rel', 'OK_HeadY':'mouse:y_rel'}
+for context,controls in [('OK_FlightContext',flight_keys),('OK_TrackContext',track_keys),('OK_HelmetContext',helmet_keys)]:
     block=conf.split(f'ActionContext {context} {{',1)[1].split('ActionContext ',1)[0]
     assert f'ActivateContext("{context}")' in allcode
     for action,source in controls.items():
         entry=block.split(f'Action {action} {{',1)[1].split('Action ',1)[0]
         assert f'Input "{source}"' in entry and f'"{action}"' in allcode
-assert bindings==mouse_actions | set(flight_keys) | set(helmet_keys) | set(re.findall(r'bindings.Insert\(KeyCode\.\w+, "(OK_\w+)"',allcode))
+assert bindings==mouse_actions | set(flight_keys) | set(track_keys) | set(helmet_keys) | set(re.findall(r'bindings.Insert\(KeyCode\.\w+, "(OK_\w+)"',allcode))
 print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes in index.')
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.16/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.17/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for addon in (mod,sight,campaign,barrett,flight):
-            assert f'Omega Kit 3.16/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.17/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

@@ -113,8 +113,9 @@ modded class OK_Panel
   PilotButton(256,560,210,8,"Wheel brake",c.drive && c.drive.GetPersistentWheelBrake());
   string park="Park & exit";
   if (c.exiting) park="Cancel exit";
-  Button(34,632,432,9,park);
-  PilotButton(34,705,210,48,"F11   /   "+c.view.VisionLabel());
+  Button(34,632,210,9,park);
+  PilotButton(256,632,210,50,"Autopilot   F5",c.autoPilot);
+  PilotButton(34,705,210,48,"Vision   /   "+c.view.VisionLabel());
   PilotButton(256,705,210,49,"Zoom detail",c.view.detail);
   Line("Hold L Shift or L Ctrl to adjust thrust.",34,765,432,20,PAPER);
   Line("Hold Z for airbrake or Space for wheel brake.",34,795,432,19,MUTED);
@@ -139,7 +140,7 @@ modded class OK_Panel
     PilotButton(494+222*(i%2),494+63*Math.Floor(i/2),210,100+i,c.arm.GetLoadoutName(i),c.arm.GetCurrentLoadout()==i);
   }
   PilotButton(494,705,210,29,"Open PCD");
-  PilotButton(716,705,210,28,"Helmet 360   F11");
+  PilotButton(716,705,210,28,"Helmet   RMB / F11");
   PilotButton(494,770,136,41,"F10 missiles",c.missileLink);
   PilotButton(642,770,136,44,"F10 bombs",c.bombLink);
   PilotButton(790,770,136,42,"Infinite stores",c.infiniteStores);

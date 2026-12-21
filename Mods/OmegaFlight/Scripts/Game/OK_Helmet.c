@@ -106,7 +106,7 @@ class OK_Helmet
  protected static const string MOUSE_FILE="$profile:OmegaKitHelmet.txt";
  protected int speedIndex=4;
  bool scaleMouse=true;
- bool lookAway;
+ bool lookAway,steering;
 
  // The main view shares camera slot 0 with the pilot. Use a private
  // effect slot below ACM's sensor and worn-helmet effects. Replacing
@@ -117,7 +117,10 @@ class OK_Helmet
  protected int visionId=-1;
  protected int applied,vision;
  protected float gainTime,baseExposure;
- protected bool wasVision;
+ protected bool wasVision,wasNight;
+ protected int beforeNight;
+ protected bool wasView,wasRight,rightUsed=true;
+ protected int buttonGuard=2;
  bool detail=true;
  bool closeView;
 
@@ -133,7 +136,9 @@ class OK_Helmet
 
  void CycleVision(int direction)
  {
+  int previousMode=vision;
   vision=(vision+direction+4)%4;
+  if (vision==3) beforeNight=previousMode;
  }
 
  void ToggleDetail()
@@ -156,13 +161,22 @@ class OK_Helmet
 
  protected void UpdateVision(InputManager input,float dt)
  {
+  bool night=input.GetActionValue("OK_HelmetNight")>0.5;
   bool nextMode=input.GetActionValue("OK_VisionNext")>0.5;
   bool prevMode=input.GetActionValue("OK_VisionPrev")>0.5;
-  if (!wasVision && nextMode!=prevMode)
+  // Left Ctrl + N is ACM's native nacelle command. Releasing Ctrl
+  // first must not turn a held N into another press.
+  if (night && !wasNight && input.GetActionValue("ACM_ThrustDown")<=0.5 && !input.GetActionTriggered("ACM_ToggleNacelles"))
+  {
+   if (vision==3) vision=beforeNight;
+   else {beforeNight=vision;vision=3;}
+  }
+  else if (!wasVision && nextMode!=prevMode)
   {
    if (nextMode) CycleVision(1);
    else CycleVision(-1);
   }
+  wasNight=night;
   wasVision=nextMode || prevMode;
   if (vision==0)
   {
@@ -304,7 +318,9 @@ class OK_Helmet
  {
   ReleaseVision();
   wasVision=false;
+  wasNight=false;
   closeView=false;
+  steering=false;
   if (camera || !masked.IsEmpty()) CharacterControllerComponent.SetMouseControlAircraft(savedSteering);
   Unmask(true);
   if (hud) hud.OK_SensorMode(false);
@@ -551,11 +567,45 @@ class OK_Helmet
   status=mode+"    /    "+kind+"    "+Math.Round(range).ToString()+" m";
  }
 
+ // Discard clicks started in a menu or while entering the pilot seat.
+ void CancelButtons()
+ {
+  buttonGuard=2;
+  wasRight=false;
+  rightUsed=true;
+  wasView=true;
+ }
+
+ // A right click toggles on release. Scrolling while held consumes that
+ // click even at the speed limits. F11 remains a press-to-toggle key.
+ protected bool HelmetButtons(OK_Kit kit,OK_Cockpit cockpit,InputManager input)
+ {
+  bool key=input.GetActionValue("OK_HelmetView")>0.5;
+  bool right=input.GetActionValue("OK_HelmetMouse")>0.5;
+  // Contexts take a frame to resume after a menu closes. A zero value
+  // during that transition is not a physical button release.
+  if (buttonGuard>0)
+  {
+   buttonGuard--;
+   wasView=key;
+   return false;
+  }
+  bool rate=right || wasRight;
+  if (key || (rate && input.GetActionValue("MouseWheel")!=0)) rightUsed=true;
+  bool click=wasRight && !right && !rightUsed;
+  if (click || (key && !wasView)) Toggle(kit,cockpit);
+  if (!right) rightUsed=false;
+  wasView=key;
+  wasRight=right;
+  return rate;
+ }
+
  void Tick(OK_Kit kit,OK_Cockpit cockpit,InputManager input,float dt)
  {
   if ((!camera && (applied!=0 || !masked.IsEmpty())) || (camera && GetGame().GetCameraManager().CurrentCamera()!=camera)) LeaveCamera();
+  bool rate=HelmetButtons(kit,cockpit,input);
   if (!Active() && !locked) return;
-  input.ActivateContext("OK_HelmetContext");
+  input.ActivateContext("OK_TrackContext");
   bool button=input.GetActionValue("OK_Designation")>0.5;
   bool center=input.GetActionValue("OK_Recenter")>0.5;
   bool press=button && !wasLock;
@@ -570,6 +620,7 @@ class OK_Helmet
   if (press && locked) {ClearTrack();press=false;}
   if (camera)
   {
+   input.ActivateContext("OK_HelmetContext");
    UpdateVision(input,dt);
    maskTime-=dt;
    if (maskTime<=0)
@@ -580,7 +631,7 @@ class OK_Helmet
     if (hud) hud.OK_SensorMode(true);
    }
    float wheel=input.GetActionValue("MouseWheel");
-   if (input.GetActionValue("OK_HelmetRate")>0.5)
+   if (rate)
    {
     if (wheel>0) ChangeSpeed(1);
     if (wheel<0) ChangeSpeed(-1);
@@ -594,6 +645,8 @@ class OK_Helmet
    // keeps the same screen travel as the field of view narrows.
    float dx=input.GetActionValue("OK_HeadX");
    float dy=input.GetActionValue("OK_HeadY");
+   steering=input.GetActionValue("OK_HelmetSteer")>0.5;
+   if (steering) {dx=0;dy=0;}
    if (locked && (dx!=0 || dy!=0)) lookAway=true;
    if (!locked || lookAway)
    {
@@ -625,9 +678,11 @@ class OK_HelmetOverlay : OK_Hud
 {
  protected TextWidget readout,keysLine,bearing,marker,aim;
  protected Widget titleBox,helpBox,verticalEdge,horizontalEdge;
- void Render(OK_Helmet view)
+ protected TextWidget flightLine;
+ protected Widget flightBar;
+ void Render(OK_Helmet view,OK_Cockpit pilot)
  {
-  if (!view || (!view.Active() && !view.locked)) {Hide();return;}
+  if (!view || (!view.Active() && !view.locked && !pilot.autoPilot)) {Hide();return;}
   space=GetGame().GetWorkspace();
   float w,h;
   space.GetScreenSize(w,h);
@@ -647,10 +702,28 @@ class OK_HelmetOverlay : OK_Hud
    keysLine=Text(1014,20,WHITE);
    verticalEdge=Rect(x-3,y-10,6,20,0xED020507);
    horizontalEdge=Rect(x-10,y-3,20,6,0xED020507);
+   flightBar=Rect(x-348,h-127,696,38,0xFC051012);
+   flightLine=Text(690,19,GREEN);
    marker=Text(90,34,GREEN);
    aim=Text(68,22,WHITE);
   }
   root.SetVisible(true);
+  bool showView=view.Active() || view.locked;
+  titleBox.SetVisible(showView);
+  helpBox.SetVisible(showView);
+  if (!showView)
+  {
+   readout.SetVisible(false);
+   bearing.SetVisible(false);
+   keysLine.SetVisible(false);
+   marker.SetVisible(false);
+   aim.SetVisible(false);
+   verticalEdge.SetVisible(false);
+   horizontalEdge.SetVisible(false);
+   flightBar.SetVisible(true);
+   At(flightLine,x,h-108,pilot.holdLabel+"       F5   Release       Steer for manual flight",GREEN);
+   return;
+  }
   string mode=view.VisionLabel();
   if (!view.Active()) mode="HMD";
   int color=GREEN;
@@ -660,12 +733,22 @@ class OK_HelmetOverlay : OK_Hud
   if (view.Active()) angles+="      ZOOM "+view.Power().ToString()+"x      MOUSE "+view.SpeedLabel();
   if (view.closeView) angles+="      DETAIL";
   At(bearing,x,136,angles,WHITE);
-  string hint="PgUp / PgDn   Vision       Wheel   Zoom       RMB + wheel   Speed       F10   ";
+  string hint="N   Night     PgUp/Dn   Vision     Wheel   Zoom     RMB+wheel   Speed     F10   ";
   if (view.locked) hint+="Release";
   else hint+="Lock";
-  hint+="       V   Weapon       LMB   Fire       F11   Exit";
-  if (!view.Active()) hint="F10   Release     V   Weapon     F11   Helmet     Left click   Fire";
+  hint+="     V   Weapon     LMB   Fire     RMB/F11   Exit";
+  if (!view.Active()) hint="F10   Release     V   Weapon     RMB / F11   Helmet     Left click   Fire";
   At(keysLine,x,h-62,hint,WHITE);
+  bool showFlight=view.Active() || pilot.autoPilot;
+  flightBar.SetVisible(showFlight);
+  flightLine.SetVisible(showFlight);
+  if (showFlight)
+  {
+   string tips="W/S   Pitch      A/D   Roll      Q/E   Yaw      L Alt + mouse   Fly      F5   Autopilot";
+   if (view.steering) tips="MOUSE FLIGHT      /      Release Left Alt to look around";
+   if (pilot.autoPilot) tips=pilot.holdLabel+"       F5   Release       Steer for manual flight";
+   At(flightLine,x,h-108,tips,GREEN);
+  }
   aim.SetVisible(view.Active());
   bool thermal=view.Active() && view.Thermal();
   verticalEdge.SetVisible(thermal);
