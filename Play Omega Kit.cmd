@@ -1,10 +1,20 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.22 - Arma Reforger
+title Omega Kit 3.23 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
 set "SAVES=%USERPROFILE%\Documents\My Games\ArmaReforger-OmegaKit"
+set "PATROL="
+set "EXTRA="
+echo.
+echo   1   Omega Kit - normal game with your saved mod selection
+echo   2   Skywatch - Everon air patrol in the F-35B
+echo   3   Earth - globe, speed test and last flight replay
+echo.
+choice /C 123 /N /T 7 /D 1 /M "Press 1, 2 or 3. Normal launch in 7 seconds. "
+if errorlevel 3 if not errorlevel 4 goto globe
+if errorlevel 2 if not errorlevel 3 set "PATROL=1"
 if not exist "%GAME%\ArmaReforgerSteam.exe" (
   echo Arma Reforger was not found in the main Steam library.
   echo Set GAME in this launcher to the directory containing ArmaReforgerSteam.exe.
@@ -37,14 +47,6 @@ goto waitForSteam
 :launch
 if not exist "%SAVES%\" mkdir "%SAVES%"
 if not exist "%SAVES%\" goto problem
-set "PATROL="
-set "EXTRA="
-echo.
-echo   1   Omega Kit - normal game with your saved mod selection
-echo   2   Skywatch - Everon air patrol in the F-35B
-echo.
-choice /C 12 /N /T 7 /D 1 /M "Press 1 or 2. Normal launch in 7 seconds. "
-if errorlevel 2 if not errorlevel 3 set "PATROL=1"
 set "PACKS=%USERPROFILE%\Documents\My Games\ArmaReforger-OmegaKit-Packs\addons"
 set "LOAD=72EF9596CA7BD813"
 set "SIGHT="
@@ -129,3 +131,19 @@ exit /b 0
 :problem
 pause
 exit /b 1
+
+:globe
+set "OMEGA_EARTH=%~dp0Earth"
+if not exist "%OMEGA_EARTH%\index.html" (
+  echo Extract the full Earth folder beside the launcher.
+  goto problem
+)
+if not exist "%SAVES%\profile\OmegaEarthTrack.txt" goto free
+rem The snapshot stays beside the player's track, outside the install and ZIP.
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $p=Join-Path $env:SAVES 'profile\OmegaEarthTrack.txt'; $d=Get-Item -LiteralPath $p; if ($d.Length -gt 10000000 -or $d.Length -lt 65) { exit 1 }; $b=[Convert]::ToBase64String([IO.File]::ReadAllBytes($p)); $i=Join-Path $env:OMEGA_EARTH 'index.html'; $uri=([uri]$i).AbsoluteUri; $h=[IO.File]::ReadAllText($i).Replace('<!-- BASE_PLACEHOLDER -->',('<base href='+[char]34+$uri+[char]34+'>')).Replace('OMEGA_SNAPSHOT',$b); [IO.File]::WriteAllText((Join-Path $d.DirectoryName 'OmegaEarth.html'),$h,[Text.Encoding]::UTF8)"
+if errorlevel 1 goto free
+start "" "%SAVES%\profile\OmegaEarth.html"
+exit /b 0
+:free
+start "" "%OMEGA_EARTH%\index.html"
+exit /b 0

@@ -1,4 +1,4 @@
-OMEGA KIT 3.22    /    Arma Reforger for Windows
+OMEGA KIT 3.23    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -7,7 +7,7 @@ START PLAYING
    folder if you downloaded a ZIP. Keep Mods beside Play Omega Kit.cmd.
 2. Double-click Play Omega Kit.cmd. It starts Steam if needed. If your
    library is elsewhere, set GAME near the top of the launcher.
-3. Press 2 for Skywatch or press 1 for your saved mod selection.
+3. Press 3 for Earth, 2 for Skywatch or 1 for your saved mod selection.
    After seven seconds the launcher selects 1 automatically.
    For the campaign, choose 1 and open Campaign > Operation Omega.
    Wait until you control your soldier. Open the kit with F8 or Insert.
@@ -16,6 +16,30 @@ START PLAYING
 The first launch enables god mode, ammo refill, detection and objectives.
 Previous settings from Omega Kit are read automatically. Use the same
 launcher for each session. Your regular Steam profile remains separate.
+
+EARTH    /    GLOBAL SPEED TEST
+
+Press 3 for the offline globe, even if Arma is running. Select Fly,
+or Reset flight first if a saved track opens. Choose a city or double-click
+the globe for a custom start. A/D steer, W/S change altitude, arrow keys
+up/down adjust throttle. Click the time control up to 256x for long tests.
+Use Chase view, drag to rotate, wheel to zoom and Space to pause.
+
+In Arma, press 2 and choose Fly route. Wait for forward flight above
+30 m and 68 knots, then press F5 to take over. In F8 pilot controls leave
+X-15 on. Switch Earth on for sustained cruise above 30 km. Release taxi
+and brakes. Hold Left Shift to 100% and release. The jet climbs and
+accelerates. Throttle back with Left Ctrl or brake with Z to return.
+Wait for manual flight. The normal heat limit returns with Earth off.
+
+The 4,520 mph speed test is fictional. Arma repeats the local terrain
+at altitude and plots a route on the cockpit globe. The Earth viewer
+shows that route over open map data. It has no terrain collisions.
+LV Land starts near Zemgale. Other worlds start near Mandurah.
+Press 3 to replay the last run or use Open Arma track and select
+Documents\My Games\ArmaReforger-OmegaKit\profile\OmegaEarthTrack.txt.
+The next run replaces this file. Export KML saves the route to view
+in Google Earth. Map credits and limitations are in Earth\SOURCES.txt.
 
 SKYWATCH    /    EVERON AIR PATROL
 

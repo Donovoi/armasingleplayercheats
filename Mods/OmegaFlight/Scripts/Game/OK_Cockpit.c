@@ -144,6 +144,7 @@ modded class ACMF_APEX_FlightModelComponent
   }
  }
 
+ OK_RecordFlight OK_Run;
  bool OK_BrakeDrag;
 
  bool OK_NeedsBrakeDrag()
@@ -156,7 +157,12 @@ modded class ACMF_APEX_FlightModelComponent
 
  override void EOnSimulate(IEntity owner,float timeSlice)
  {
-  super.EOnSimulate(owner,timeSlice);
+  if (OK_Run && OK_Run.active && OK_Run.plane==owner && owner.GetPhysics() && RplSession.Mode()==RplMode.None && !Replication.IsRunning())
+  {
+   if (!OK_Run.cruise) OK_Run.Simulate(owner.GetPhysics(),timeSlice);
+   m_fMach=OK_Run.mach;
+  }
+  else super.EOnSimulate(owner,timeSlice);
   if (m_OK_Links && !m_OK_Links.IsEmpty())
   {
    m_OK_LastSim=owner.GetWorld().GetWorldTime();
@@ -249,6 +255,7 @@ class OK_CannonSight : OK_HeadPrediction
 
 class OK_Cockpit
 {
+ ref OK_RecordFlight run=new OK_RecordFlight();
  IEntity jet;
  HelicopterControllerComponent drive;
  ACMF_StartupComponent power;
@@ -295,7 +302,7 @@ class OK_Cockpit
   taxi=ACMF_GroundTaxiComponent.Cast(jet.FindComponent(ACMF_GroundTaxiComponent));
   gear=ACMF_LandingGear.Cast(jet.FindComponent(ACMF_LandingGear));
   flightModel=ACMF_APEX_FlightModelComponent.Cast(jet.FindComponent(ACMF_APEX_FlightModelComponent));
-  if (flightModel) assistDrag=flightModel.OK_NeedsBrakeDrag();
+  if (flightModel) {assistDrag=flightModel.OK_NeedsBrakeDrag();flightModel.OK_Run=run;}
   flightInput=ACMF_FlightInputComponent.Cast(jet.FindComponent(ACMF_FlightInputComponent));
   controls=ACMF_FlightControlComponent.Cast(jet.FindComponent(ACMF_FlightControlComponent));
   arm=SOKA_RearmComponent.Cast(jet.FindComponent(SOKA_RearmComponent));
@@ -514,7 +521,7 @@ class OK_Cockpit
  protected float Surface(vector pos)
  {
   BaseWorld world=jet.GetWorld();
-  return Math.Max(world.GetOceanBaseHeight(),world.GetSurfaceY(pos[0],pos[2]));
+  return Math.Max(OK_Flight.Sea(world),world.GetSurfaceY(pos[0],pos[2]));
  }
 
  protected void CaptureAltitude()
@@ -550,7 +557,7 @@ class OK_Cockpit
   if (row==0) return orbitRadius;
   if (row==1) return holdSpeed*KNOTS;
   if (aboveGround) return clearance*FEET;
-  return (holdY-jet.GetWorld().GetOceanBaseHeight())*FEET;
+  return (holdY-OK_Flight.Sea(jet.GetWorld()))*FEET;
  }
 
  float OrbitReading(int row)
@@ -559,7 +566,7 @@ class OK_Cockpit
   if (row==2)
   {
    if (aboveGround) return (value[1]-Surface(value))*FEET;
-   return (value[1]-jet.GetWorld().GetOceanBaseHeight())*FEET;
+   return (value[1]-OK_Flight.Sea(jet.GetWorld()))*FEET;
   }
   if (row==1)
   {
@@ -611,7 +618,7 @@ class OK_Cockpit
   }
   else if (id==55 || id==56)
   {
-   float sea=jet.GetWorld().GetOceanBaseHeight();
+   float sea=OK_Flight.Sea(jet.GetWorld());
    float floorFeet=100;
    if (!aboveGround) floorFeet+=(Surface(jet.GetOrigin())-sea)*FEET;
    float setting=StepOrbit(OrbitSetting(2),100,direction,floorFeet,12000)/FEET;
@@ -720,7 +727,7 @@ class OK_Cockpit
  {
   vector origin=jet.GetOrigin();
   BaseWorld world=jet.GetWorld();
-  float sea=world.GetOceanBaseHeight();
+  float sea=OK_Flight.Sea(world);
   if (Surface(origin)>sea) return origin;
   vector ahead=jet.GetWorldTransformAxis(2);
   ahead[1]=0;
@@ -747,6 +754,7 @@ class OK_Cockpit
 
  protected bool Engage(OK_Kit kit,bool survey,vector centre)
  {
+  if (run.active) {run.Recover();feedback="Recovering from speed run. Re-engage after manual control returns.";return false;}
   if (!drive || !jet || !jet.GetPhysics() || exiting || kit.player.GetCharacterController().IsUnconscious())
   {feedback="Pilot controls unavailable.";return false;}
   vector up=jet.GetWorldTransformAxis(1);
@@ -1094,6 +1102,7 @@ class OK_Cockpit
     if (roll==0) roll=Math.Clamp(input.GetActionValue("OK_HeadX")*0.12,-1,1);
    }
   }
+  run.pitch=pitch;run.roll=roll;run.yaw=yaw;
   bool steer=Math.AbsFloat(pitch)>0.08 || Math.AbsFloat(roll)>0.08 || Math.AbsFloat(yaw)>0.08;
   if (autoPilot && !view.Active() && CharacterControllerComponent.GetMouseControlAircraft())
    steer=steer || Math.AbsFloat(input.GetActionValue("MouseX"))>0.2 || Math.AbsFloat(input.GetActionValue("MouseY"))>0.2;
@@ -1238,6 +1247,8 @@ class OK_Cockpit
 
  void Release()
  {
+  run.Stop();
+  if (flightModel) flightModel.OK_Run=null;
   SuspendPilot();
   if (nozzle) nozzle.OK_ReleaseLever();
   if (brakeHeld || speedBrake)
@@ -1434,7 +1445,7 @@ class OK_Cockpit
    if (i%2==0) side=-7.5;
    vector probe=centre+jet.GetTransformAxis(0)*side+jet.GetTransformAxis(2)*(4-i);
    if (!SCR_WorldTools.FindEmptyTerrainPosition(point,probe,2.8,0.55,1.9)) continue;
-   if (point[1]<jet.GetWorld().GetOceanBaseHeight() || Math.AbsFloat(point[1]-centre[1])>3) continue;
+   if (point[1]<OK_Flight.Sea(jet.GetWorld()) || Math.AbsFloat(point[1]-centre[1])>3) continue;
    point[1]=point[1]+0.12;
    return true;
   }
@@ -1487,8 +1498,10 @@ class OK_Cockpit
   }
   if (flightModel) flightModel.OK_CheckStores(dt);
   ServiceStores(dt);
+  run.pitch=0;run.roll=0;run.yaw=0;
   PilotInput(kit,dt);
   HoldFlight(kit,dt);
+  if (flightModel) run.Tick(kit,this,dt,brakeHeld || speedBrake);
   if (parking && drive)
   {
    if (!Ground()) {parking=false;exiting=false;drive.SetPersistentWheelBrake(false);}
@@ -1627,6 +1640,26 @@ class OK_Cockpit
    if (id==40) kit.Close();
    return;
   }
+  if (id==71)
+  {
+   run.earth.endurance=!run.earth.endurance;
+   if (run.earth.endurance)
+   {
+    run.enabled=true;
+    feedback="Earth endurance on    /    Sustained 100% cruise above 30 km. Throttle back or Z to return.";
+   }
+   else feedback="Earth endurance off    /    Normal heat limit restored.";
+   return;
+  }
+  if (id==70)
+  {
+   run.enabled=!run.enabled;
+   if (run.enabled) feedback="Record run at 100% thrust in forward flight. Throttle back or press Z to recover.";
+   else {run.earth.endurance=false;run.Recover();feedback="Record run disabled. Normal thrust after recovery.";}
+   return;
+  }
+  if (run.active && (id==17 || id==20 || id==21 || id==5 || id==27 || id==4))
+  {run.Recover();feedback="Recovering. Wait for manual flight before changing configuration.";return;}
   if (id>=51 && id<=58) {ChangeOrbit(id);return;}
   if (id==59 || id==60) {SetAltitudeMode(id==60);return;}
   if (departing && (id==3 || id==5 || id==14 || id==15 || id==16 || id==27 || (id>=100 && id<110)))
@@ -1865,7 +1898,8 @@ modded class OK_Field
 
 modded class OK_Hud
 {
- protected TextWidget cockpitText,areaLabel;
+ protected TextWidget cockpitText,areaLabel,speedText,earthLabel;
+ protected ref OK_EarthDisplay globe;
  protected ref array<TextWidget> waypoints={};
  protected ref array<Widget> waypointBacks={};
 
@@ -2001,6 +2035,9 @@ modded class OK_Hud
  {
   if (sensorOverlay) sensorOverlay.Clear();
   cockpitText=null;
+  speedText=null;
+  earthLabel=null;
+  globe=null;
   areaLabel=null;
   waypoints.Clear();
   waypointBacks.Clear();
@@ -2020,11 +2057,28 @@ modded class OK_Hud
   }
   else if (sensorOverlay) sensorOverlay.Hide();
   if (cockpitText) cockpitText.SetVisible(false);
+  if (speedText) speedText.SetVisible(false);
+  if (earthLabel) earthLabel.SetVisible(false);
+  if (globe) globe.Hide();
   if (cockpitText && flightBox && !kit.cockpit) FrameSlot.SetSize(flightBox,448,70);
   if (!kit.cockpit || !kit.cockpit.jet || kit.open || !root || mapUI || !kit.flight.enabled) return;
   if (!cockpitText) cockpitText=Text(438,19,ACCENT_COCKPIT);
   FrameSlot.SetSize(flightBox,448,102);
-  At(cockpitText,256,176,kit.cockpit.Summary(),ACCENT_COCKPIT);
+  OK_RecordFlight run=kit.cockpit.run;
+  if (run.active)
+  {
+   if (!globe) globe=new OK_EarthDisplay();
+   globe.Draw(run.earth,root,FLAGS,width,height);
+   if (!earthLabel) earthLabel=Text(380,19,WHITE);
+   string geo=string.Format("EARTH   /   %1   %2   /   %3 km",Math.Round(run.earth.lat*100)*0.01,Math.Round(run.earth.lon*100)*0.01,Math.Round(run.earth.groundKm));
+   At(earthLabel,width-197,416,geo,WHITE);
+   FrameSlot.SetSize(flightBox,448,128);
+   if (!speedText) speedText=Text(440,18,WHITE);
+   string stats=string.Format("%1 s    /    %2 km    /    Mach %3",Math.Floor(run.earth.elapsed),Math.Round(run.distance/1000),Math.Round(run.mach*100)*0.01);
+   At(speedText,256,203,stats,WHITE);
+   At(cockpitText,256,176,run.Status(),ACCENT_COCKPIT);
+  }
+  else At(cockpitText,256,176,kit.cockpit.Summary(),ACCENT_COCKPIT);
  }
  protected static const int ACCENT_COCKPIT=0xFFFFDA94;
 }

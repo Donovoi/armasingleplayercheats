@@ -9,6 +9,15 @@ class OK_Flight
  protected float timer;
  protected IEntity tracked;
 
+ // Land-only Workshop worlds can report the minimum float as sea level.
+ // Reject that sentinel before converting to feet or computing a climb.
+ static float Sea(BaseWorld world)
+ {
+  float level=world.GetOceanBaseHeight();
+  if (level>-10000 && level<10000) return level;
+  return 0;
+ }
+
  static bool IsJet(ResourceName prefab)
  {
   if (prefab.Length()<18) return false;
@@ -56,7 +65,7 @@ class OK_Flight
   vector velocity=aircraft.GetPhysics().GetVelocity();
   vector forward=aircraft.GetTransformAxis(2);
   BaseWorld world=aircraft.GetWorld();
-  float sea=world.GetOceanBaseHeight();
+  float sea=OK_Flight.Sea(world);
   float surface=Math.Max(sea,world.GetSurfaceY(position[0],position[2]));
   int agl=Math.Round(Math.Max(0,position[1]-surface)*3.28084);
   int msl=Math.Round((position[1]-sea)*3.28084);

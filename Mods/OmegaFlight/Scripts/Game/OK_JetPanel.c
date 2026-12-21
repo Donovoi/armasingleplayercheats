@@ -234,8 +234,10 @@ modded class OK_Panel
   PilotButton(256,632,210,50,ap,c.autoPilot);
   PilotButton(34,705,210,48,"Vision   /   "+c.view.VisionLabel());
   PilotButton(256,705,210,49,"Zoom detail",c.view.detail);
-  PilotButton(34,770,210,59,"MSL   /   Sea level",!c.aboveGround);
-  PilotButton(256,770,210,60,"AGL   /   Terrain",c.aboveGround);
+  PilotButton(34,770,100,59,"MSL",!c.aboveGround);
+  PilotButton(146,770,100,60,"AGL",c.aboveGround);
+  PilotButton(258,770,98,70,"X-15",c.run.enabled);
+  PilotButton(368,770,98,71,"Earth",c.run.earth.endurance);
 
   PilotButton(494,110,210,61,"Circle here",c.recon);
   PilotButton(716,110,210,62,"Map orbit   F9");

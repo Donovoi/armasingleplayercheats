@@ -1,0 +1,55 @@
+OMEGA FLIGHT    /    EARTH    /    DATA AND CREDITS
+
+Natural Earth supplies public-domain land, coastlines and shaded relief.
+https://www.naturalearthdata.com/about/terms-of-use/
+https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-2/
+https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/
+https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-coastline/
+
+The viewer uses a resized 8192 by 4096 Natural Earth II raster and a
+rasterized land mask. The in-game instrument uses a simplified version of
+the 1:110 million coastline. Coordinates are in decimal degrees.
+
+Mapzen Terrain Tiles, made available through AWS Open Data
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png
+
+All 256 tiles at zoom 4 are decoded from Terrarium PNGs and resampled
+to 4096 by 2048 for display. One red level represents 32 metres above
+sea level, one green level represents 40 metres below. The blue channel
+records negative elevations. Latitudes beyond 85.05 degrees use the
+Natural Earth surface without relief. This is a visual reference at a
+global scale. It cannot resolve individual runways or local obstacles.
+
+Credits for the terrain mosaic
+  US Geological Survey (3DEP/NED, SRTM and GMTED2010) and NOAA (ETOPO1).
+  ArcticDEM was derived from DigitalGlobe imagery with NSF support
+  through awards 1043681, 1559691 and 1542736.
+  Geoscience Australia, copyright Commonwealth of Australia 2017.
+  Austria's DGM, copyright offene Daten Oesterreichs.
+  Canadian contributions are licensed under the Open Government
+  Licence - Canada. https://open.canada.ca/en/open-government-licence-canada
+  EU-DEM uses Copernicus information and funding from the European Union.
+  INEGI (Mexico), 2016 Continental Relief.
+  New Zealand Crown copyright 2011, Land Information New Zealand and
+  the New Zealand Government. All rights reserved.
+  Norway, copyright Kartverket.
+  UK Environment Agency, copyright and/or database rights 2015.
+  All rights reserved.
+See the upstream credits above for the original providers and licence links.
+
+Flight reference
+https://www.nasa.gov/wp-content/uploads/2023/04/sp-4518.pdf#page=60
+https://www.nasa.gov/history/95-years-ago-first-human-rocket-powered-aircraft-flight/
+
+The 4,520 mph benchmark and the 140.7 second engine burn come from
+the X-15A-2 flight of 3 October 1967. Omega uses the burn duration as a
+gameplay ramp. It does not reproduce that flight's measured trajectory.
+
+Interoperability
+https://developers.google.com/kml/documentation/kmlreference
+https://www.google.com/help/terms_maps-earth/
+Exported KML uses longitude, latitude and altitude above mean sea level.
+Open the saved file in Google Earth to inspect a simulated route.
+No Google imagery, tiles, elevation models or services are bundled.

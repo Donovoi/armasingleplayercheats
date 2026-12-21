@@ -1,4 +1,4 @@
-# Omega Kit 3.22
+# Omega Kit 3.23
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -6,9 +6,28 @@ An offline Arma Reforger add-on for Operation Omega and other single-player scen
 
 1. Download the repository ZIP from **Code → Download ZIP** and extract it, or clone the repository.
 2. Close Reforger and run **Play Omega Kit.cmd**. If you use a different Steam library, set `GAME` in the launcher.
-3. Press **2** for **Skywatch**. Press **1** or wait seven seconds for your usual mod selection and **Campaign → Operation Omega**. Press **F8** or **Insert** once you control your soldier.
+3. Press **3** for the Earth viewer. Press **2** for **Skywatch**. Press **1** or wait seven seconds for your usual mod selection and **Campaign → Operation Omega**. Press **F8** or **Insert** once you control your soldier.
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
+
+## Earth and the record-speed test
+
+**3 in the launcher** opens the offline globe in a WebGL 2 browser. This works while Reforger is running and also without Steam. Opening `Earth/index.html` directly starts a fresh simulation.
+
+- **Free flight** starts in the air. Select one of seven departures or double-click any point on Earth. Press **Fly**. A/D steer, W/S change height, the up/down arrows change throttle and Space pauses. Drag to rotate, scroll to zoom and press **Centre** to follow again. **Chase view** looks along your path. The time button cycles through 1×, 4×, 16×, 64× and 256×.
+- **One lap** at 31,120 m and a constant 4,520 mph covers about 40,030 km of ground in 5 h 31 min 48 s. At 256× that takes about 78 seconds plus acceleration, provided the browser keeps up. The aircraft flies a longer path than the ground track because of altitude. The globe uses a spherical Earth with mean radius 6,371,008.8 m and great-circle travel between turns.
+- **Replay** opens the last recorded flight when you press 3. Press **Replay** or scrub the timeline. **Reset flight** switches back to free flight. To watch a run as it happens, select **Open Arma track** and choose `Documents\My Games\ArmaReforger-OmegaKit\profile\OmegaEarthTrack.txt`. Browsers with the File System Access picker refresh the selected file. Other browsers open a snapshot. Launching a new record run replaces the track. Use **Export KML** at the end of the route to save a copy for Google Earth.
+- **What the map shows** — the cockpit globe shows a projected ground track. The offline viewer renders the same coordinates with [Natural Earth](https://www.naturalearthdata.com/) and [Mapzen terrain](https://registry.opendata.aws/terrain-tiles/). [Google Earth terms](https://www.google.com/help/terms_maps-earth/) restrict bulk downloads. The kit exports KML for viewing there. See [data credits and resolution](Earth/SOURCES.txt). The global surface is for visualization. It has no scenery collisions or simulated runways.
+- **Local worlds** — Reforger keeps the active scenario's physical terrain. High-altitude tests wrap across its edges. The global route integrates velocity and ignores the repositioning. The start is a simulated reference point near Zemgale for LV Land and Mandurah for other maps including fictional Everon. These coordinates do not locate individual buildings in the game. No player geolocation is used.
+
+### Flying the F-35B in Arma
+
+1. Launch **2 → Skywatch → Fly route** for an automatic takeoff. Wait for forward flight with the nozzle straight, more than 30 m above the surface and over 35 m/s (68 kt). Press **F5** to take over. You can also fly manually in a local scenario with the ACM F-35B.
+2. In the F8 pilot controls, **X-15** enables the speed run at full power. It starts enabled. **Earth** adds sustained cruise above 30,000 m and turns on X-15 if necessary. Earth starts off. Leave it off for the normal heat limit. Disabling X-15 restores ACM throttle behavior after recovery.
+3. Release braking and taxi mode. Hold **Left Shift** to 100% and release. The kit retracts the gear, assists the climb and reduces steering authority as speed rises. The upper-left box shows speed, elapsed time, distance, heat and a local Mach estimate. Other add-ons can display different Mach numbers. The globe shows surface distance.
+4. Hold **Left Ctrl** briefly to throttle back or use **Z** to brake. Wait for **Manual flight** before changing aircraft configuration. At peak speed allow time to descend. The heat limit can also initiate recovery. The jet may return over a different part of the local terrain.
+
+The [X-15A-2 record](https://www.nasa.gov/wp-content/uploads/2023/04/sp-4518.pdf#page=60) supplies a speed of 4,520 mph (2,020.62 m/s) and a 140.7-second rocket burn. The mod uses that burn duration for a fictional acceleration curve and climb. The [real F-35B](https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/f35/documents/FG19-00608_002%20Product%20Card%20F-35B%20media.pdf#page=2) is rated at Mach 1.6. At extreme speed the kit advances the aircraft in short steps and restores the normal flight model during recovery. Heat is a game meter. The mix adjusts existing ACM wind and buffet signals and cues the external sonic boom in chase view. The sound, structural loads and flight envelope are approximations.
 
 ## Skywatch · Everon Air Patrol
 
@@ -297,7 +316,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 ```powershell
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.22.zip
+python tools/build.py --zip Omega-Kit-3.23.zip
 ```
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.

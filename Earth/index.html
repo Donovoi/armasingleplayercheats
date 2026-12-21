@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- BASE_PLACEHOLDER -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omega Flight · Earth</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky"></canvas><canvas id="marks"></canvas>
+<header>
+ <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="18" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 32 21 6 37 32 21 24Z" fill="currentColor"/><path d="M21 13V27" stroke="#05161a" stroke-width="2"/></svg>
+ <div><strong>OMEGA <span>FLIGHT</span></strong><small>EARTH &nbsp; / &nbsp; 1 : 1</small></div>
+ <div class="right"><button id="watch">Open Arma track</button><button id="kml">Export KML ↗</button><button id="about" aria-label="Data and controls">?</button></div>
+</header>
+<main>
+ <small id="mode">FREE FLIGHT</small>
+ <h1 id="name">Mandurah</h1>
+ <div id="lat"></div>
+ <div class="gauge"><small>TRUE AIRSPEED</small><b id="speed">450</b> mph</div>
+ <div class="stats"><div><small>ALTITUDE</small><output id="alt"></output></div><div><small>HEADING</small><output id="heading"></output></div><div><small>GROUND TRACK</small><output id="dist"></output></div><div><small>ELAPSED</small><output id="time"></output></div></div>
+ <label for="thrust"><small>THROTTLE</small><b id="pct">100%</b></label>
+ <input id="thrust" type="range" min="0" max="100" value="100">
+ <div id="burn"></div>
+ <select id="place" aria-label="Departure">
+ <option>Mandurah · Australia</option><option>Zemgale · Latvia</option><option>Edwards · California</option><option>Tokyo · Japan</option><option>Quito · Ecuador</option><option>Cape Town · South Africa</option><option>London · England</option><option>Choose on globe…</option>
+ </select>
+ <button id="reset">Reset flight</button>
+</main>
+<div id="message" role="status"></div>
+<footer>
+ <div class="tray"><button id="fly">▶ &nbsp; Fly</button><button id="rate">1× time</button><button id="camera">Chase view</button><button id="center">Centre</button>
+ <input type="range" id="seek" min="0" value="0" aria-label="Replay position" hidden>
+ </div>
+ <div id="hint">Drag to look around &nbsp; · &nbsp; Wheel to zoom &nbsp; · &nbsp; A / D steer &nbsp; · &nbsp; W / S climb or descend &nbsp; · &nbsp; Space to pause</div>
+</footer>
+<div id="credit">Natural Earth II &nbsp; · &nbsp; Mapzen Terrain Tiles</div>
+<dialog id="help"><h2>Flight controls</h2>
+<p>Choose an origin, or double-click land or sea on the globe. Press Fly. Hold A or D to steer and W or S to adjust altitude. Use the arrows to adjust throttle. Select the time button to accelerate a long flight. Space pauses it.</p>
+<p>The offline test uses a spherical Earth with a mean radius of 6,371 km. At full throttle the simulated jet takes 140.7 seconds to reach 4,520 mph. Globe flights can sustain this speed indefinitely to test long routes. Terrain is for visualization only. The flight starts airborne.</p>
+<p>Press <b>Open Arma track</b> to watch a run from your Omega Kit profile. Choose <b>OmegaEarthTrack.txt</b> under Documents / My Games / ArmaReforger-OmegaKit / profile. The desktop launcher also loads your last track if one is available. Press Export KML to open the route in Google Earth.</p>
+<p>Reforger uses its installed terrain. This companion renders the global route, including the distance flown past terrain boundaries. No location services or external connections are used.</p>
+<a href="SOURCES.txt" target="_blank" rel="noopener">Map sources and credits</a><button id="done">Close</button></dialog>
+<input id="import" type="file" accept=".txt,.csv" hidden>
+<script src="geodata.js"></script><script>window.lastFlight='OMEGA_SNAPSHOT'.replace(/^OMEGA_.*$/,'')</script><script src="flight.js"></script>
+</body></html>
