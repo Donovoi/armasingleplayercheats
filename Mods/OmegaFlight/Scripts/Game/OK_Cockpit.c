@@ -1774,7 +1774,7 @@ class OK_Cockpit
     break;
    case 49:
     view.ToggleDetail();
-    if (view.detail) feedback="Zoom detail on. Centre an F10 lock at 8x or above for a closer view.";
+    if (view.detail) feedback="Zoom detail on. Free look and F10 use the same detail at 8x and above.";
     else feedback="Zoom detail off. The viewpoint stays at the aircraft.";
     break;
    case 47:

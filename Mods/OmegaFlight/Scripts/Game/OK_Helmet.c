@@ -558,6 +558,50 @@ class OK_Helmet
 
  protected vector Eye() {return aircraft.CoordToParent("0 1.5 1.5");}
 
+ // Enfusion chooses scene detail by camera distance. Shorten only the
+ // render distance and widen the field of view by the same factor.
+ protected float ZoomDetail(vector forward,out vector position)
+ {
+  vector eye=Eye();
+  position=eye;
+  if (!detail || Power()<8) return 1;
+
+  vector focus;
+  float scale=0.25;
+  bool survey=m_OK_Survey>=0 && OK_Skywatch.current;
+  if (locked)
+  {
+   if (!CanCue()) return 1;
+   focus=point;
+  }
+  else if (survey)
+  {
+   focus=OK_Skywatch.current.sites[m_OK_Survey];
+   scale=0.5;
+  }
+  else
+  {
+   // Scan the live centre ray without creating a designation. Its first
+   // hit also bounds the clear path. Open sky stays at the aircraft.
+   IEntity surface;
+   if (!SampleSight(eye+forward*RANGE,focus,surface)) return 1;
+  }
+
+  float range=vector.Distance(eye,focus);
+  float factor=Math.Min(Power()*scale,range/18.0);
+  if (factor<=1) return 1;
+  vector closer=eye+forward*(range-range/factor);
+  if (locked || survey)
+  {
+   // A saved point, unlike a fresh scan, may now be behind cover.
+   vector hit;
+   IEntity blocker;
+   if (SampleSight(closer,hit,blocker)) return 1;
+  }
+  position=closer;
+  return factor;
+ }
+
  // Construct all three axes explicitly so vertical views never flip.
  protected void Move()
  {
@@ -580,35 +624,9 @@ class OK_Helmet
    if (Math.AbsFloat(local[1])<0.999999) azimuth=Math.Atan2(local[0],local[2])*Math.RAD2DEG;
    elevation=Math.Asin(Math.Clamp(local[1],-1,1))*Math.RAD2DEG;
   }
-  m[3]=Eye();
-  // Enfusion chooses terrain detail by camera distance. For a centred
-  // mark, shorten only the render distance and widen the field of view
-  // in the same ratio. All sight and weapon checks still start at Eye().
-  float ratio=1;
-  bool survey=m_OK_Survey>=0 && OK_Skywatch.current;
-  if (detail && zoom>=3 && (CanCue() || survey))
-  {
-   vector focus=point;
-   float scale=0.25;
-   if (survey)
-   {
-    focus=OK_Skywatch.current.sites[m_OK_Survey];
-    scale=0.5;
-   }
-   float range=vector.Distance(m[3],focus);
-   float factor=Math.Min(Power()*scale,range/18.0);
-   if (factor>1)
-   {
-    vector closer=m[3]+m[2]*(range-range/factor);
-    vector hit;
-    IEntity blocker;
-    if (!SampleSight(closer,hit,blocker))
-    {
-     m[3]=closer;
-     ratio=factor;
-    }
-   }
-  }
+  vector eyePosition;
+  float ratio=ZoomDetail(m[2],eyePosition);
+  m[3]=eyePosition;
   closeView=ratio>1;
   tanHalfFov=0.57735027*ratio/Power();
   camera.SetVerticalFOV(2*Math.Atan2(tanHalfFov,1)*Math.RAD2DEG);

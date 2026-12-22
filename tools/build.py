@@ -283,15 +283,15 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:
-            archive.write(asset,'Omega Kit 3.25/Earth/'+asset.name)
+            archive.write(asset,'Omega Kit 3.26/Earth/'+asset.name)
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(atlas.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.25/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.26/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for f in (atlas/'Worlds/Atlas/.Data').iterdir():
             if f.suffix in ('.ttile','.edds'):
-                assert archive.read('Omega Kit 3.25/'+f.relative_to(root).as_posix())==f.read_bytes()
+                assert archive.read('Omega Kit 3.26/'+f.relative_to(root).as_posix())==f.read_bytes()
         for asset in assets:
-            assert archive.read('Omega Kit 3.25/Earth/'+asset.name)==asset.read_bytes()
+            assert archive.read('Omega Kit 3.26/Earth/'+asset.name)==asset.read_bytes()
         for addon in (mod,sight,campaign,barrett,flight,atlas):
-            assert f'Omega Kit 3.25/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.26/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

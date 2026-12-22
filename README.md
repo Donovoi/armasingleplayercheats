@@ -1,4 +1,4 @@
-# Omega Kit 3.25
+# Omega Kit 3.26
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -109,7 +109,7 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 | Hold heading and altitude | After departure choose **F8 → Hold heading** to roll out on the current course. **Circle here**, **Map orbit** and **Follow F10** select a circle again. Press **F5** with the menu closed or use **Stop AP** to take over. |
 | Change a tracked orbit | In **Follow F10** mode, tap **F10** to release. The jet levels out on its current course and holds speed and altitude. Lock another mark to circle it. Losing a track has the same effect as releasing it. Leaving the helmet keeps the mark and orbit. Your manual settings carry over to the next F10 lock until you disengage autopilot. |
 | Change vision | From the first-person cockpit or F11, tap **N** to toggle night vision. It follows you between those views without an inventory item. Thermal modes stay in F11. **Left Ctrl + N** is the ACM nozzle shortcut. In F11 press **Page Up** to cycle Normal, White Hot, Black Hot, Night Vision, then Normal. **Page Down** goes backwards. You can also use the **Vision** button on the F8 pilot panel. Switching in the helmet keeps zoom and F10 tracking. |
-| See finer detail | Keep an **F10** lock centred and zoom to **8x** or higher. **DETAIL** appears when the camera moves closer. **F8 → Zoom detail** switches this on or off and saves the setting. |
+| See finer detail | Zoom to **8x** or higher in F11. Free look and F10 tracking use the same detail at the centre cross. **DETAIL** appears when the camera moves closer. **F8 → Zoom detail** switches this on or off and saves the setting. |
 | Adjust sensitivity | Hold **right mouse** and scroll in F11. Releasing the button after scrolling leaves the helmet open. You can also use **− / +** beside **F8 → F11 mouse speed**. Speed ranges from 0.25x to 16x and starts at 4x. **Zoom precision** starts on and reduces angular movement as you zoom in. Switch it off for the same turning angle at every magnification. Both preferences are saved in the local profile. |
 | Track a contact | Centre a visible person, vehicle, object or patch of ground. Tap **F10** once to lock both the camera and gun. Scroll from 1x to 64x and back while the target stays centred. Mouse movement cannot pan off a lock. **TRACK** means the helmet is following it. **SENSOR LOCK** means the aircraft targeting pod also accepted it. **MASKED** means the sight line is blocked. Sustained obstruction drops tracking. Tap **F10** to release. **F11** returns to the cockpit with the track retained. |
 | Adjust thrust | Release the wheel brake and leave taxi mode. Hold **Left Shift** to increase thrust or **Left Ctrl** to reduce it. Release to keep that percentage. Full travel takes about 2.5 seconds. You can also hold **Thrust +** or **Thrust −** in F8. **Idle** cuts thrust to zero. |
@@ -146,7 +146,7 @@ The F10 store links leave the initial release to ACM. After separation, the mod 
 
 The thermal modes use the game's heat rendering. White Hot shows hotter surfaces as lighter shades. Black Hot reverses the contrast. The green night view increases exposure in low light. Heat contrast varies with the model and scene. Leaving F11 removes the helmet effect. Open F11 again to reuse the chosen mode during the flight.
 
-At high zoom, terrain can look soft because the engine selects detail by camera distance. Zoom detail starts on. It moves the camera along a clear sight line towards the mark while widening the field of view to preserve magnification at the mark. Nearby objects can shift in perspective. Release the mark, zoom out or turn off Zoom detail to return to the pilot's viewpoint. Tracking and weapon checks still use the aircraft's position.
+Zoom detail is on by default. At 8x and above, the camera moves closer to the first object, ground or water under the centre cross. It widens the field of view to keep magnification steady there and stays at least 18 m back. F10 holds the view on a mark. Release it to scan again at the same detail. Nearby objects can shift in perspective as the cross moves between surfaces at different distances. Open sky, zoom below 8x or turning off Zoom detail returns the view to the aircraft. Tracking and weapon checks always start at the aircraft.
 
 For a sharper image, start with **100% render scale** at native resolution. If the ground still looks soft, try higher texture detail, filtering and terrain surface detail. For missing objects check both draw distances. Higher settings may cost frames. See [Bohemia's video settings guide](https://community.bohemia.net/wiki/Arma_Reforger%3AVideo_Settings).
 
@@ -326,7 +326,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.25.zip
+python tools/build.py --zip Omega-Kit-3.26.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

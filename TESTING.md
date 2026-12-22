@@ -61,6 +61,19 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.26 checks
+
+1. In the ACM F-35B open F11 with Zoom detail on. Centre a parked vehicle about 120 m away and zoom to 64x. Compare the door, tyres and fittings in SCAN, after F10 locks and after F10 releases. Check DETAIL stays visible and the image keeps its scale without a lock.
+2. Pan in free look, open and close F8, switch to thermal and repeat over ground in a recon orbit with night vision. Check open sky, zoom below 8x and disabling Zoom detail each return the camera to the aircraft.
+
+### Observed in 3.26
+
+Scripted actions ran in Skywatch in an isolated Reforger 1.9.0.42 diagnostic profile at 1280 by 720. The tests measured camera positions and magnification and captured screenshots.
+
+- At 64x in 3.25 the camera was 119.6 m from the tanker before lock, 18 m during lock and 119.6 m after release. In 3.26 all three measured 18 m. Free look retained DETAIL through panning, reopening F8 and White Hot. Open sky, detail off and zoom below 8x each restored the aircraft viewpoint.
+- During the second flight with the saved pack selection, the jet climbed into a recon orbit. At 64x the camera tracked a surface on the runway through F10, night vision and reopening F8. Releasing F10 at 309 m left DETAIL active in SCAN with a camera distance of 19.3 m. Zooming down from 8x to 4x returned the camera to the jet.
+- Across the two 3.26 runs, calculated magnification at the centre stayed within 0.01x of the selected zoom in all 66 samples. This measures framing at the centre. Details at other depths can move as the camera changes position.
+
 ## 3.25 checks
 
 1. In solo Combat Ops Everon, order an FIA rifle group to follow. Drive a JLTV CROWS II and assign an AI gunner with Orders. Check the seat is occupied. Test AIM92 and Javelin variants with an enemy on foot 35 m to the side. Compare the gunner with assist on and off. Disable team supply to count rounds. Test an obstructed shot, a friendly crossing the barrel, Hold fire, Return fire, an empty seat and player takeover. The helper may request machine gun fire only. Native AI can still engage with assist off.
@@ -199,7 +212,7 @@ The tests used injected game actions and sampled transforms. Physical inputs, ev
 ## 3.16 checks
 
 1. Pilot the ACM F-35B. Open F11, use F10 on a vehicle, then scroll to 64x. Tap Page Up four times. Expect White Hot, Black Hot, Night Vision and Normal. Hold a key for several frames and check for a single change. Page Down should step backwards.
-2. In thermal view, scroll down and up, release the mark and reacquire it. Compare the same view with F8 Zoom detail on and off. Reopen F11 and zoom back in after using the panel. DETAIL should appear only at 8x or higher with a centred, unobstructed mark and sufficient distance. Move the mouse and verify the lock stays centred. Zoom below 8x to leave DETAIL without clearing the lock.
+2. In thermal view, scroll down and up, release the mark and reacquire it. Compare the same view with F8 Zoom detail on and off. Reopen F11 and zoom back in after using the panel. With Zoom detail on at 8x or higher, check DETAIL over a clear surface beyond 18 m in both SCAN and lock. Move the mouse and verify the lock stays centred. Zoom below 8x to leave DETAIL without clearing the lock.
 3. At night compare Normal and Night Vision. Leave F11 with Night Vision on, then reopen it. Repeat using F8 and click the F11 mode button. Confirm the flight view stays clear and the F10 mark survives. Delete should centre the view, clear the mark and reset magnification.
 
 ### 3.16 observations on Windows, Reforger 1.9.0.42
