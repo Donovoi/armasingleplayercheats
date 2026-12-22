@@ -1148,7 +1148,7 @@ class OK_Facts
   Add(db,"59E0D9B5B69671525B219B96EDC39786275F298DE10E7A15","Night vision  /  Binocular|White phosphor|Requires compatible headgear  /  0.45 kg base weight");
   Add(db,"C55821E8E86C074E9CB82F893D614FF0","Radio communication|0.01 kg base weight|Add to your inventory or drop nearby");
   Add(db,"41F25F65AB51D002D69684663E89D6EAB343AB76B0725657","Radio communication|0.7 kg base weight|Add to your inventory or drop nearby");
-  Add(db,"2B10341C641EC041","Thermal imaging|0.17 kg base weight|Add to your inventory or drop nearby");
+  Add(db,"2B10341C641EC041","PATROL-IR   /   1x thermal monocular   /   0.17 kg|Helmet   /   Shift + wheel for gain   /   Shift + middle click for auto|On a compatible helmet, press N to lower or raise. Left Shift + middle click resets gain.");
   Add(db,"9F6BD5440120D0EA","Radio pack|40 kg configured limit  /  9 kg base weight|Capacity can change with Extra carry or other mods");
   Add(db,"B7C4396BB39C19421464ABCB0E5B4E1B8CBA583F033EFA781916EB94D202B51E68EA89E43C5AF2D6E196A433E1925EB85BDB77B0718611ED","Upper body clothing|Inventory item|Add to your inventory or drop nearby");
   Add(db,"70B29E72AE6C9059","Legwear|Inventory item|Add to your inventory or drop nearby");

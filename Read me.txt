@@ -1,4 +1,4 @@
-OMEGA KIT 3.28    /    Arma Reforger for Windows
+OMEGA KIT 3.29    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -86,6 +86,10 @@ Right-click for details and ammunition.
 Use the arrows or wheel to change ammo and click Add this ammo.
 Acronyms opens the glossary. Esc or right-click returns to your search.
 Double-click a card to do the same thing as Enter.
+
+On foot, use Enter or double-click to equip a backpack. Swap pack leaves
+your old bag and all its contents in Vicinity. Take what you need before
+walking away. Tab drops a separate pack nearby.
 
 Equip a backpack and enable Team > Bottomless pack. Select Weapons,
 Attachments or another category. For all portable items, select All.
@@ -416,11 +420,20 @@ use the seat arrows to choose an open driver, copilot, gunner or passenger
 position where available. Board selected soldier places that soldier in
 the seat. Repeat for more crew. The kit skips occupied and reserved seats.
 
-JLTV gunner assist starts on under F8 > Orders. In your JLTV CROWS or
-CROWS II it helps a friendly AI gunner look for exposed enemy infantry
-within 200 m. It uses short bursts only with a loaded machine gun and a
-clear shot. Hold fire and Return fire block the assist. Red HUD markers
-can also show enemies the turret cannot see.
+Vehicle gunner assist starts on under F8 > Orders. Every friendly AI
+gunner in your vehicle with a standard armed turret gets a separate scan.
+The menu shows the number of gunners and the longest current scan.
+
+  Open sights and door guns             800 m
+  Magnified day sights                1,500 m
+  Recognised remote or thermal guns   2,500 m
+
+Rain and fog reduce these estimates. Darkness halves the first two.
+The gunner needs a visible, armed enemy in the turret's arc. Red HUD
+markers can include enemies the turret cannot see. Short bursts need
+a loaded gun, a clear shot and Fire at will. The assisted burst limit
+is 800 m or 1,800 m for recognised heavy machine guns. The game handles
+cannons and launchers. Hold fire and Return fire suspend assistance.
 
 MODS
 
@@ -481,12 +494,24 @@ ACM F-35B requires ACM Strike Package and ACM Flight CORE.
 Omega Barrett adds weapon controls for both Barrett M82 versions.
 Player boosts pause while aiming down sights and resume afterward.
 
+RHS PATROL-IR helmet thermal
+  N lowers or raises the monocular. Wait for the image to settle.
+  Left Shift + wheel adjusts brightness from the current image.
+  Left Shift + middle-click returns to automatic exposure.
+  Raising the device or opening inventory also restores auto.
+  For conventional night vision, search for NVG PVS31 WP.
+
 RHS needs both Content Packs. Omega Campaign loads automatically with
 RHS. It disables the extra RHS infantry thermal overlay so story
 characters can spawn. Omega Sight also loads automatically if a selected
 pack needs WCS Armaments. Some variants share a preview picture.
 
-Rally vehicles and gear appear when the game loads Rally content.
+Rally vehicles and gear require both ownership and loaded game data.
+The DLC label means the kit skipped Rally, including for Enable all.
+If a previous save has restricted gear, press Esc to close the prompt.
+On foot use F8 > Mods > page 3 > Drop restricted Rally gear from bag.
+This moves loose restricted Rally clothing to Vicinity. It skips worn
+items, clothing with contents and items outside the equipped backpack.
 The launcher checks the kit profile and this separate pack folder.
 
   Documents\My Games\ArmaReforger-OmegaKit-Packs\addons

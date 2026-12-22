@@ -397,7 +397,7 @@ class OK_Field
   {
    nextSupply = (nextSupply+1) % desired.Count();
    ResourceName need = desired.GetKey(nextSupply);
-   if (observed.Get(need)>=desired.Get(need)) continue;
+   if (observed.Get(need)>=desired.Get(need) || !OK_Packs.Permitted(soldier,need)) continue;
    if (bag.CanInsertResource(need,EStoragePurpose.PURPOSE_DEPOSIT) && bag.TrySpawnPrefabToStorage(need,purpose:EStoragePurpose.PURPOSE_DEPOSIT)) break;
   }
  }

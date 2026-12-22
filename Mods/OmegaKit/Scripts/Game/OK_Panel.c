@@ -13,6 +13,7 @@ class OK_Panel
  {
   airTarget=null;
   airStatus=null;
+  gunnerStatus=null;
   tip=null;
   batchText=null;
   hoverCard=-1;
@@ -93,7 +94,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.28",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.29",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -277,6 +278,7 @@ class OK_Panel
  static const int PACK_ROWS=12;
  static const int PACK_ENABLE_ALL=692;
  static const int PACK_DISABLE_ALL=693;
+ static const int DROP_RALLY=694;
  static const int PACK_TOGGLE=700;
  static const int PACK_VIEW=800;
  protected int modPage;
@@ -334,7 +336,9 @@ class OK_Panel
    if (count>0) visible++;
   Line(string.Format("%1 of %2 selected    /    %3 visible",packs.enabled.Count(),packs.ids.Count(),visible),1078,ControlY(15),308,18,PAPER,true);
   Line("Click a name to switch it on or off.",1078,ControlY(16)-3,308,18,PAPER);
-  Line("Click a green count to browse.",1078,ControlY(17)-6,308,18,GREEN);
+  if (end==packs.names.Count() && !OK_Packs.OwnsRally())
+   Choice(17,DROP_RALLY,false,"Drop restricted Rally gear from bag",1078,308);
+  else Line("Click a green count to browse.",1078,ControlY(17)-6,308,18,GREEN);
   int pending=packs.Pending();
   if (pending>0)
    Line(pending.ToString()+" pending. Quit Arma. Reopen Omega Kit.",1078,ControlY(18)-9,308,17,ACCENT);
@@ -344,7 +348,7 @@ class OK_Panel
  }
 
  protected bool airPage;
- protected TextWidget airTarget,airStatus;
+ protected TextWidget airTarget,airStatus,gunnerStatus;
 
  protected void AirPage(OK_Kit kit)
  {
@@ -388,6 +392,7 @@ class OK_Panel
 
  void UpdateAir(OK_Kit kit)
  {
+  if (!airPage && gunnerStatus) gunnerStatus.SetText(kit.orders.watch.Status());
   if (!airPage || !airTarget || !airStatus) return;
   OK_AirSupport air=kit.air;
   string mark="No mark    /    Aim at a surface";
@@ -432,8 +437,8 @@ class OK_Panel
    Choice(14,38,false,"Seat  >",1290,96);
    Choice(15,39,true,"Board selected soldier",1078,308);
   }
-  Control(49,"JLTV gunner assist","",ai.watch.enabled,16);
-  Line("Scan for visible infantry within 200 m.",1078,ControlY(17),308,17,MUTED);
+  Control(49,"Vehicle gunner assist","",ai.watch.enabled,16);
+  gunnerStatus=Line(ai.watch.Status(),1078,ControlY(17),308,17,MUTED);
  }
 
  protected void Picture(OK_Stock list, int entry, int x, int y,int scale=1)
@@ -512,10 +517,12 @@ class OK_Panel
   Line(title,x+8,y+9,w-16,22,ink,true,false,true);
  }
 
- protected void Summary(OK_Stock list,int entry)
+ protected void Summary(OK_Kit kit,OK_Stock list,int entry)
  {
   string one,two,extra;
   list.guide.Describe(list,entry,one,two,extra);
+  if (list.kinds[entry]==0 && kit.delivery.IsPack(list.items[entry]) && OK_Carry.Backpack(kit.player))
+   two="Swapping leaves the old bag and its contents in Vicinity.";
   // Leave the full variant name and the guide in a fixed area away
   // from the other cards and from the three buttons to the right.
   Line(list.labels[entry],33,853,563,20,ACCENT,true,false,false,24,1);
@@ -523,14 +530,12 @@ class OK_Panel
   Line(two,33,900,563,18,PAPER,false,false,false,23,1);
  }
 
- protected void Hover(OK_Stock list,int card)
+ protected void Hover(OK_Kit kit,OK_Stock list,int card)
  {
   if (card!=hoverCard)
   {
    if (tip) tip.RemoveFromHierarchy();
-   airTarget=null;
-  airStatus=null;
-  tip=null;
+   tip=null;
    hoverCard=card;
    hoverStart=System.GetTickCount();
   }
@@ -545,7 +550,7 @@ class OK_Panel
   root=tip;
   Box(0,850,604,78,0xF2080A09);
   Box(21,856,4,64,ACCENT);
-  Summary(list,list.matches[list.first+card]);
+  Summary(kit,list,list.matches[list.first+card]);
   root=saved;
  }
 
@@ -640,7 +645,7 @@ class OK_Panel
   if (kit.messageTime>0) Line(kit.message,32,857,906,23,GREEN,true);
   else Line("Esc or right-click to return     /     Wheel or arrow keys to browse",32,857,910,22,MUTED);
   string action="ENTER    Auto place";
-  if (list.kinds[entry]==0) action="ENTER    Add to bag";
+  if (list.kinds[entry]==0) action=kit.delivery.Action(kit,list.items[entry]);
   if (OK_Kit.UnsafeLoadout(list.items[entry])) Line("Requires Omega Sight",968,857,410,22,ACCENT,true,true);
   else Button(1028,848,360,TAKE,action,true);
  }
@@ -785,7 +790,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.28     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.29     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -873,12 +878,12 @@ class OK_Panel
    }
    else Line("Nearest clear spot",828,871,255,21,MUTED,true,false,true);
    string action = "ENTER    Auto place";
-   if (gear) action = "ENTER    Add to bag";
+   if (gear) action = kit.delivery.Action(kit,list.items[item]);
    Tile(1098,865,287,49,75,ACCENT);
    Line(action,1124,871,248,23,INK,true);
   }
   if (kit.messageTime>0) Line(kit.message,33,872,566,23,GREEN,true);
-  else if (count>0) Summary(list,list.matches[list.selected]);
+  else if (count>0) Summary(kit,list,list.matches[list.selected]);
   else Line(caption,33,872,566,24,PAPER,true);
  }
 
@@ -956,7 +961,7 @@ class OK_Panel
    Draw(kit);
    return;
   }
-  if (kit.messageTime<=0) Hover(list,card);
+  if (kit.messageTime<=0) Hover(kit,list,card);
   if (click && action==80) dragging=true;
   if (!dragging && wheel!=0 && kit.tab==3 && x>=1078 && x<1386 && y>=142 && y<830)
   {
@@ -1017,6 +1022,7 @@ class OK_Panel
    Draw(kit);
    return;
   }
+  if (action==DROP_RALLY) {list.packs.DropRally(kit);return;}
   if (action==690) {ChangePage(kit,-1);return;}
   if (action==691) {ChangePage(kit,1);return;}
   if (action==PACK_ENABLE_ALL || action==PACK_DISABLE_ALL)

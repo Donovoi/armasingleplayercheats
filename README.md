@@ -1,4 +1,4 @@
-# Omega Kit 3.28
+# Omega Kit 3.29
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -186,6 +186,8 @@ For a top-down view, select an entry and click **Overhead view**. Pan with **WAS
 
 **Infinite items** learns your revised inventory after you close the inventory screen. Items moved to the vicinity or another container while it is open stay removed.
 
+For a wearable backpack, **Enter** or double-click equips it on foot. **Swap pack** leaves the previous bag with its contents in **Vicinity**. Take any items you need before leaving. Choosing the same pack again keeps the one you are wearing. **Tab** places a separate pack nearby. Other single-item requests report success after the kit finds a newly attached item in your inventory.
+
 **Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Single-item transfers still use normal fit checks. Lighten the load before disabling this option or removing the pack.
 
 **Add all to bag** takes one of each portable item from every page of the current results. **Weapons** includes the loaded gun variants, **Attachments** includes the available sights and other parts, and **All** covers every inventory category. The button shows the eligible count before checking the bag. Existing copies in the backpack are skipped. The batch leaves equipped gear alone and never places vehicles, characters, structures or failed items on the ground.
@@ -237,14 +239,28 @@ Aim at your destination before opening F8. Under **Orders**, pick a friendly sol
 
 For boarding, get in a vehicle yourself. Choose a soldier on foot, use the seat arrows to cycle through available roles, then click **Board selected soldier**. The kit places that one soldier directly in a free seat. Seat names and roles come from the vehicle. Use Refresh after a change in crew.
 
-**F8 → Orders → JLTV gunner assist** starts on. A red HUD marker alone does not mean your gunner has spotted the enemy. In a JLTV CROWS or CROWS II, the kit helps an idle friendly AI gunner spot exposed enemy infantry within 200 m. It can select a loaded machine gun and request short bursts when the barrel has a clear shot. Normal AI handles its own engagements. Hold fire and Return fire disable the assist. You can switch it off without cancelling Follow.
+**F8 → Orders → Vehicle gunner assist** starts on and remembers the old JLTV setting. Board a vehicle, assign friendly AI to its gunner seats and check the gunner count and longest current scan on the Orders page. Each occupied AI turret works independently. Driver weapons, player-operated stations, unarmed observation seats and mods that provide no standard turret controller stay under their original controls.
+
+| Mounted sight | Clear daylight scan ceiling | Examples |
+| --- | ---: | --- |
+| Open or basic sight | 800 m | M1025, UAZ, helicopter door guns |
+| Magnified day optic | 1,500 m | BTR-70 and BRDM-2 |
+| Recognised remote or thermal station | 2,500 m | JLTV CROWS, Stryker Dragoon, Apache |
+
+These are gameplay estimates for spotting exposed armed infantry. The kit reads the individual mount, optic class and field of view. It uses a basic range when a mod supplies no useful sight data. Fog and rain shorten the scan. Darkness halves the first two tiers. A red HUD marker alone cannot cue a gunner through cover. Arma must already be simulating the soldier.
+
+The [US Army describes 1,500 m for one CROWS camera](https://www.army.mil/article/181552/weapon_system_moves_reserve_gunners_to_the_safety_of_the_backseat) and [observation out to six kilometres for some vehicle systems](https://www.lineofdeparture.army.mil/Journals/Armor/Armor-Archive/Fall-2024-Edition/Applying-Patrolling-Principles-to-Large-Scale-Combat-Operations-at-National-Training-Center/). Those figures describe observation. Identifying infantry and getting a clear shot are separate checks. The upper tier approximates [stabilised systems with day and thermal sensors](https://www.kongsberg.com/what-we-do/defence-and-security/remote-weapon-systems/protector-rs4/), with a penalty for [reduced contrast in bad weather](https://www.flir.com/en-gb/discover/rd-science/can-thermal-imaging-see-through-fog-and-rain/).
+
+An idle gunner can look at a contact within the turret arc and select a loaded machine gun. Assisted bursts require Fire at will, a clear muzzle line hitting that enemy and no friendly in aim. Within the scan limit the kit caps these requests at 800 m for standard guns and 1,800 m for recognised heavy machine guns. These are rounded game defaults informed by the [M240 point range](https://rdl.train.army.mil/catalog-ws/view/100.ATSC/D3E3917D-68D2-47D2-A0DD-F423C9F5338F-1493731899844/tc3_22x240.pdf#page=21) and [Army M2 specifications](https://cpeground.army.mil/Equipment/Equipment-Portfolio/PM-SL-Portfolio/M2-M2A1-50-Caliber-Machine-Gun/). Arma handles cannon and launcher fire, projectile travel, suppression orders and existing engagements. Hold fire and Return fire suspend assistance. Switching assist off leaves Follow intact.
 
 ### Mods
+
+Arma can mount Rally data in Combat Ops even when you do not own the expansion. **DLC** on the Rally row means it is unavailable. With all 35 Workshop packs and no Rally licence, expect 4,748 entries before custom additions. The kit checks permissions before issuing or placing content. It leaves existing saves and Arma's ownership checks alone. If an older save already contains restricted gear, press **Esc**, stand on foot and open **F8 → Mods → page 3 → Drop restricted Rally gear from bag**. This places loose, restricted Rally clothing from the equipped backpack in Vicinity. Worn items, other containers and clothing with contents stay put. Take off restricted items manually and empty their pockets first. You can also swap backpacks on foot and take back only the items you need.
 
 Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles. Try **SIG NGSW** for the M7 and M250, **Redline UH-60** for helicopter variants or **WCS T-72** for tanks. The selection draws on the in-game Workshop popularity list and individual weapon and vehicle searches. It includes older packs that still load in the tested combination.
 
 1. Open **F8 → Mods**. Use the arrows or scroll over the right panel to change pages.
-2. Click **Enable all** to select every installed pack across all pages. Packs with missing dependencies are skipped. **Disable all** clears all optional selections, including Rally. The base kit stays on. You can still click a single pack name to change your selection.
+2. Click **Enable all** to select every installed pack across all pages. Packs with missing dependencies or an unowned Rally DLC are skipped. **Disable all** clears all optional selections, including Rally. The base kit stays on. You can still click a single pack name to change your selection.
 3. Check the selected and visible counts. Selected packs are saved for the next launch. Visible packs are ready to browse now. Exit Reforger and start Omega Kit again to finish loading or unloading packs.
 4. Click a green number to browse that pack. Search within it using terms like `marsoc team` or `rifleman summer`. Click **Clear** or a category to leave the pack filter.
 
@@ -289,7 +305,9 @@ If a pack shows **Missing**, install it and its dependencies from the in-game Wo
 | [RESURRECT AK-12 ASSAULT RIFLE](https://reforger.armaplatform.com/workshop/6A94CB0D4DB8E511) | 0.0.1 | 24 |
 | [ACM F-35B by ACM_Achilles](https://reforger.armaplatform.com/workshop/6A213917891BFA8E) | 1.0.3 | 1 |
 | [Driftusy F-35 by Driftusy](https://reforger.armaplatform.com/workshop/6F35B2C0C0F35B01) | 1.0.13 | 4 |
-| Rally gear and cars, when loaded by the scenario | Game content | 63 |
+| Rally gear and cars, when owned and loaded by the scenario | Game content | 63 |
+
+**RHS PATROL-IR on a helmet.** Use **N** to lower or raise the monocular. Let the image settle, then use **Left Shift + mouse wheel** to brighten or dim it. **Left Shift + middle-click** restores automatic exposure. The first adjustment starts at the current brightness and the on-screen percentage is relative to that reading. Leaving the thermal view, including opening the regular inventory, resets the adjustment. Using the wheel in F8 leaves gain alone. For conventional night vision, search F8 for **NVG PVS31 WP**.
 
 **Campaign compatibility.** The launcher loads Omega Campaign with RHS to keep the Operation Omega characters and intro working. This disables the extra RHS thermal body overlay for infantry. Other RHS content remains installed. Spawned soldiers and teams keep their registered faction. When it is missing, the kit uses US for BLUFOR and USSR for OPFOR, with FIA for ION where available. Independent units may have no side in scenarios that omit FIA.
 
@@ -379,7 +397,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.28.zip
+python tools/build.py --zip Omega-Kit-3.29.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

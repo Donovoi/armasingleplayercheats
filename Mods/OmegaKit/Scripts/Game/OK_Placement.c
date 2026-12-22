@@ -285,6 +285,7 @@ class OK_Placement
  void Begin(OK_Kit kit,int entry,bool manual)
  {
   if (!kit.Local() || kit.spawnDelay>0 || !kit.stock) return;
+  if (!OK_Packs.Permitted(kit.player,kit.stock.items[entry])) {kit.Notice("Content unavailable    /    Check DLC ownership");return;}
   if (OK_Kit.UnsafeLoadout(kit.stock.items[entry])) {kit.Notice("Requires WCS launcher support");return;}
   Cancel();
   site=new OK_Site();

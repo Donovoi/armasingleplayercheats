@@ -3,6 +3,12 @@ modded class SCR_PlayerController
 {
  protected ref OK_Kit m_OK_Kit;
 
+ OK_Kit OK_LocalVisionKit()
+ {
+  if (!m_OK_Kit || !m_OK_Kit.Local()) return null;
+  return m_OK_Kit;
+ }
+
  vector OK_CameraOffset(ChimeraCharacter ch)
  {
   if (!m_OK_Kit || !m_OK_Kit.Local()) return vector.Zero;
@@ -59,6 +65,7 @@ class OK_Kit
  ref OK_Pace pace=new OK_Pace();
  ref OK_Disposable disposable=new OK_Disposable();
  ref OK_Carry carry=new OK_Carry();
+ ref OK_Delivery delivery=new OK_Delivery();
  ref OK_BagFill batch=new OK_BagFill();
  ref OK_Support team = new OK_Support();
  ref OK_WeaponOptions handling=new OK_WeaponOptions();
@@ -221,6 +228,7 @@ class OK_Kit
   pace.Release();
   skill.Release();
   disposable.Release();
+  delivery.Clear();
   batch.Clear();
   carry.Release();
   team.Release();
@@ -345,6 +353,7 @@ class OK_Kit
   streets.Update(this,dt);
   air.Update(this,dt);
   if (open && tab==2) panel.UpdateAir(this);
+  delivery.Update(this,dt);
   batch.Update(this,dt);
   carry.Update(player,dt);
   disposable.Update(this,dt);
@@ -716,14 +725,16 @@ class OK_Kit
    Notice("Item unavailable on this game build");
    return;
   }
+  if (!OK_Packs.Permitted(player,name)) {Notice("Content unavailable    /    Check DLC ownership");return;}
   if (!floor)
   {
    InventoryStorageManagerComponent bag = player.GetCharacterController().GetInventoryStorageManager();
-   if (bag && bag.CanInsertResource(name) && bag.TrySpawnPrefabToStorage(name))
+   if (bag && delivery.IsPack(name))
    {
-    Notice("In inventory   /   " + label);
+    delivery.Equip(this,bag,resource,name,label);
     return;
    }
+   if (bag && delivery.Add(bag,name,label)) return;
   }
   int entry=-1;
   if (stock) entry=stock.items.Find(name);

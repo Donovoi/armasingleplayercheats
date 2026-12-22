@@ -1,6 +1,7 @@
 // These choices are shared with the launcher. The game mounts packs at startup.
 class OK_Packs
 {
+ static const string RALLY="6566A2D70498DA6B";
  static const string PATH="$profile:OmegaKitMods.txt";
  ref array<string> names={"RIS lasers","Bacon silencers","M110 DMR","TF Mattock","WCS weapons","WCS JLTV","WCS Stryker","WCS Abrams","RHS Status Quo","Mattock forces","Mattock kit","WCS BMP-3","WCS T-72","WCS BMP-1","WCS KBA-105","WCS BM-21","Apache AH-64D","Redline UH-60","Cougar MRAP","British vehicles","KF41 Lynx","Can-Am X3","Barrett M82","KOMRAD-12","Desert Eagle","Scorpion EVO3","M17 pistol","SIG NGSW","OTAC Minimi","SVCh Chukavin","Makarov PMM","G17 & G18","Resurrect AK-12","ACM F-35B","Driftusy F-35B","Rally gear & cars"};
  ref array<string> ids={"5ABD0CB57F7E9EB1","5AB301290317994A","5CA125536EE7430A","5B3ED33ADA805340","629B2BA37EFFD577","5C721177A220B42F","5B02128D896F7DE8","5D1880C4AD410C14","595F2BF2F44836FB","5D6ABA88F8781C1C","5CF0C3158AB2337E","5B383D4CB27E0D54","5E0AB16BEB16D6A4","5E524E4FEECCA92B","684CE0507D2F8AD2","6A3E76326382FB6A","5CCCC1DFB9C93581","59D64ADD6FC59CBF","5D5A20A8AE33C21E","5C961A93A16EB866","97DD041C5E2A28FB","7CA4A3C1D0F5E201","5AC2954C784671B3","5CA8F34E77DD532C","5AD299F4421F1D6A","5AD6FDAC65418DEA","5CA6BA2F63DE1174","6AFAEDC5936FE7CC","6B1E036CD7AB7C7E","82F0497073CE6269","6B22F4D9CE3EEEDA","6B1F5DC5CE5831C1","6A94CB0D4DB8E511","6A213917891BFA8E","6F35B2C0C0F35B01","6566A2D70498DA6B"};
@@ -9,13 +10,26 @@ class OK_Packs
  ref array<string> available={};
  ref array<string> enabled={};
 
+ // Mounted game data alone is not proof of DLC ownership.
+ static bool OwnsRally()
+ {
+  DlcManager dlc=DlcManager.Get();
+  return dlc && dlc.HasOwnership(EDlc.RALLY);
+ }
+
+ static bool Permitted(IEntity user,ResourceName prefab)
+ {
+  DlcManager dlc=DlcManager.Get();
+  return dlc && dlc.CanUseResource(user,prefab,true);
+ }
+
  void OK_Packs()
  {
   GameProject.GetLoadedAddons(active);
   GameProject.GetAvailableAddons(available);
   if (!FileIO.FileExists(PATH))
   {
-   if (active.Contains("6566A2D70498DA6B")) enabled.Insert("6566A2D70498DA6B");
+   if (active.Contains(RALLY) && OwnsRally()) enabled.Insert(RALLY);
    return;
   }
   FileHandle f=FileIO.OpenFile(PATH,FileMode.READ);
@@ -24,6 +38,7 @@ class OK_Packs
   while (f.ReadLine(id)>=0)
   {
    id.TrimInPlace();
+   if (id==RALLY && !OwnsRally()) continue;
    if (ids.Contains(id) && !enabled.Contains(id)) enabled.Insert(id);
   }
   f.Close();
@@ -36,6 +51,7 @@ class OK_Packs
 
  bool Installed(int i)
  {
+  if (ids[i]==RALLY && !OwnsRally()) return false;
   if (active.Contains(ids[i])) return true;
   if (!available.Contains(ids[i])) return false;
   array<string> required={};
@@ -48,6 +64,7 @@ class OK_Packs
  string State(int i)
  {
   string id=ids[i];
+  if (id==RALLY && !OwnsRally()) return "DLC";
   if (!Installed(i)) return "Missing";
   if (!enabled.Contains(id)) return "OFF";
   if (!active.Contains(id)) return "Relaunch";
@@ -95,14 +112,60 @@ class OK_Packs
   if (!Save(kit,choices)) return;
   if (!turnOn) kit.Notice("All packs hidden. Quit Arma and reopen Omega Kit to unload optional mods.");
   else if (kit.stock.packs.Pending()>0) kit.Notice("Saved. Quit Arma completely and reopen Omega Kit to load new packs.");
-  else if (skipped>0) kit.Notice(string.Format("%1 selected, %2 missing.",choices.Count(),skipped));
+  else if (skipped>0) kit.Notice(string.Format("%1 selected, %2 unavailable.",choices.Count(),skipped));
   else kit.Notice("All selected packs are loaded.");
+ }
+
+ protected bool RestrictedClothing(IEntity player,ResourceName prefab)
+ {
+  string path=prefab.GetPath();
+  path.ToLower();
+  if (!path.StartsWith("prefabs/characters/") || !path.Contains("_rally_01/")) return false;
+  return !Permitted(player,prefab);
+ }
+
+ // Older bulk fills could put Rally clothing into the equipped backpack.
+ // Only the explicit drop button moves loose items. Never delete inventory.
+ void DropRally(OK_Kit kit)
+ {
+  if (!kit.Local() || !DlcManager.Get() || OwnsRally()) return;
+  if (kit.batch.Active()) {kit.Notice("Stop packing first");return;}
+  if (kit.player.IsInVehicle()) {kit.Notice("Step outside to drop items");return;}
+  IEntity pack=OK_Carry.Backpack(kit.player);
+  BaseInventoryStorageComponent storage;
+  if (pack) storage=BaseInventoryStorageComponent.Cast(pack.FindComponent(BaseInventoryStorageComponent));
+  InventoryStorageManagerComponent bag=kit.player.GetCharacterController().GetInventoryStorageManager();
+  if (!storage || !bag || storage.GetHierarchyManager()!=bag) {kit.Notice("No equipped bag with storage");return;}
+  array<InventoryItemComponent> contents={};
+  storage.GetOwnedItems(contents,false);
+  int dropped=0;
+  int left=0;
+  foreach (InventoryItemComponent item : contents)
+  {
+   if (!item || !item.GetParentSlot() || item.GetParentSlot().GetStorage()!=storage) continue;
+   IEntity obj=item.GetOwner();
+   if (!obj || !obj.GetPrefabData() || !RestrictedClothing(kit.player,obj.GetPrefabData().GetPrefabName())) continue;
+   BaseInventoryStorageComponent pockets=BaseInventoryStorageComponent.Cast(obj.FindComponent(BaseInventoryStorageComponent));
+   if (pockets)
+   {
+    array<InventoryItemComponent> cargo={};
+    pockets.GetOwnedItems(cargo,false);
+    if (!cargo.IsEmpty()) {left++;continue;}
+   }
+   if (!bag.CanRemoveItemFromStorage(obj,storage) || !bag.TryRemoveItemFromStorage(obj,storage)) {left++;continue;}
+   if (item && item.GetParentSlot() && item.GetParentSlot().GetStorage()==storage) left++;
+   else dropped++;
+  }
+  if (dropped==0 && left==0) {kit.Notice("No restricted Rally gear in this bag");return;}
+  kit.field.ClearSupply();
+  kit.Notice(string.Format("Rally    /    %1 dropped    /    %2 left in bag",dropped,left));
  }
 
  void Toggle(OK_Kit kit,int i)
  {
   if (!kit.Local() || !ids.IsIndexValid(i)) return;
   string id=ids[i];
+  if (id==RALLY && !OwnsRally()) {kit.Notice("Rally DLC required    /    Pack skipped");return;}
   bool was=enabled.Contains(id);
   if (!was && !Installed(i))
   {

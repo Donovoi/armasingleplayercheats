@@ -137,7 +137,7 @@ class OK_Stock
    if (row.IsEmpty() || row.IndexOf("#") == 0) continue;
    if (row.IndexOf("{") != 0 || row.IndexOf("}") != 17 || !row.EndsWith(".et")) continue;
    ResourceName prefab = row;
-   if (items.Contains(prefab)) continue;
+   if (items.Contains(prefab) || !OK_Packs.Permitted(null,prefab)) continue;
    if (!added)
    {
     Section("My items");

@@ -139,7 +139,7 @@ class OK_BagFill
 
  // Use the stable prefab ID. Workshop overrides can change the path
  // or its capitalisation when the engine instantiates a resource.
- protected string PrefabKey(ResourceName prefab)
+ static string PrefabKey(ResourceName prefab)
  {
   string key=prefab;
   if (key.IndexOf("{")==0 && key.IndexOf("}")==17) key=key.Substring(1,16);
@@ -232,7 +232,7 @@ class OK_BagFill
   bool enabled;
   if (!component || !component.Get("Enabled",enabled) || !enabled) return;
   ResourceName resolved=resource.GetResource().GetResourceName();
-  if (resolved.IsEmpty()) return;
+  if (resolved.IsEmpty() || !OK_Packs.Permitted(manager.GetOwner(),resolved)) return;
   SCR_UniversalInventoryStorageComponent bag=SCR_UniversalInventoryStorageComponent.Cast(destination);
   registeringAmmo=true;
   if (bag) bag.OK_InsertBatch(manager,resolved);
@@ -474,5 +474,109 @@ class OK_Disposable
   if (bag.CanInsertResource(fresh) && bag.TrySpawnPrefabToStorage(fresh))
    kit.Notice("Fresh launcher in inventory");
   else kit.Notice("Spent launcher discarded  /  No room for a replacement");
+ }
+}
+
+// TrySpawnPrefabToStorage can acknowledge a request without attaching an
+// item. Compare real inventory instances after the engine settles.
+class OK_Delivery
+{
+ protected ref array<IEntity> before={};
+ protected string expected,label;
+ protected float wait;
+ protected ResourceName cached;
+ protected bool wearable;
+
+ void Clear()
+ {
+  before.Clear();
+  expected="";
+  label="";
+  wait=0;
+ }
+
+ bool IsPack(ResourceName name)
+ {
+  if (name==cached) return wearable;
+  cached=name;
+  wearable=false;
+  Resource model=Resource.Load(name);
+  if (!model || !model.IsValid()) return false;
+  IEntityComponentSource cloth=SCR_BaseContainerTools.FindComponentSource(model,BaseLoadoutClothComponent);
+  LoadoutAreaType area;
+  wearable=cloth && cloth.Get("AreaType",area) && area && area.IsInherited(LoadoutBackpackArea);
+  return wearable;
+ }
+
+ string Action(OK_Kit kit,ResourceName name)
+ {
+  if (!IsPack(name)) return "ENTER    Add to bag";
+  if (OK_Carry.Backpack(kit.player)) return "ENTER    Swap pack";
+  return "ENTER    Equip pack";
+ }
+
+ void Equip(OK_Kit kit,InventoryStorageManagerComponent bag,Resource model,ResourceName name,string title)
+ {
+  ChimeraCharacter ch=kit.player;
+  if (kit.batch.Active()) {kit.Notice("Stop packing before changing bags");return;}
+  if (ch.IsInVehicle()) {kit.Notice("Step outside to change backpacks");return;}
+  EquipedLoadoutStorageComponent outfit=EquipedLoadoutStorageComponent.Cast(ch.FindComponent(EquipedLoadoutStorageComponent));
+  LoadoutSlotInfo slot;
+  if (outfit) slot=outfit.GetSlotFromArea(LoadoutBackpackArea);
+  if (!slot) {kit.Notice("No backpack slot    /    TAB to drop nearby");return;}
+  IEntity old=OK_Carry.Backpack(ch);
+  if (old && old.GetPrefabData() && OK_BagFill.PrefabKey(old.GetPrefabData().GetPrefabName())==OK_BagFill.PrefabKey(name))
+  {
+   kit.Notice("Already equipped    /    "+title);
+   return;
+  }
+  EntitySpawnParams p=new EntitySpawnParams();
+  p.TransformMode=ETransformMode.WORLD;
+  p.Transform[3]=ch.GetOrigin()+ch.GetTransformAxis(2)*0.9+"0 0.22 0";
+  IEntity fresh=GetGame().SpawnEntityPrefab(model,ch.GetWorld(),p);
+  if (!fresh) {kit.Notice("Could not create backpack");return;}
+  // Keep the previous bag intact. Never recreate its contents as consumables.
+  kit.field.ClearSupply();
+  kit.carry.Release();
+  if (!old) bag.TryInsertItemInStorage(fresh,outfit,slot.GetID());
+  else if (bag.CanReplaceItem(fresh,outfit,slot.GetID())) bag.TryReplaceItem(fresh,outfit,slot.GetID());
+  kit.carry.Update(ch,1);
+  if (OK_Carry.Backpack(ch)!=fresh) {kit.Notice("Pack not equipped    /    Check Vicinity");return;}
+  if (old) kit.Notice("Equipped    /    Old bag and contents in Vicinity");
+  else kit.Notice("Equipped    /    "+title);
+ }
+
+ bool Add(InventoryStorageManagerComponent bag,ResourceName name,string title)
+ {
+  Clear();
+  if (!bag.CanInsertResource(name)) return false;
+  bag.GetItems(before);
+  if (!bag.TrySpawnPrefabToStorage(name)) {Clear();return false;}
+  expected=OK_BagFill.PrefabKey(name);
+  label=title;
+  wait=0.18;
+  return true;
+ }
+
+ void Update(OK_Kit kit,float dt)
+ {
+  if (expected.IsEmpty()) return;
+  wait-=dt;
+  if (wait>0) return;
+  InventoryStorageManagerComponent bag=kit.player.GetCharacterController().GetInventoryStorageManager();
+  array<IEntity> now={};
+  if (bag) bag.GetItems(now);
+  bool delivered;
+  foreach (IEntity obj : now)
+  {
+   if (!obj || !obj.GetPrefabData() || OK_BagFill.PrefabKey(obj.GetPrefabData().GetPrefabName())!=expected || before.Contains(obj)) continue;
+   InventoryItemComponent item=InventoryItemComponent.Cast(obj.FindComponent(InventoryItemComponent));
+   if (!item || !item.GetParentSlot()) continue;
+   BaseInventoryStorageComponent store=item.GetParentSlot().GetStorage();
+   if (store && store.GetHierarchyManager()==bag) {delivered=true;break;}
+  }
+  if (delivered) kit.Notice("In inventory   /   "+label);
+  else kit.Notice("Not added    /    TAB to drop nearby");
+  Clear();
  }
 }
