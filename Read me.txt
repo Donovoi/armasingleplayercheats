@@ -1,4 +1,4 @@
-OMEGA KIT 3.23    /    Arma Reforger for Windows
+OMEGA KIT 3.24    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -7,7 +7,9 @@ START PLAYING
    folder if you downloaded a ZIP. Keep Mods beside Play Omega Kit.cmd.
 2. Double-click Play Omega Kit.cmd. It starts Steam if needed. If your
    library is elsewhere, set GAME near the top of the launcher.
-3. Press 3 for Earth, 2 for Skywatch or 1 for your saved mod selection.
+3. Press 3 for Atlas, 2 for Skywatch or 1 for the Arma menu.
+   All three choices load the optional mods you selected in F8.
+   For Combat Ops Everon, press 1 and open it from Scenarios.
    After seven seconds the launcher selects 1 automatically.
    For the campaign, choose 1 and open Campaign > Operation Omega.
    Wait until you control your soldier. Open the kit with F8 or Insert.
@@ -17,29 +19,37 @@ The first launch enables god mode, ammo refill, detection and objectives.
 Previous settings from Omega Kit are read automatically. Use the same
 launcher for each session. Your regular Steam profile remains separate.
 
-EARTH    /    GLOBAL SPEED TEST
+ATLAS    /    EARTH FLIGHT RANGE
 
-Press 3 for the offline globe, even if Arma is running. Select Fly,
-or Reset flight first if a saved track opens. Choose a city or double-click
-the globe for a custom start. A/D steer, W/S change altitude, arrow keys
-up/down adjust throttle. Click the time control up to 256x for long tests.
-Use Chase view, drag to rotate, wheel to zoom and Space to pause.
+Press 3 in the launcher. The game loads the ACM F-35B in a new Arma
+world. You need the same three Workshop add-ons as Skywatch below.
+Keep the .Data folder inside Mods/OmegaAtlas/Worlds/Atlas.
 
-In Arma, press 2 and choose Fly route. Wait for forward flight above
-30 m and 68 knots, then press F5 to take over. In F8 pilot controls leave
-X-15 on. Switch Earth on for sustained cruise above 30 km. Release taxi
-and brakes. Hold Left Shift to 100% and release. The jet climbs and
-accelerates. Throttle back with Left Ctrl or brake with Z to return.
-Wait for manual flight. The normal heat limit returns with Earth off.
+Choose Start speed run for an assisted takeoff, climb to 2,100 m and
+acceleration to 4,520 mph. The run temporarily extends short draw
+distances. Wait for engine startup. Use F5 to cancel
+during the departure. During the run, Z brakes or Left Ctrl throttles
+back. Allow time to slow down and wait for Manual flight.
 
-The 4,520 mph speed test is fictional. Arma repeats the local terrain
-at altitude and plots a route on the cockpit globe. The Earth viewer
-shows that route over open map data. It has no terrain collisions.
-LV Land starts near Zemgale. Other worlds start near Mandurah.
-Press 3 to replay the last run or use Open Arma track and select
-Documents\My Games\ArmaReforger-OmegaKit\profile\OmegaEarthTrack.txt.
-The next run replaces this file. Export KML saves the route to view
-in Google Earth. Map credits and limitations are in Earth\SOURCES.txt.
+Choose Fly manually for the flight controls. F9 opens the world chart.
+Close it with F8. Outside a speed run, press F9 over the map to circle
+a position. Right-click or press F11 to look down at the terrain.
+
+This is a scaled, flat 65.536 by 32.768 km terrain with a Pacific base.
+The speed run wraps across the edges for repeated passes. Distances
+use game metres. At top speed the full width takes about 32 seconds.
+Natural Earth and Mapzen credits are in Earth/SOURCES.txt.
+
+HELMET CAMERA    /    RIGHT MOUSE OR F11
+
+White + follows your mouse. The larger amber cross shows the physical
+camera direction. CAMERA shows separation in degrees and estimated time
+to line up. LIMIT means the camera cannot turn that far. OFF SCREEN
+puts its cross at the edge. The crosses do not predict weapon impact.
+
+During an orbit F10 releases a lock without rotating the view with the
+aircraft. F8 restores your view and zoom on closing. Delete clears the
+lock and looks forward at 1x.
 
 SKYWATCH    /    EVERON AIR PATROL
 
@@ -320,7 +330,8 @@ Enable all selects every pack on all pages that has its dependencies.
 Disable all clears all optional packs. The base kit stays on.
 Click a name to switch just that pack on or off. The selected count is
 saved for next time. The visible count shows what you can browse now.
-Exit the game and run Play Omega Kit.cmd again. Click a green count to
+If a pack says Relaunch, quit Arma and open Omega Kit again. Restarting
+the mission keeps the same loaded packs. Click a green count to
 browse just that pack. Search within it or use Clear for all entries.
 Try RHS Status Quo and search for marsoc team or rifleman summer.
 New packs start off. Turning a pack off hides its entries immediately.

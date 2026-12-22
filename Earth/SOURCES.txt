@@ -6,7 +6,7 @@ https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-2/
 https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/
 https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-coastline/
 
-The viewer uses a resized 8192 by 4096 Natural Earth II raster and a
+Atlas uses a resized 8192 by 4096 Natural Earth II raster and a
 rasterized land mask. The in-game instrument uses a simplified version of
 the 1:110 million coastline. Coordinates are in decimal degrees.
 
@@ -47,7 +47,12 @@ The 4,520 mph benchmark and the 140.7 second engine burn come from
 the X-15A-2 flight of 3 October 1967. Omega uses the burn duration as a
 gameplay ramp. It does not reproduce that flight's measured trajectory.
 
-Interoperability
+Atlas uses the land mask and a resampled 2,048 by 1,024 height grid.
+Elevations on land are roughly one tenth of the original height with a
+small coastal offset. The Pacific airfield is fictional. The in-game
+map is 65,536 by 32,768 metres. There is no Google imagery or terrain.
+
+Interoperability for the optional source repository viewer
 https://developers.google.com/kml/documentation/kmlreference
 https://www.google.com/help/terms_maps-earth/
 Exported KML uses longitude, latitude and altitude above mean sea level.

@@ -29,11 +29,11 @@ sight_ids={'':0,'Scripts':ids['Scripts'],'Scripts/Game':ids['Scripts/Game'],'Pre
     optic_path:0x09D1A9DFB1455DEA}
 
 def build_index(mod, ids):
-    names=['']+sorted((p.relative_to(mod).as_posix() for p in mod.rglob('*') if p.is_dir() or p.suffix in ('.conf','.c','.et')),key=str.lower)
+    names=['']+sorted((p.relative_to(mod).as_posix() for p in mod.rglob('*') if p.is_dir() and p.name!='.Data' or p.suffix in ('.conf','.c','.et','.terr','.ent','.layer') or p.name=='AtlasChart.edds'),key=str.lower)
     binary=bytearray(struct.pack('<II',0,len(names)))
     for n in names:
         path=(n+'\0').encode()
-        mode=5 if (mod/n).is_dir() else 4 if n.endswith('.c') else 6
+        mode=5 if (mod/n).is_dir() else 4 if n.endswith(('.c','.layer')) else 6
         binary+=struct.pack('<I',len(path))+path+struct.pack('<IHQ',mode,0,0 if mode==4 else ids[n])
         if mode==6:
             meta=(mod/(n+'.meta')).read_bytes()
@@ -70,6 +70,42 @@ flight_ids.update({'Prefabs/F35':0x33E1B865D947DF85,
 flight_ids.update({'Missions':0x34CC4294D4DEBEAD,
                    'Missions/OmegaSkywatch.conf':0x72EF9596CA7BD820})
 build_index(flight,flight_ids)
+atlas=root/'Mods/OmegaAtlas'
+atlas_ids={'':0,'Missions':flight_ids['Missions'],'Worlds':0x72EF9596CA7BD823,
+           'Worlds/Atlas':0x72EF9596CA7BD827,'Missions/OmegaEarth.conf':0x72EF9596CA7BD822,
+           'Worlds/OmegaEarth.ent':0x72EF9596CA7BD824,'Worlds/Atlas/Atlas.terr':0x72EF9596CA7BD825,
+           'Worlds/AtlasChart.edds':0x72EF9596CA7BD826}
+build_index(atlas,atlas_ids)
+
+# The terrain streamer opens .Data directly, outside the resource index.
+# Verify the shared vertices along every tile boundary and at the date line.
+def check_atlas():
+    folder=atlas/'Worlds/Atlas'
+    header=(folder/'Atlas.terr').read_bytes()
+    assert struct.unpack_from('<4I3f',header,header.index(b'HEAD')+8)==(2049,1025,33,4,32,.0625,-512)
+    tiles=folder/'.Data'
+    assert len(list(tiles.glob('*.ttile')))==128 and len(list(tiles.glob('*.edds')))==256
+    north=[None]*16
+    for i in range(128):
+        stem=tiles/f'Atlas_{i}'
+        tile=stem.with_suffix('.ttile').read_bytes()
+        start=tile.index(b'HGHT')+8
+        assert struct.unpack_from('>I',tile,start-4)[0]==129*129*2
+        rows=[tile[j:j+258] for j in range(start,start+129*258,258)]
+        x=i%16
+        if i>=16: assert rows[0]==north[x], stem
+        north[x]=rows[-1]
+        west=[row[:2] for row in rows]
+        if x==0: first=west
+        else: assert west==east, stem
+        east=[row[-2:] for row in rows]
+        if x==15: assert east==first, stem
+        for name in ('_normal.edds','_supertexture.edds'):
+            data=Path(str(stem)+name).read_bytes()
+            assert data.startswith(b'DDS ') and struct.unpack_from('<2I',data,12)==(256,256), stem
+    chart=(atlas/'Worlds/AtlasChart.edds').read_bytes()
+    assert struct.unpack_from('<2I',chart,12)==(1024,2048)
+check_atlas()
 allcode='\n'.join(p.read_text(encoding='utf-8') for p in sorted((root/'Mods').glob('*/Scripts/Game/*.c')))
 assert not any(t in allcode for t in ('OKTest','RequestClose(', 'SetActionValue(', 'Rpc(', 'RplRpc('))
 assert 'Replication.IsRunning()' in allcode and 'RplMode.None' in allcode
@@ -135,10 +171,13 @@ sky=(flight/'Scripts/Game/OK_Skywatch.c').read_text()
 header=(flight/'Missions/OmegaSkywatch.conf').read_text()
 assert '{72EF9596CA7BD820}Missions/OmegaSkywatch.conf' in sky
 assert 'm_iPlayerCount 1' in header and 'm_sName "Skywatch - Everon Air Patrol"' in header
+assert '-omegaAtlas 1' in launcher and '72EF9596CA7BD821' in launcher and 'goto globe' not in launcher
 assert '-omegaSkywatch' in launcher and 'call :enable 6A213917891BFA8E' in launcher
 objects=re.findall(r'"(\{[0-9A-F]{16}\}[^"]+\.et)"',sky)
-assert objects and set(objects)<=set(items+pack_refs)
-assert sky.count('  Put("')==56
+atlas_stage=sky.split('protected void StageAtlas()')[1].split('protected void Stage()')[0]
+atlas_prefabs=set(re.findall(r'"(\{[0-9A-F]{16}\}[^"]+\.et)"',atlas_stage))
+assert objects and set(objects)-atlas_prefabs<=set(items+pack_refs)
+assert len(atlas_prefabs)==8 and sky.split('protected void Stage()')[1].count('  Put("')==56
 flight_project=(flight/'addon.gproj').read_text()
 for code in ('72EF9596CA7BD819','72EF9596CA7BD813','6A213917891BFA8E','6A391ACE98228BA0','6A1502DE87DE7924'):
     assert code in flight_project
@@ -181,7 +220,7 @@ if '--validate-game' in sys.argv:
         name=(path+'\0').encode()
         at=db.find(struct.pack('<I',len(name))+name)
         assert at>=0 and struct.unpack_from('<Q',db,at+4+len(name)+6)[0]==int(guid,16),path
-    expected=set(items+art+materials) | overlays
+    expected=set(items+art+materials) | overlays | atlas_prefabs
     for match in re.finditer(rb'(?:Prefabs(?:Editable)?|UI/Textures/EditorPreviews|Common/Materials/Game)/[\x20-\x7e]+?\.(?:et|edds|gamemat)\x00',db):
         if struct.unpack_from('<I',db,match.start()-4)[0]!=len(match[0]): continue
         guid=struct.unpack_from('<Q',db,match.end()+6)[0]
@@ -242,14 +281,17 @@ print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes 
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
-        assets=[root/'Earth'/name for name in ['index.html','style.css','flight.js','geodata.js','SOURCES.txt']]
+        assets=[root/'Earth/SOURCES.txt']
         for asset in assets:
-            archive.write(asset,'Omega Kit 3.23/Earth/'+asset.name)
-        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb'}: archive.write(f,'Omega Kit 3.23/'+f.relative_to(root).as_posix())
+            archive.write(asset,'Omega Kit 3.24/Earth/'+asset.name)
+        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(atlas.rglob('*'))]:
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.24/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
+        for f in (atlas/'Worlds/Atlas/.Data').iterdir():
+            if f.suffix in ('.ttile','.edds'):
+                assert archive.read('Omega Kit 3.24/'+f.relative_to(root).as_posix())==f.read_bytes()
         for asset in assets:
-            assert archive.read('Omega Kit 3.23/Earth/'+asset.name)==asset.read_bytes()
-        for addon in (mod,sight,campaign,barrett,flight):
-            assert f'Omega Kit 3.23/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert archive.read('Omega Kit 3.24/Earth/'+asset.name)==asset.read_bytes()
+        for addon in (mod,sight,campaign,barrett,flight,atlas):
+            assert f'Omega Kit 3.24/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

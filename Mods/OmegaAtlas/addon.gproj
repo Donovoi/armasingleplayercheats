@@ -1,0 +1,9 @@
+GameProject {
+ ID "OmegaAtlas"
+ GUID "72EF9596CA7BD821"
+ TITLE "Omega Atlas - Earth flight range"
+ Dependencies {
+  "58D0FB3206B6F859"
+  "72EF9596CA7BD819"
+ }
+}

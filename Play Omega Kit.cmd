@@ -1,20 +1,32 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.23 - Arma Reforger
+title Omega Kit 3.24 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
 set "SAVES=%USERPROFILE%\Documents\My Games\ArmaReforger-OmegaKit"
 set "PATROL="
+set "ATLAS="
 set "EXTRA="
+set "CHECK="
+if /I "%~1"=="--check" (
+  set "CHECK=1"
+  if "%~2"=="2" set "PATROL=1"
+  if "%~2"=="3" set "ATLAS=1"
+  goto selected
+)
 echo.
-echo   1   Omega Kit - normal game with your saved mod selection
+echo   Saved mods load with all three choices.
+echo   1   Arma menu - Conflict, Combat Ops and campaign
 echo   2   Skywatch - Everon air patrol in the F-35B
-echo   3   Earth - globe, speed test and last flight replay
+echo   3   Atlas - playable Earth map in Arma with the F-35B
 echo.
 choice /C 123 /N /T 7 /D 1 /M "Press 1, 2 or 3. Normal launch in 7 seconds. "
-if errorlevel 3 if not errorlevel 4 goto globe
+if errorlevel 3 if not errorlevel 4 set "ATLAS=1"
 if errorlevel 2 if not errorlevel 3 set "PATROL=1"
+:selected
+if defined ATLAS set "PATROL=1"
+if defined CHECK goto launch
 if not exist "%GAME%\ArmaReforgerSteam.exe" (
   echo Arma Reforger was not found in the main Steam library.
   echo Set GAME in this launcher to the directory containing ArmaReforgerSteam.exe.
@@ -45,8 +57,8 @@ if %TRIES% GEQ 90 (
 timeout /t 2 /nobreak >nul
 goto waitForSteam
 :launch
-if not exist "%SAVES%\" mkdir "%SAVES%"
-if not exist "%SAVES%\" goto problem
+if not defined CHECK if not exist "%SAVES%\" mkdir "%SAVES%"
+if not defined CHECK if not exist "%SAVES%\" goto problem
 set "PACKS=%USERPROFILE%\Documents\My Games\ArmaReforger-OmegaKit-Packs\addons"
 set "LOAD=72EF9596CA7BD813"
 set "SIGHT="
@@ -55,26 +67,38 @@ set "BARRETT="
 set "ACMFLIGHT="
 if exist "%PACKS%\" set "MODS=%MODS%,%PACKS%"
 set "CHOICES=%SAVES%\profile\OmegaKitMods.txt"
+rem Mount the saved selection even when starting a flight. It stays mounted across scenario switches.
+if exist "%CHOICES%" (
+  for %%G in (5ABD0CB57F7E9EB1 5AB301290317994A 5CA125536EE7430A 5B3ED33ADA805340 629B2BA37EFFD577 5C721177A220B42F 5B02128D896F7DE8 5D1880C4AD410C14 595F2BF2F44836FB 5D6ABA88F8781C1C 5CF0C3158AB2337E 5B383D4CB27E0D54 5E0AB16BEB16D6A4 5E524E4FEECCA92B 684CE0507D2F8AD2 6A3E76326382FB6A 5CCCC1DFB9C93581 59D64ADD6FC59CBF 5D5A20A8AE33C21E 5C961A93A16EB866 97DD041C5E2A28FB 7CA4A3C1D0F5E201 5AC2954C784671B3 5CA8F34E77DD532C 5AD299F4421F1D6A 5AD6FDAC65418DEA 5CA6BA2F63DE1174 6AFAEDC5936FE7CC 6B1E036CD7AB7C7E 82F0497073CE6269 6B22F4D9CE3EEEDA 6B1F5DC5CE5831C1 6A94CB0D4DB8E511 6A213917891BFA8E 6F35B2C0C0F35B01) do (
+    findstr /L /X /C:"%%G" "%CHOICES%" >nul && call :enable %%G
+  )
+)
 if defined PATROL (
-  call :enable 6A213917891BFA8E
+  if not defined ACMFLIGHT call :enable 6A213917891BFA8E
   if not defined ACMFLIGHT (
-    echo Skywatch needs the ACM F-35B and both ACM dependencies.
+    echo This flight needs the ACM F-35B and both ACM dependencies.
     goto problem
   )
   if not exist "%~dp0Mods\OmegaFlight\Missions\OmegaSkywatch.conf" goto problem
   if not exist "%~dp0Mods\OmegaFlight\resourceDatabase.rdb" goto problem
   set "EXTRA=-omegaSkywatch %RANDOM%%RANDOM%%RANDOM%"
-) else if exist "%CHOICES%" (
-  for %%G in (5ABD0CB57F7E9EB1 5AB301290317994A 5CA125536EE7430A 5B3ED33ADA805340 629B2BA37EFFD577 5C721177A220B42F 5B02128D896F7DE8 5D1880C4AD410C14 595F2BF2F44836FB 5D6ABA88F8781C1C 5CF0C3158AB2337E 5B383D4CB27E0D54 5E0AB16BEB16D6A4 5E524E4FEECCA92B 684CE0507D2F8AD2 6A3E76326382FB6A 5CCCC1DFB9C93581 59D64ADD6FC59CBF 5D5A20A8AE33C21E 5C961A93A16EB866 97DD041C5E2A28FB 7CA4A3C1D0F5E201 5AC2954C784671B3 5CA8F34E77DD532C 5AD299F4421F1D6A 5AD6FDAC65418DEA 5CA6BA2F63DE1174 6AFAEDC5936FE7CC 6B1E036CD7AB7C7E 82F0497073CE6269 6B22F4D9CE3EEEDA 6B1F5DC5CE5831C1 6A94CB0D4DB8E511 6A213917891BFA8E 6F35B2C0C0F35B01) do (
-    findstr /L /X /C:"%%G" "%CHOICES%" >nul && call :enable %%G
-  )
+  if defined ATLAS if not exist "%~dp0Mods\OmegaAtlas\Worlds\Atlas\Atlas.terr" goto problem
+  if defined ATLAS if not exist "%~dp0Mods\OmegaAtlas\resourceDatabase.rdb" goto problem
+  if defined ATLAS set "EXTRA=-omegaAtlas 1 -omegaSkywatch %RANDOM%%RANDOM%%RANDOM%"
 )
 if defined SIGHT if exist "%~dp0Mods\OmegaSight\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD816"
 if defined CAMPAIGN set "LOAD=%LOAD%,72EF9596CA7BD817"
 if defined BARRETT if exist "%~dp0Mods\OmegaBarrett\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD818"
 if defined ACMFLIGHT if exist "%~dp0Mods\OmegaFlight\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD819"
-if defined PATROL echo Loading Skywatch. Choose Fly route on the briefing screen.
-if not defined PATROL echo Choose Campaign and open Operation Omega. Press F8 for the kit and F9 for the map.
+if defined ATLAS set "LOAD=%LOAD%,72EF9596CA7BD821"
+if defined CHECK (
+  echo ADDONS=%LOAD%
+  echo EXTRA=%EXTRA%
+  exit /b 0
+)
+if defined ATLAS echo Loading Atlas. Choose Start speed run or fly manually.
+if defined PATROL if not defined ATLAS echo Loading Skywatch. Choose Fly route on the briefing screen.
+if not defined PATROL echo Choose a solo scenario. Press F8 for the kit and F9 for the map.
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD% %EXTRA%
 if errorlevel 1 goto problem
 exit /b 0
@@ -129,21 +153,5 @@ for /d %%P in ("%PACKS%\*_%1" "%SAVES%\addons\*_%1") do if exist "%%~fP\*.gproj"
 set "MISSING=%1"
 exit /b 0
 :problem
-pause
+if not defined CHECK pause
 exit /b 1
-
-:globe
-set "OMEGA_EARTH=%~dp0Earth"
-if not exist "%OMEGA_EARTH%\index.html" (
-  echo Extract the full Earth folder beside the launcher.
-  goto problem
-)
-if not exist "%SAVES%\profile\OmegaEarthTrack.txt" goto free
-rem The snapshot stays beside the player's track, outside the install and ZIP.
-powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $p=Join-Path $env:SAVES 'profile\OmegaEarthTrack.txt'; $d=Get-Item -LiteralPath $p; if ($d.Length -gt 10000000 -or $d.Length -lt 65) { exit 1 }; $b=[Convert]::ToBase64String([IO.File]::ReadAllBytes($p)); $i=Join-Path $env:OMEGA_EARTH 'index.html'; $uri=([uri]$i).AbsoluteUri; $h=[IO.File]::ReadAllText($i).Replace('<!-- BASE_PLACEHOLDER -->',('<base href='+[char]34+$uri+[char]34+'>')).Replace('OMEGA_SNAPSHOT',$b); [IO.File]::WriteAllText((Join-Path $d.DirectoryName 'OmegaEarth.html'),$h,[Text.Encoding]::UTF8)"
-if errorlevel 1 goto free
-start "" "%SAVES%\profile\OmegaEarth.html"
-exit /b 0
-:free
-start "" "%OMEGA_EARTH%\index.html"
-exit /b 0

@@ -346,16 +346,130 @@ class OK_Helmet
    return;
   }
   vector loc=s.sites[m_OK_Survey];
+  PointWorld(loc-Eye());
   vector dir=aircraft.VectorToLocal((loc-Eye()).Normalized());
   azimuth=Math.Atan2(dir[0],dir[2])*Math.RAD2DEG;
   elevation=Math.Asin(Math.Clamp(dir[1],-1,1))*Math.RAD2DEG;
  }
+ // During an orbit the helmet is a stabilized camera. Retain a world-space
+ // basis, including the previous right vector directly above or below a mark.
+ protected vector sightAxis,sightRight;
+ protected bool stabilized,resuming,resumeAway;
+ protected int settleFrames;
+ protected float tanHalfFov;
+ protected SOKA_TACCAM_GimbalComponent pod;
+ bool hasPod,podLimit,podBusy;
+ float podDelay,podError;
+ vector podAxis;
+
+ protected void PointWorld(vector forward)
+ {
+  if (forward.LengthSq()<0.00001) return;
+  sightAxis=forward.Normalized();
+  vector right=sightRight-sightAxis*vector.Dot(sightRight,sightAxis);
+  if (right.LengthSq()<0.00001) right=vector.Up*sightAxis;
+  if (right.LengthSq()<0.00001) right="1 0 0";
+  sightRight=right.Normalized();
+  stabilized=true;
+ }
+
+ protected void CaptureView()
+ {
+  if (!camera) return;
+  bool entering=!stabilized;
+  sightRight=camera.GetTransformAxis(0);
+  PointWorld(camera.GetTransformAxis(2));
+  if (entering) LevelView(1);
+ }
+
+ // Don't inherit bank or accumulate roll on successive laps. At the
+ // poles the horizon is undefined. Keep the previous orientation there
+ // and ease it back as the view moves away from vertical.
+ protected void LevelView(float dt)
+ {
+  vector horizon=vector.Up*sightAxis;
+  float span=horizon.Length();
+  if (span<0.05) return;
+  horizon=horizon/span;
+  vector up=sightAxis*sightRight;
+  float angle=Math.Atan2(vector.Dot(up,horizon),vector.Dot(sightRight,horizon));
+  float limit=dt*Math.PI;
+  if (dt<1) limit*=Math.Clamp((span-0.05)*2,0,0.5);
+  if (Math.AbsFloat(angle)<=limit) sightRight=horizon;
+  else
+  {
+   angle=Math.Clamp(angle,-limit,limit);
+   sightRight=(sightRight*Math.Cos(angle)+up*Math.Sin(angle)).Normalized();
+  }
+ }
+
+ void Suspend()
+ {
+  if (!camera) return;
+  CaptureView();
+  resumeAway=lookAway;
+  resuming=true;
+  LeaveCamera();
+ }
+
+ void Recenter()
+ {
+  ClearTrack();
+  azimuth=0;elevation=0;zoom=0;messageTime=0;
+  stabilized=false;resuming=false;m_OK_Survey=-1;
+  sightRight=vector.Zero;
+  settleFrames=2;
+  if (camera) Move();
+ }
+
+ // Relative pan and tilt in the last view basis. No Euler wrap is
+ // integrated from the aircraft as it turns under the camera.
+ protected void PanView(float yaw,float pitch)
+ {
+  float a=yaw*Math.DEG2RAD;
+  float b=pitch*Math.DEG2RAD;
+  vector up=sightAxis*sightRight;
+  vector horizontal=sightAxis*Math.Cos(a)+sightRight*Math.Sin(a);
+  sightRight=sightRight*Math.Cos(a)-sightAxis*Math.Sin(a);
+  PointWorld(horizontal*Math.Cos(b)+up*Math.Sin(b));
+ }
+
+ protected void ReadPod()
+ {
+  hasPod=false;
+  if (!camera || !aircraft) return;
+  if (!pod) pod=SOKA_TACCAM_GimbalComponent.Cast(aircraft.FindComponent(SOKA_TACCAM_GimbalComponent));
+  if (!pod) return;
+  vector direction=camera.GetTransformAxis(2);
+  hasPod=pod.OK_Point(direction,podAxis,podDelay,podLimit,podBusy);
+  if (hasPod) podError=Math.Acos(Math.Clamp(vector.Dot(direction,podAxis),-1,1))*Math.RAD2DEG;
+ }
+
+ // Use the current vertical FOV. A direction behind the view is pinned
+ // to the edge, never reflected through the centre of the display.
+ vector PodScreen(float w,float h)
+ {
+  float x=vector.Dot(podAxis,camera.GetTransformAxis(0));
+  float y=-vector.Dot(podAxis,camera.GetTransformAxis(1));
+  float z=vector.Dot(podAxis,camera.GetTransformAxis(2));
+  if (z<=0 && Math.AbsFloat(x)+Math.AbsFloat(y)<0.0001) x=1;
+  float scale=h/(2*Math.Max(tanHalfFov,0.001)*Math.Max(z,0.00001));
+  float fit=Math.Max(Math.AbsFloat(x*scale)/(w*0.46),Math.AbsFloat(y*scale)/(h*0.31));
+  float edge=0;
+  if (fit>1) {scale/=fit;edge=1;}
+  return Vector(w*0.5+x*scale,h*0.5+y*scale,edge);
+ }
+
  int Power() {return powers[zoom];}
 
  bool Active() {return camera!=null;}
 
  void LeaveCamera()
  {
+  if (pod) pod.OK_FreePod();
+  pod=null;
+  hasPod=false;
+  if (!resuming) stabilized=false;
   m_OK_Survey=-1;
   ReleaseVision();
   wasVision=false;
@@ -396,6 +510,7 @@ class OK_Helmet
 
  void Stop()
  {
+  resuming=false;
   LeaveCamera();
   ClearTrack();
   aircraft=null;
@@ -416,8 +531,15 @@ class OK_Helmet
   if (!previous) return;
   camera=CameraBase.Cast(GetGame().SpawnEntity(CameraBase));
   if (!camera) return;
-  lookAway=false;
-  if (!locked) {azimuth=0;elevation=0;}
+  if (resuming) lookAway=resumeAway && locked;
+  else
+  {
+   stabilized=false;
+   lookAway=false;
+   if (!locked) {azimuth=0;elevation=0;}
+  }
+  resuming=false;
+  settleFrames=2;
   savedSteering=CharacterControllerComponent.GetMouseControlAircraft();
   camera.SetNearPlane(0.15);
   Move();
@@ -445,6 +567,15 @@ class OK_Helmet
   m[0]=aircraft.VectorToParent(Vector(ca,0,-sa));
   m[1]=aircraft.VectorToParent(Vector(-sa*se,ce,-ca*se));
   m[2]=aircraft.VectorToParent(Vector(sa*ce,se,ca*ce));
+  if (stabilized)
+  {
+   m[0]=sightRight;
+   m[1]=sightAxis*sightRight;
+   m[2]=sightAxis;
+   vector local=aircraft.VectorToLocal(sightAxis);
+   if (Math.AbsFloat(local[1])<0.999999) azimuth=Math.Atan2(local[0],local[2])*Math.RAD2DEG;
+   elevation=Math.Asin(Math.Clamp(local[1],-1,1))*Math.RAD2DEG;
+  }
   m[3]=Eye();
   // Enfusion chooses terrain detail by camera distance. For a centred
   // mark, shorten only the render distance and widen the field of view
@@ -475,7 +606,8 @@ class OK_Helmet
    }
   }
   closeView=ratio>1;
-  camera.SetVerticalFOV(2*Math.Atan2(0.57735027*ratio,Power())*Math.RAD2DEG);
+  tanHalfFov=0.57735027*ratio/Power();
+  camera.SetVerticalFOV(2*Math.Atan2(tanHalfFov,1)*Math.RAD2DEG);
   camera.SetTransform(m);
  }
 
@@ -608,6 +740,7 @@ class OK_Helmet
   vector local=aircraft.VectorToLocal(direction.Normalized());
   if (!lookAway || !camera)
   {
+   if (camera) PointWorld(direction);
    if (Math.AbsFloat(local[1])<0.999999) azimuth=Math.Atan2(local[0],local[2])*Math.RAD2DEG;
    elevation=Math.Asin(Math.Clamp(local[1],-1,1))*Math.RAD2DEG;
   }
@@ -657,12 +790,14 @@ class OK_Helmet
   input.ActivateContext("OK_TrackContext");
   bool button=input.GetActionValue("OK_Designation")>0.5;
   bool center=input.GetActionValue("OK_Recenter")>0.5;
-  bool press=button && !wasLock;
+  bool press=button && !wasLock && buttonGuard==0;
   wasLock=button;
+  if (camera && !stabilized && (cockpit.orbiting || locked)) CaptureView();
+  if (camera && stabilized) LevelView(Math.Min(dt,0.1));
   if (center && !wasCenter)
   {
-   ClearTrack();
-   azimuth=0;elevation=0;zoom=0;messageTime=0;
+   Recenter();
+   press=false;
   }
   wasCenter=center;
   messageTime-=dt;
@@ -679,7 +814,10 @@ class OK_Helmet
     MaskHull(aircraft);
     if (hud) hud.OK_SensorMode(true);
    }
+   bool settling=settleFrames>0;
+   if (settling) settleFrames--;
    float wheel=input.GetActionValue("MouseWheel");
+   if (settling) wheel=0;
    if (rate)
    {
     if (wheel>0) ChangeSpeed(1);
@@ -695,14 +833,21 @@ class OK_Helmet
    float dx=input.GetActionValue("OK_HeadX");
    float dy=input.GetActionValue("OK_HeadY");
    steering=input.GetActionValue("OK_HelmetSteer")>0.5;
-   if (steering) {dx=0;dy=0;}
+   if (steering || settling) {dx=0;dy=0;}
    if (locked && (dx!=0 || dy!=0)) lookAway=true;
    if (!locked || lookAway)
    {
     float sensitivity=0.115*Speed();
     if (scaleMouse) sensitivity/=Power();
-    azimuth+=dx*sensitivity;
-    elevation=Math.Clamp(elevation-dy*sensitivity,-90,90);
+    if (stabilized)
+    {
+     if (dx!=0 || dy!=0) PanView(dx*sensitivity,-dy*sensitivity);
+    }
+    else
+    {
+     azimuth+=dx*sensitivity;
+     elevation=Math.Clamp(elevation-dy*sensitivity,-90,90);
+    }
     SurveyCamera(dx,dy,dt,center || press);
     azimuth-=360*Math.Floor((azimuth+180)/360);
     Move();
@@ -714,6 +859,7 @@ class OK_Helmet
    Follow(dt);
    if (camera) Move();
   }
+  if (camera) ReadPod();
   if (!locked)
   {
    if (messageTime>0) status=message;
@@ -731,6 +877,64 @@ class OK_HelmetOverlay : OK_Hud
  protected Widget titleBox,helpBox,verticalEdge,horizontalEdge;
  protected TextWidget flightLine;
  protected Widget flightBar;
+ protected Widget podBox;
+ protected ref array<Widget> crossArms={};
+ protected ref array<Widget> crossEdges={};
+ protected TextWidget podText;
+
+ protected void CreateCross()
+ {
+  crossArms.Clear();
+  crossEdges.Clear();
+  for (int i=0;i<4;i++)
+  {
+   float w=13,h=3;
+   if (i>=2) {w=3;h=13;}
+   crossEdges.Insert(Rect(0,0,w+2,h+2,0xDA14211F));
+   crossArms.Insert(Rect(0,0,w,h,ORANGE));
+  }
+ }
+
+ protected void CrossArm(int i,float x,float y)
+ {
+  FrameSlot.SetPos(crossEdges[i],x-1,y-1);
+  FrameSlot.SetPos(crossArms[i],x,y);
+ }
+
+ protected void CameraCross(OK_Helmet view,float w,float h)
+ {
+  bool active=view.Active();
+  bool visible=active && view.hasPod;
+  podBox.SetVisible(active);
+  podText.SetVisible(active);
+  foreach (Widget arm : crossArms) arm.SetVisible(visible);
+  foreach (Widget edge : crossEdges) edge.SetVisible(visible);
+  if (!active) return;
+  if (!visible)
+  {
+   At(podText,w/2,171,"CAMERA    /    NO SENSOR",ORANGE);
+   return;
+  }
+  vector p=view.PodScreen(w,h);
+  float x=p[0],y=p[1];
+  CrossArm(0,x-22,y-1.5);
+  CrossArm(1,x+9,y-1.5);
+  CrossArm(2,x-1.5,y-22);
+  CrossArm(3,x-1.5,y+9);
+  string state="ALIGNED";
+  if (view.podBusy) state="IN USE";
+  else if (view.podLimit) state="LIMIT";
+  else if (view.podError>0.12)
+  {
+   int tenths=Math.Round(view.podDelay*10);
+   int seconds=tenths/10;
+   if (view.podDelay<0.05) state="<0.1 s";
+   else state="~"+seconds.ToString()+"."+(tenths%10).ToString()+" s";
+  }
+  if (p[2]>0) state+="     OFF SCREEN";
+  string error=(Math.Round(view.podError*10)*0.1).ToString();
+  At(podText,w/2,171,"CAMERA    /    "+error+" deg    /    "+state,ORANGE);
+ }
  void Render(OK_Helmet view,OK_Cockpit pilot)
  {
   if (!view || (!view.Active() && !view.locked && !pilot.autoPilot)) {Hide();return;}
@@ -756,9 +960,13 @@ class OK_HelmetOverlay : OK_Hud
    flightBar=Rect(x-348,h-127,696,38,0xFC051012);
    flightLine=Text(690,19,GREEN);
    marker=Text(90,34,GREEN);
-   aim=Text(68,22,WHITE);
+   aim=Text(68,32,WHITE);
+   podBox=Rect(x-232,156,464,30,0xFC051012);
+   podText=Text(460,19,ORANGE);
+   CreateCross();
   }
   root.SetVisible(true);
+  CameraCross(view,w,h);
   bool showView=view.Active() || view.locked;
   titleBox.SetVisible(showView);
   helpBox.SetVisible(showView);
@@ -787,7 +995,7 @@ class OK_HelmetOverlay : OK_Hud
   string hint="N   Night     PgUp/Dn   Vision     Wheel   Zoom     RMB+wheel   Speed     F10   ";
   if (view.locked) hint+="Release";
   else hint+="Lock";
-  hint+="     V   Weapon     LMB   Fire     RMB/F11   Exit";
+  hint+="    Del   Reset    V   Weapon    LMB   Fire    RMB/F11   Exit";
   if (!view.Active()) hint="F10   Release     V   Weapon     RMB / F11   Helmet     Left click   Fire";
   At(keysLine,x,h-62,hint,WHITE);
   bool showFlight=view.Active() || pilot.autoPilot;
@@ -808,11 +1016,11 @@ class OK_HelmetOverlay : OK_Hud
   if (thermal) color=ORANGE;
   if (view.Active()) At(aim,x,y,"+",WHITE);
   marker.SetVisible(false);
-  if (view.Active() && !view.lookAway) At(marker,x,y,"[     ]",color);
+  if (view.Active() && !view.lookAway) At(marker,x,y,"[          ]",color);
   else if (view.locked)
   {
    vector p=Project(view.point,null);
-   if (p[2]>0 && p[0]>0 && p[0]<w && p[1]>0 && p[1]<h) At(marker,p[0],p[1],"[     ]",color);
+   if (p[2]>0 && p[0]>0 && p[0]<w && p[1]>0 && p[1]<h) At(marker,p[0],p[1],"[          ]",color);
   }
  }
 }

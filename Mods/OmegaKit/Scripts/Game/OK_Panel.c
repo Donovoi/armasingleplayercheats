@@ -86,7 +86,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.23",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.24",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -328,7 +328,12 @@ class OK_Panel
   Line(string.Format("%1 of %2 selected    /    %3 visible",packs.enabled.Count(),packs.ids.Count(),visible),1078,ControlY(15),308,18,PAPER,true);
   Line("Click a name to switch it on or off.",1078,ControlY(16)-3,308,18,PAPER);
   Line("Click a green count to browse.",1078,ControlY(17)-6,308,18,GREEN);
-  Line("Exit and relaunch after changes.",1078,ControlY(18)-9,308,18,ACCENT);
+  int pending=packs.Pending();
+  if (pending>0)
+   Line(pending.ToString()+" pending. Quit Arma. Reopen Omega Kit.",1078,ControlY(18)-9,308,17,ACCENT);
+  else if (visible==packs.enabled.Count())
+   Line("No packs waiting to load.",1078,ControlY(18)-9,308,18,GREEN);
+  else Line("Check missing pack dependencies.",1078,ControlY(18)-9,308,18,ACCENT);
  }
 
  protected void OrdersPage(OK_Kit kit)
@@ -622,7 +627,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.23     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.24     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);

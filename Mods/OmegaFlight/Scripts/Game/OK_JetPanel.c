@@ -115,6 +115,27 @@ modded class OK_Panel
 
  protected void PatrolPanel(OK_Skywatch s)
  {
+  if (s.atlas)
+  {
+   Line("OMEGA ATLAS",36,24,460,36,PAPER,true);
+   Line("EARTH    /    PACIFIC FLIGHT LINE                      F-35B",36,66,665,19,GREEN,true);
+   Button(950,32,273,66,"Flight controls");
+   Button(1235,32,150,1,"Close   x");
+   Box(36,130,1348,576,TILE);
+   Line("EASTBOUND     /     RUNWAY 09",72,159,900,24,GREEN,true);
+   Line("World speed run",72,223,1100,42,PAPER,true);
+   Line("Launch vertically from the Pacific, then turn east and climb to test altitude.",72,309,1240,25,PAPER);
+   Line("The jet accelerates to 4,520 mph. Continue across the date line for repeat passes.",72,356,1240,25,PAPER);
+   Line("Use Z to brake and descend. F5 cancels an automatic departure.",72,403,1240,25,PAPER);
+   Box(72,492,1254,2,MUTED);
+   Line("65.54 km across     /     32.77 km north to south     /     Compressed elevations",72,533,1250,23,GREEN,true);
+   Line("F9 opens the map. Use Flight controls to start manually and explore at your own pace.",72,598,1250,23,PAPER);
+   Button(36,752,439,67,"Start speed run",true);
+   Button(490,752,439,66,"Fly manually");
+   Button(944,752,440,62,"World map    F9");
+   Line("Terrain data from Natural Earth and Mapzen",40,850,1200,21,MUTED);
+   return;
+  }
   Line("SKYWATCH",36,24,400,36,PAPER,true);
   Line("EVERON    /    AIR PATROL                                      F-35B",36,66,585,19,GREEN,true);
   Button(950,32,273,66,"Flight controls");
@@ -197,7 +218,8 @@ modded class OK_Panel
   OK_Skywatch sky=OK_Skywatch.current;
   if (sky && sky.briefing) {PatrolPanel(sky);return;}
   if (c.pcd && c.mainScreen) {DisplayPanel(c);return;}
-  if (sky) Button(34,27,400,65,"Skywatch    /    Briefing",true);
+  if (sky && sky.atlas) Button(34,27,400,65,"Atlas    /    Speed run",true);
+  else if (sky) Button(34,27,400,65,"Skywatch    /    Briefing",true);
   else
   {
    Line("F-35B    /    LIGHTNING II",32,22,480,32,PAPER,true);

@@ -34,7 +34,7 @@ class OK_WorldTrack
   return sign+whole.ToString()+"."+fraction.ToString(5);
  }
 
- void Begin(float height,float speed,float course)
+ void Begin(float height,float speed,float course,bool atlas=false)
  {
   lat=-32.526;lon=115.722;
   string terrain=GetGame().GetWorldFile();
@@ -50,6 +50,8 @@ class OK_WorldTrack
   vector right=Normal(0,lon+90);
   travel=(radial*right)*Math.Cos(course)+right*Math.Sin(course);
   trail.Clear();trail.Insert(radial);lastMark=0;
+  recording=false;
+  if (atlas) return;
   FileHandle f=FileIO.OpenFile(FILE,FileMode.WRITE);
   recording=f!=null;
   if (!f) return;

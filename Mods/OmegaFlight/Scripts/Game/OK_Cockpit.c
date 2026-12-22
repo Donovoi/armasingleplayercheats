@@ -475,7 +475,7 @@ class OK_Cockpit
   if (preserve)
   {
    if (view.Active()) resumeZoom=view.zoom;
-   view.LeaveCamera();
+   view.Suspend();
   }
   else
   {
@@ -1124,7 +1124,7 @@ class OK_Cockpit
   if (!allow) {SuspendPilot((kit.open || kit.kitMap) && !exiting);return;}
   if (resumeZoom>=0)
   {
-   if (orbiting && (recon || view.locked) && !view.Active())
+   if (!view.Active())
    {
     view.zoom=resumeZoom;
     view.Toggle(kit,this);
@@ -1646,7 +1646,8 @@ class OK_Cockpit
    if (run.earth.endurance)
    {
     run.enabled=true;
-    feedback="Earth endurance on    /    Sustained 100% cruise above 30 km. Throttle back or Z to return.";
+    if (sky && sky.atlas) feedback="Atlas    /    Speed test endurance enabled at 1,400 m.";
+    else feedback="Earth endurance on    /    Sustained 100% cruise above 30 km. Throttle back or Z to return.";
    }
    else feedback="Earth endurance off    /    Normal heat limit restored.";
    return;
@@ -1837,8 +1838,23 @@ modded class OK_Kit
   float zoom=Math.Min(0.9,Math.Min(w,h)/(3*cockpit.PreviewRadius()));
   if (OK_Skywatch.current)
   {
-   centre="5800 0 8100";
-   zoom=Math.Min(w,h)/10000;
+   if (OK_Skywatch.current.atlas)
+   {
+    // At world scale the 100 m grid and terrain contours cover the chart.
+    mapUI.EnableGrid(false);
+    for (int index=0;index<mapUI.LayerCount();index++)
+    {
+     MapLayer layer=mapUI.GetLayer(index);
+     if (layer && layer.GetContourProps()) layer.GetContourProps().EnableVisualisation(false);
+    }
+    centre=vector.Zero;
+    zoom=Math.Min(w/66000,h/33500);
+   }
+   else
+   {
+    centre="5800 0 8100";
+    zoom=Math.Min(w,h)/10000;
+   }
   }
   mapUI.SetZoom(zoom,true);
   int x,y;
@@ -1936,6 +1952,19 @@ modded class OK_Hud
    }
    return;
   }
+  if (s.atlas)
+  {
+   vector pos=kit.player.GetOrigin();
+   float lat=Math.Round(pos[2]*18000/32768)*0.01;
+   float lon=Math.Round(pos[0]*36000/65536)*0.01;
+   string title="ATLAS    /    PACIFIC BASE";
+   if (s.guided) title="ATLAS    /    DEPARTURE";
+   else if (kit.cockpit && kit.cockpit.run.active) title="ATLAS    /    PASS "+(kit.cockpit.run.passes+1).ToString();
+   else if (vector.Distance(pos,s.sites[s.HOME])>1500) title="ATLAS    /    FREE FLIGHT";
+   At(objective,width-246,116,title,GREEN);
+   At(direction,width-246,145,string.Format("LAT %1     LON %2     F9 Map",lat,lon),WHITE);
+   return;
+  }
   if (s.finished)
   {
    At(objective,width-246,116,"PATROL COMPLETE    /    "+s.Clock(),GREEN);
@@ -2002,10 +2031,13 @@ modded class OK_Hud
    LineDrawCommand route=new LineDrawCommand();
    route.m_iColor=0xC8FFE1A5;
    route.m_fWidth=2;
-   route.m_bShouldEnclose=true;
+   route.m_bShouldEnclose=!OK_Skywatch.current.atlas;
    route.m_Vertices={};
-   foreach (vector site : OK_Skywatch.current.sites)
+   for (int step=0;step<5;step++)
    {
+    int slot=step;
+    if (OK_Skywatch.current.atlas) slot=(step+4)%5;
+    vector site=OK_Skywatch.current.sites[slot];
     int px,py;
     mapUI.WorldToScreen(site[0],site[2],px,py,true);
     route.m_Vertices.Insert(px);
@@ -2068,10 +2100,10 @@ modded class OK_Hud
   if (run.active)
   {
    if (!globe) globe=new OK_EarthDisplay();
-   globe.Draw(run.earth,root,FLAGS,width,height);
+   if (!run.atlas) globe.Draw(run.earth,root,FLAGS,width,height);
    if (!earthLabel) earthLabel=Text(380,19,WHITE);
    string geo=string.Format("EARTH   /   %1   %2   /   %3 km",Math.Round(run.earth.lat*100)*0.01,Math.Round(run.earth.lon*100)*0.01,Math.Round(run.earth.groundKm));
-   At(earthLabel,width-197,416,geo,WHITE);
+   if (!run.atlas) At(earthLabel,width-197,416,geo,WHITE);
    FrameSlot.SetSize(flightBox,448,128);
    if (!speedText) speedText=Text(440,18,WHITE);
    string stats=string.Format("%1 s    /    %2 km    /    Mach %3",Math.Floor(run.earth.elapsed),Math.Round(run.distance/1000),Math.Round(run.mach*100)*0.01);

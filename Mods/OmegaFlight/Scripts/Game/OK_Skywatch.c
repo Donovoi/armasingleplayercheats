@@ -24,6 +24,8 @@ modded class ArmaReforgerScripted
    if (last==token) return;
   }
   ResourceName mission="{72EF9596CA7BD820}Missions/OmegaSkywatch.conf";
+  string atlas;
+  if (System.GetCLIParam("omegaAtlas",atlas) && atlas=="1") mission="{72EF9596CA7BD822}Missions/OmegaEarth.conf";
   WorkshopApi library=GetGame().GetBackendApi().GetWorkshop();
   if (!library) return;
   array<string> cards={mission};
@@ -53,6 +55,8 @@ modded class SCR_PlayerController
    SCR_MissionHeader header=SCR_MissionHeader.Cast(GetGame().GetMissionHeader());
    if (!header) return;
    m_OK_CheckedPatrol=true;
+   if (header.m_sName=="Omega Atlas - Earth" && GetGame().GetWorldFile().Contains("OmegaEarth.ent"))
+    m_OK_Patrol=new OK_Skywatch();
    if (header.m_sName=="Skywatch - Everon Air Patrol" && GetGame().GetWorldFile().Contains("GM_Eden.ent"))
     m_OK_Patrol=new OK_Skywatch();
   }
@@ -79,9 +83,24 @@ class OK_Skywatch
  protected ChimeraCharacter pilot;
  protected Vehicle jet;
 
+ bool atlas;
  void OK_Skywatch()
  {
   current=this;
+  atlas=GetGame().GetWorldFile().Contains("OmegaEarth.ent");
+  if (atlas)
+  {
+   sites[HOME]="-22528 0 2048";
+   sites[0]="-15360 0 2048";
+   sites[1]="-6300 0 2048";
+   sites[2]="4000 0 2048";
+   sites[3]="19000 0 2048";
+   names[0]="Central America";
+   names[1]="Atlantic";
+   names[2]="Africa";
+   names[3]="Southeast Asia";
+   names[4]="Pacific flight line";
+  }
   for (int i=0;i<sites.Count();i++)
   {
    vector loc=sites[i];
@@ -112,6 +131,26 @@ class OK_Skywatch
    if (vehicle) OK_Support.StockVehicle(vehicle);
   }
   return obj;
+ }
+
+ protected void StageAtlas()
+ {
+  ChimeraWorld atlasWorld=ChimeraWorld.CastFrom(GetGame().GetWorld());
+  if (atlasWorld && atlasWorld.GetTimeAndWeatherManager())
+   atlasWorld.GetTimeAndWeatherManager().ForceWeatherTo(true,"Clear");
+  vector home=sites[HOME];
+  Put("{CEB1F71D46592F3C}Prefabs/Structures/Airport/Hangar_01/Hangar_01.et",home+"100 0 115",180,0);
+  Put("{49721D29CCBB820E}Prefabs/Structures/Military/Houses/ControlTowerMilitary_E_02/ControlTowerMilitary_E_02.et",home+"220 0 115",180,0);
+  Put("{02EFED19023C6C3D}Prefabs/Structures/Military/Flags/Windsock_01/Windsock_01.et",home+"280 0 -66",0,0);
+  Put("{2BE1F8B9299B67C1}Prefabs/Vehicles/Wheeled/M923A1/M923A1_tanker.et",home+"40 0 83",90,0.4);
+  Put("{A042ACE5C2B13206}Prefabs/Vehicles/Wheeled/M923A1/M923A1_repair.et",home+"62 0 83",90,0.4);
+  Put("{8175FCADFA2FB904}Prefabs/Vehicles/Helicopters/Mi8MT/Mi8MT_unarmed_civ_red.et",home+"160 0 86",180,1.1);
+  for (int i=-2;i<=29;i++)
+  {
+   Put("{E2596C697CCE542E}Prefabs/Decals/Markings/Runway/Decal_Runway_Line_1x30.et",home+Vector(i*60,0,0),90,0.1);
+   for (int side=-1;side<=1;side+=2)
+    Put("{50453A6A8F169E8B}Prefabs/Props/Airport/RunwayLightPortable_01/RunwayLightPortable_01_light.et",home+Vector(i*60,0,side*29),90,0.2);
+  }
  }
 
  protected void Stage()
@@ -184,7 +223,9 @@ class OK_Skywatch
  {
   vector spot=sites[HOME];
   if (hadPilot) spot[0]=spot[0]-26;
-  jet=Vehicle.Cast(Put(JET,spot,180,1.8));
+  float heading=180;
+  if (atlas) heading=90;
+  jet=Vehicle.Cast(Put(JET,spot,heading,1.8));
   if (!jet) return false;
   pilot=ChimeraCharacter.Cast(Put(PILOT,spot+"12 0 0",180,0.25));
   if (!pilot || !pc.SetControlledEntity(pilot)) return false;
@@ -227,7 +268,11 @@ class OK_Skywatch
   {
    setup=true;
    if (!StartPilot(pc)) {failed=true;Print("[Skywatch] Pilot setup failed",LogLevel.ERROR);return;}
-   if (!hadPilot) Stage();
+   if (!hadPilot)
+   {
+    if (atlas) StageAtlas();
+    else Stage();
+   }
    delay=1;
    return;
   }
@@ -262,13 +307,36 @@ class OK_Skywatch
    return;
   }
   if (!kit || !kit.Local() || !kit.cockpit || kit.cockpit.jet!=jet || finished) return;
-  Fly(kit,dt);
+  if (!atlas) Fly(kit,dt);
+  else if (guided)
+  {
+   OK_Cockpit controls=kit.cockpit;
+   if (!controls.autoPilot || !controls.nozzle) {guided=false;return;}
+   vector loc=jet.GetOrigin();
+   if (loc[1]-Ground(loc)<150 || jet.GetPhysics().GetVelocity().Length()<52) return;
+   if (Math.AbsFloat(controls.nozzle.GetCurrentTiltAngle())>1.9) return;
+   guided=false;
+   controls.Command(kit,50);
+   controls.run.enabled=true;
+   controls.run.earth.endurance=true;
+   controls.run.launchEast=true;
+   controls.nozzle.OK_SetLever(1);
+   kit.Notice("Atlas    /    Eastbound    /    Z to slow down");
+  }
  }
 
  void Guide(OK_Kit kit,bool automatic)
  {
   OK_Cockpit c=kit.cockpit;
   if (!c || c.jet!=jet) return;
+  if (atlas)
+  {
+   vector dest=jet.GetOrigin()+"8500 0 0";
+   c.CircleArea(kit,dest);
+   guided=automatic && c.autoPilot;
+   if (c.autoPilot) kit.Close();
+   return;
+  }
   if (finished)
   {
    leg=0;photos=0;elapsed=0;progress=0;focus=0;credited=false;finished=false;

@@ -1,4 +1,4 @@
-# Omega Kit 3.23
+# Omega Kit 3.24
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -6,21 +6,26 @@ An offline Arma Reforger add-on for Operation Omega and other single-player scen
 
 1. Download the repository ZIP from **Code → Download ZIP** and extract it, or clone the repository.
 2. Close Reforger and run **Play Omega Kit.cmd**. If you use a different Steam library, set `GAME` in the launcher.
-3. Press **3** for the Earth viewer. Press **2** for **Skywatch**. Press **1** or wait seven seconds for your usual mod selection and **Campaign → Operation Omega**. Press **F8** or **Insert** once you control your soldier.
+3. Press **3** for **Atlas**, the Earth flight range in Reforger. Press **2** for **Skywatch**. Press **1** or wait seven seconds for the Arma menu. Choose **Scenarios → Combat Ops Everon** for solo play there, or **Campaign → Operation Omega** for the campaign. Press **F8** or **Insert** once you control your soldier.
+
+All three choices load your saved optional packs. The flight scenarios also require ACM F-35B and its dependencies. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again. Restarting a mission keeps the same mounted packs.
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
 
-## Earth and the record-speed test
+## Atlas · Earth flight range
 
-**3 in the launcher** opens the offline globe in a WebGL 2 browser. This works while Reforger is running and also without Steam. Opening `Earth/index.html` directly starts a fresh simulation.
+Choose **3 → Start speed run**. Reforger loads a solo world and seats you in an ACM F-35B at a fictional Pacific airfield. The launcher loads the same three ACM Workshop dependencies as Skywatch for this session. Your regular mod selection stays intact.
 
-- **Free flight** starts in the air. Select one of seven departures or double-click any point on Earth. Press **Fly**. A/D steer, W/S change height, the up/down arrows change throttle and Space pauses. Drag to rotate, scroll to zoom and press **Centre** to follow again. **Chase view** looks along your path. The time button cycles through 1×, 4×, 16×, 64× and 256×.
-- **One lap** at 31,120 m and a constant 4,520 mph covers about 40,030 km of ground in 5 h 31 min 48 s. At 256× that takes about 78 seconds plus acceleration, provided the browser keeps up. The aircraft flies a longer path than the ground track because of altitude. The globe uses a spherical Earth with mean radius 6,371,008.8 m and great-circle travel between turns.
-- **Replay** opens the last recorded flight when you press 3. Press **Replay** or scrub the timeline. **Reset flight** switches back to free flight. To watch a run as it happens, select **Open Arma track** and choose `Documents\My Games\ArmaReforger-OmegaKit\profile\OmegaEarthTrack.txt`. Browsers with the File System Access picker refresh the selected file. Other browsers open a snapshot. Launching a new record run replaces the track. Use **Export KML** at the end of the route to save a copy for Google Earth.
-- **What the map shows** — the cockpit globe shows a projected ground track. The offline viewer renders the same coordinates with [Natural Earth](https://www.naturalearthdata.com/) and [Mapzen terrain](https://registry.opendata.aws/terrain-tiles/). [Google Earth terms](https://www.google.com/help/terms_maps-earth/) restrict bulk downloads. The kit exports KML for viewing there. See [data credits and resolution](Earth/SOURCES.txt). The global surface is for visualization. It has no scenery collisions or simulated runways.
-- **Local worlds** — Reforger keeps the active scenario's physical terrain. High-altitude tests wrap across its edges. The global route integrates velocity and ignores the repositioning. The start is a simulated reference point near Zemgale for LV Land and Mandurah for other maps including fictional Everon. These coordinates do not locate individual buildings in the game. No player geolocation is used.
+- **Start speed run** starts the engine, takes off vertically, transitions to forward flight and begins a supported climb to 2,100 m. Let the jet finish starting. The experiment accelerates to 4,520 mph. The pass counter advances when the jet crosses the date line during a run. The run temporarily raises short view distances to 6,500 m or the engine maximum, whichever is lower. Recovery restores the previous value unless you change it yourself.
+- **Z** brakes and starts recovery. **Left Ctrl** also throttles back. Allow time for the descent and wait for **Manual flight**. **F5** cancels an automatic departure before the speed run starts.
+- **Fly manually** opens flight controls. **F9** shows the chart. Pan to the map edges, zoom with the wheel, and close with **F8**. While piloting outside a speed run, pointing at a spot and pressing **F9** again requests a recon orbit there.
+- **Right-click or F11** opens the helmet view. Look down to see the terrain during a pass. The white cross is your view direction. The segmented amber cross shows the aircraft camera. See [Controls](#controls) for how to read the delay and limits.
 
-### Flying the F-35B in Arma
+Atlas is a flat 65.536 × 32.768 km equirectangular Reforger terrain with a 32 m height grid. [Natural Earth and Mapzen](Earth/SOURCES.txt) supply land colour, coastlines and relief. The geographic scale and heights are compressed independently. Flight distances use actual game metres. At top speed the full map width takes about 32.4 seconds. During the high-speed run the aircraft wraps across opposite edges, including the north and south edges. Ordinary free flight stays on the finite map.
+
+This is a flight range with a runway, lights, hangar, tower, vehicles and open terrain. There are no detailed cities, full-scale Earth curvature or baked ground AI routes. The terrain uses open data and requires no web connection or Google Earth viewer.
+
+### Flying the F-35B on other Arma maps
 
 1. Launch **2 → Skywatch → Fly route** for an automatic takeoff. Wait for forward flight with the nozzle straight, more than 30 m above the surface and over 35 m/s (68 kt). Press **F5** to take over. You can also fly manually in a local scenario with the ACM F-35B.
 2. In the F8 pilot controls, **X-15** enables the speed run at full power. It starts enabled. **Earth** adds sustained cruise above 30,000 m and turns on X-15 if necessary. Earth starts off. Leave it off for the normal heat limit. Disabling X-15 restores ACM throttle behavior after recovery.
@@ -31,7 +36,7 @@ The [X-15A-2 record](https://www.nasa.gov/wp-content/uploads/2023/04/sp-4518.pdf
 
 ## Skywatch · Everon Air Patrol
 
-A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow the helicopter's last delivery route and find the crew. This solo scenario uses the built-in Everon map. The launcher needs [ACM F-35B](https://reforger.armaplatform.com/workshop/6A213917891BFA8E), ACM Flight CORE and ACM Strike Package installed in the Omega Kit profile or packs directory. It loads those with Omega Kit and Omega Flight for this session only. Your normal mod list stays intact.
+A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow the helicopter's last delivery route and find the crew. This solo scenario uses the built-in Everon map. The launcher needs [ACM F-35B](https://reforger.armaplatform.com/workshop/6A213917891BFA8E), ACM Flight CORE and ACM Strike Package installed in the Omega Kit profile or packs directory. These load alongside your saved selection without changing it.
 
 **First flight** — Choose **Fly route** in the opening briefing. Give the engine time to start. The jet climbs from the apron and flies all five legs. Watch the upper-right display for your next clue and scan progress. Steer or press **F5** to take over. To resume, press **F8 → Skywatch / Briefing → Fly route**. You can also close the briefing and use the flight controls for a manual departure.
 
@@ -92,13 +97,15 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 | Taxi | With the engine running and gear down, stop on level ground. Choose **Taxi mode**, close F8, and use W or S. Release the key to brake. Stop and switch taxi mode off before flight. |
 | Panoramic cockpit display | Select **Open PCD** in F8. Pick one of the ten tabs above the live screen. The power-on test takes about seven seconds. The page name, remaining startup time and brightness appear at the top. Controls below the screen depend on the page. **Pilot controls** takes you back. |
 | Look around | While piloting, **right-click** or press **F11** to enter or exit the helmet. You can also open it with **F8 → Helmet**. Move the mouse to look up, behind or straight down. Scroll to zoom from 1x to 64x. **Delete** clears tracking, centres the view and resets zoom. |
+| Read the two crosses | The small **white +** follows your mouse immediately. The larger **amber cross** uses the ACM TACCAM sensor’s applied angles. The strip reports angular separation and estimated time to align at the current command. The estimate changes as you move or bank. **ALIGNED** means the directions agree to within 0.12 degrees. **LIMIT** means the requested direction is outside the sensor’s travel. **OFF SCREEN** pins the amber cross to the edge. **IN USE** leaves control with the other operator. **NO SENSOR** leaves only the white cross. |
+| Stabilize the view | During an orbit the view holds a direction in the world while the aircraft turns. Releasing **F10** keeps the last direction. Zoom changes magnification. **Delete** releases the lock and resets to forward at 1×. The aircraft camera can take a moment to catch up. The crosses show directions, independent of the weapon or its impact point. |
 | Fly in helmet view | **W / S** pitch down / up, **A / D** roll left / right and **Q / E** yaw left / right. Hold **Left Alt** and move the mouse to steer without panning off an F10 mark. Release Left Alt to look around. **Left Shift / Left Ctrl** change thrust. |
 | Start a recon orbit | As the pilot, press **F5** without an F10 mark, or select **F8 → Circle here**. From the ground, wait for **Starting → Climb → Recon**. The aircraft starts the engine if needed and climbs vertically before accelerating. Keep the space above the jet clear. |
 | Choose a recon area | Open **F9** or **F8 → Map orbit**. Point at the centre you want and press **F9** to confirm. **F8** closes the kit map without changing the route. Green shows the existing recon circle and orange previews the new one. You can choose the first area while parked or move it while flying. Your saved return pin stays separate. |
 | Inspect something while circling | Use **right-click / F11** and **F10** as usual. In **Recon**, marking, releasing or losing a contact leaves the flight path unchanged. Choose **F8 → Follow F10** to fly around the marked contact instead. **Circle here** or a new map centre returns to a fixed area. |
 | Orbit a target | With autopilot off, use **F10** in the helmet to mark a contact, then press **F5**. In flight this captures ground speed and altitude. **Orbit CW/CCW** shows direction, radius in metres, speed in knots and altitude in feet. |
 | Follow terrain | Open **F8 → Flight** and choose **AGL / Terrain**. In flight the switch captures current height above ground or water, with a 100 ft minimum. During departure it keeps the planned climb height. Choose **MSL / Sea level** to hold the current altitude above sea level. You can switch during an orbit without releasing F10 or restarting autopilot. |
-| Adjust an active orbit | Press **F8**. The controls replace Loadout in the middle column during startup, climb and either type of orbit. **Now** is measured and **Set** is requested. Click or hold **− / +** or scroll over a row. Radius moves to the next 25 m mark, ground speed to the next 5 kt and altitude to the next 100 ft in the selected mode. In AGL mode, **Now** can temporarily exceed **Set** as you cross a ridge. Choose **Clockwise** or **Anticlockwise** to reverse. Changes apply immediately. Closing F8 returns you to your previous helmet zoom in either type of orbit. |
+| Adjust an active orbit | Press **F8**. The controls replace Loadout in the middle column during startup, climb and either type of orbit. **Now** is measured and **Set** is requested. Click or hold **− / +** or scroll over a row. Radius moves to the next 25 m mark, ground speed to the next 5 kt and altitude to the next 100 ft in the selected mode. In AGL mode, **Now** can temporarily exceed **Set** as you cross a ridge. Choose **Clockwise** or **Anticlockwise** to reverse. Changes apply immediately. Closing F8 restores your scan direction and zoom. A centred F10 lock continues to follow the contact. |
 | Hold heading and altitude | After departure choose **F8 → Hold heading** to roll out on the current course. **Circle here**, **Map orbit** and **Follow F10** select a circle again. Press **F5** with the menu closed or use **Stop AP** to take over. |
 | Change a tracked orbit | In **Follow F10** mode, tap **F10** to release. The jet levels out on its current course and holds speed and altitude. Lock another mark to circle it. Losing a track has the same effect as releasing it. Leaving the helmet keeps the mark and orbit. Your manual settings carry over to the next F10 lock until you disengage autopilot. |
 | Change vision | In the helmet, press **N** for night vision and **N** again for the previous mode. **Left Ctrl + N** is the ACM nozzle shortcut. Press **Page Up** to cycle Normal, White Hot, Black Hot, Night Vision, then Normal. **Page Down** goes backwards. You can also use the **Vision** button on the F8 pilot panel. Switching in the helmet keeps zoom and F10 tracking. |
@@ -314,10 +321,13 @@ Reforger defines the normal firing rate in the [muzzle fire mode settings](https
 The Windows build used for development was 1.9.0.42. The launcher and add-on are ready to run from a checkout. Python 3.10 or newer is only needed to check, rebuild or package a change.
 
 ```powershell
+python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.23.zip
+python tools/build.py --zip Omega-Kit-3.24.zip
 ```
+
+The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.
 
 The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
 

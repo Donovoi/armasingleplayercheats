@@ -14,3 +14,8 @@
 *.cjs text eol=lf
 *.html text eol=lf
 *.css text eol=lf
+*.ttile binary
+*.terr binary
+*.edds binary
+*.ent text eol=lf
+*.layer text eol=lf

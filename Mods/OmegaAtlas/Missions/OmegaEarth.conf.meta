@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{72EF9596CA7BD822}Missions/OmegaEarth.conf"
+ Configurations {
+  CONFResourceClass PC {
+  }
+ }
+}

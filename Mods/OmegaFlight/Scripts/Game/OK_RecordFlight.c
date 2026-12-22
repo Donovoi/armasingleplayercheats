@@ -9,6 +9,35 @@ class OK_RecordFlight
  static OK_RecordFlight current;
  ref OK_WorldTrack earth=new OK_WorldTrack();
  bool enabled=true;
+ bool atlas,launchEast;
+ protected float previousDistance,rangeDistance;
+
+ // SetViewDistance changes the live renderer. Leave higher distances
+ // and settings changed by the player during the run alone.
+ protected void ExtendRange()
+ {
+  float desired=Math.Min(6500,GetGame().GetMaximumViewDistance());
+  float currentDistance=GetGame().GetViewDistance();
+  if (currentDistance<=0 || currentDistance>=desired) return;
+  previousDistance=currentDistance;
+  GetGame().SetViewDistance(desired);
+  rangeDistance=GetGame().GetViewDistance();
+ }
+
+ protected void RestoreRange()
+ {
+  if (previousDistance<=0) return;
+  if (GetGame() && GetGame().GetViewDistance()==rangeDistance)
+   GetGame().SetViewDistance(previousDistance);
+  previousDistance=0;
+ }
+
+ void ~OK_RecordFlight()
+ {
+  RestoreRange();
+ }
+ int passes;
+ float cruiseHeight;
  bool active,recover,braking,hot,latched,cruise;
  protected vector travel;
  protected SimulationState original;
@@ -41,9 +70,11 @@ class OK_RecordFlight
  {
   if (active && plane) earth.Write(plane.GetOrigin()[1]-sea,speed,true);
   Native();
+  RestoreRange();
   if (current==this) current=null;
   plane=null;
   active=false;
+  launchEast=false;
   pitch=0;roll=0;yaw=0;
  }
 
@@ -71,7 +102,21 @@ class OK_RecordFlight
   startY=pos[1]-sea;
   vector heading=vehicle.GetWorldTransformAxis(2);
   course=Math.Atan2(heading[0],heading[2]);
-  earth.Begin(startY,speed,course);
+  atlas=OK_Skywatch.current && OK_Skywatch.current.atlas;
+  passes=0;
+  cruiseHeight=CEILING;
+  if (atlas)
+  {
+   ExtendRange();
+   if (launchEast) course=90*Math.DEG2RAD;
+   launchEast=false;
+   cruiseHeight=2100;
+   // Terrain coordinates are a compressed projection. The velocity
+   // integrator still measures physical metres flown between crossings.
+   low="-32768 -600 -16384";
+   high="32768 8000 16384";
+  }
+  earth.Begin(startY,speed,course,atlas);
   vertical=body.GetVelocity()[1];
   bank=0;clock=0;distance=0;correction=0;extraTime=0;extraDistance=0;
   passed=speed>=ACMF_APEX_Atmosphere.SpeedOfSound(pos[1]);
@@ -88,7 +133,12 @@ class OK_RecordFlight
   {
    float a=low[i]+680;
    float b=high[i]-680;
-   if (pos[i]<a || pos[i]>b) at[i]=pos[i]-Math.Floor((pos[i]-a)/(b-a))*(b-a);
+   if (atlas)
+   {
+    a=low[i];b=high[i];
+    if (i==0 && (pos[i]<a || pos[i]>=b)) passes++;
+   }
+   if (pos[i]<a || pos[i]>=b) at[i]=pos[i]-Math.Floor((pos[i]-a)/(b-a))*(b-a);
   }
   if (at==pos) return;
   vector velocity=body.GetVelocity();
@@ -106,7 +156,7 @@ class OK_RecordFlight
   {Stop();return;}
   Physics body=jet.GetPhysics();
   bool full=c.nozzle.GetThrottleFraction()>=0.999;
-  if (!full && !active) latched=false;
+  if (!full && !active) {latched=false;launchEast=false;}
   braking=brake;
   bool live=enabled && full && !brake && !c.autoPilot && !c.exiting && !c.parking && c.drive.IsEngineOn() && Math.AbsFloat(c.nozzle.GetCurrentTiltAngle())<2 && (!c.taxi || !c.taxi.IsTaxiActive());
   vector pos=jet.GetOrigin();
@@ -208,8 +258,10 @@ class OK_RecordFlight
   }
 
   float level=Math.Clamp(clock/134,0,1);
-  float desired=startY+(CEILING-startY)*level*level*(3-2*level);
-  float rise=(CEILING-startY)*6*level*(1-level)/134;
+  float ascent=134;
+  if (atlas) {ascent=27;level=Math.Clamp(clock/ascent,0,1);}
+  float desired=startY+(cruiseHeight-startY)*level*level*(3-2*level);
+  float rise=(cruiseHeight-startY)*6*level*(1-level)/ascent;
   float target=rise+(desired-height)*0.45;
   // Allow enough vertical stopping distance before transferring back.
   if (recover)
@@ -229,9 +281,10 @@ class OK_RecordFlight
    horizon-=Math.Max(0,plane.GetWorld().GetSurfaceY(ahead[0],ahead[2])-sea);
    if (horizon<500) target=Math.Max(target,Math.Min(speed*0.62,130));
   }
-  target=Math.Min(target,(CEILING+180-height)*0.4);
+  target=Math.Min(target,(cruiseHeight+180-height)*0.4);
+  if (atlas && !recover && cruise && height<1570) target=Math.Max(target,Math.Min(155,(1570-height)*0.6));
   vertical+=Math.Clamp(target-vertical,-19*dt,19*dt);
-  if (height>=CEILING+200) vertical=Math.Min(vertical,0);
+  if (height>=cruiseHeight+200) vertical=Math.Min(vertical,0);
   vertical=Math.Clamp(vertical,-speed*0.72,speed*0.72);
   float horizontal=Math.Sqrt(Math.Max(1,speed*speed-vertical*vertical));
   float fraction=speed/PEAK;
@@ -258,8 +311,8 @@ class OK_RecordFlight
   buffet=Math.Clamp(1-Math.AbsFloat(mach-1)/0.23,0,1);
   // Gameplay load meter, not a material temperature or a damage prediction.
   float loading=fraction*fraction*fraction*(1+Math.Clamp((30000-height)/8000,0,4));
-  // Optional sustained cruise only in the thin air of the globe test.
-  if (earth.endurance && height>=30000) loading=0.15;
+  // Atlas scales the endurance threshold to the compressed terrain.
+  if (earth.endurance && (height>=30000 || (atlas && height>=1400))) loading=0.15;
   heat=Math.Clamp(heat+dt*(loading*0.019-0.003),0,1);
   if (heat>=1) {hot=true;Recover();}
  }

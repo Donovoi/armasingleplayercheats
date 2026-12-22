@@ -50,7 +50,7 @@ class OK_Packs
   string id=ids[i];
   if (!Installed(i)) return "Missing";
   if (!enabled.Contains(id)) return "OFF";
-  if (!active.Contains(id)) return "Restart";
+  if (!active.Contains(id)) return "Relaunch";
   return "ON";
  }
 
@@ -73,6 +73,14 @@ class OK_Packs
   return complete;
  }
 
+ int Pending()
+ {
+  int count=0;
+  foreach (int i,string id : ids)
+   if (enabled.Contains(id) && !active.Contains(id) && Installed(i)) count++;
+  return count;
+ }
+
  void SetAll(OK_Kit kit,bool turnOn)
  {
   if (!kit.Local()) return;
@@ -85,9 +93,10 @@ class OK_Packs
   }
   int skipped=ids.Count()-choices.Count();
   if (!Save(kit,choices)) return;
-  if (!turnOn) kit.Notice("All packs off. Restart to unload Workshop mods.");
-  else if (skipped>0) kit.Notice(string.Format("%1 selected, %2 missing. Restart to load.",choices.Count(),skipped));
-  else kit.Notice("All packs selected. Restart to load new mods.");
+  if (!turnOn) kit.Notice("All packs hidden. Quit Arma and reopen Omega Kit to unload optional mods.");
+  else if (kit.stock.packs.Pending()>0) kit.Notice("Saved. Quit Arma completely and reopen Omega Kit to load new packs.");
+  else if (skipped>0) kit.Notice(string.Format("%1 selected, %2 missing.",choices.Count(),skipped));
+  else kit.Notice("All selected packs are loaded.");
  }
 
  void Toggle(OK_Kit kit,int i)
