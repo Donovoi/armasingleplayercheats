@@ -26,7 +26,11 @@ modded class SCR_PlayerController
   ChimeraCharacter soldier = ChimeraCharacter.Cast(GetControlledEntity());
   if (!soldier || !soldier.GetCharacterController() || soldier.GetCharacterController().IsDead())
   {
-   if (m_OK_Kit) m_OK_Kit.Release();
+   if (m_OK_Kit)
+   {
+    if (m_OK_Kit.player) m_OK_Kit.Release();
+    m_OK_Kit.air.UpdateZones(timeSlice);
+   }
    return;
   }
   if (!m_OK_Kit) m_OK_Kit = new OK_Kit();
@@ -55,6 +59,7 @@ class OK_Kit
  ref OK_Pace pace=new OK_Pace();
  ref OK_Disposable disposable=new OK_Disposable();
  ref OK_Carry carry=new OK_Carry();
+ ref OK_BagFill batch=new OK_BagFill();
  ref OK_Support team = new OK_Support();
  ref OK_WeaponOptions handling=new OK_WeaponOptions();
  ref OK_HeadLock lockOn = new OK_HeadLock();
@@ -63,6 +68,7 @@ class OK_Kit
  bool open, assigning, ready;
  int tab;
  ref OK_Orders orders=new OK_Orders();
+ ref OK_AirSupport air=new OK_AirSupport();
  bool protectedByKit;
  ChimeraCharacter player;
  ref OK_Stock stock;
@@ -208,17 +214,21 @@ class OK_Kit
   if (player && protectedByKit && player.GetDamageManager())
    player.GetDamageManager().EnableDamageHandling(true);
   protectedByKit = false;
+  walkGuard=2;
   lockOn.Reset();
   handling.Release();
   pace.Release();
   skill.Release();
   disposable.Release();
+  batch.Clear();
   carry.Release();
   team.Release();
   orders.Clear();
+  air.Clear();
   hud.Clear();
   field.Restore();
   field.ClearSupply();
+  field.ResetLanding();
   player = null;
   Close();
  }
@@ -227,6 +237,8 @@ class OK_Kit
  {
   if (open && Local()) lockOn.BlockClick(player);
   placement.Cancel();
+  air.confirm=false;
+  air.preview=null;
   open = false;
   assigning=false;
   tab=0;
@@ -253,12 +265,58 @@ class OK_Kit
   panel.Draw(this);
  }
 
+ // An optional aircraft addon can supply its active F10 designation.
+ bool AirWaiting() {return false;}
+ bool AirLock(out vector point,out IEntity subject) {return false;}
+
  string LauncherInfo()
  {
   return "";
  }
 
  string launcherNote;
+
+ // Only register these keys during idle on-foot play. Wait for a neutral
+ // frame after leaving another context so a held zoom key cannot carry over.
+ protected int walkGuard=2;
+ protected bool walkHeld;
+
+ protected bool WalkPressed(InputManager input,string action)
+ {
+  return input.GetActionTriggered(action) || input.GetActionValue(action)>0.5;
+ }
+
+ protected void WalkKeys(InputManager input,bool available)
+ {
+  CharacterControllerComponent cc=player.GetCharacterController();
+  if (!cc || !available || player.IsInVehicle()) {walkGuard=2;return;}
+  bool busy=cc.IsWeaponRaised() || cc.IsWeaponADS() || cc.GetWeaponADSInput() || cc.IsReloading() || cc.IsChangingItem();
+  if (cc.IsUsingItem() || cc.IsChangingFireMode() || cc.IsGadgetInHands() || cc.IsFocusMode()) busy=true;
+  if (cc.IsUnconscious() || cc.IsSwimming() || cc.IsClimbing() || lockOn.active) busy=true;
+  if (input.GetActionTriggered("MouseRight") || input.GetActionTriggered("MouseLeft") || input.GetActionValue("CharacterFire")>0) busy=true;
+  if (busy || (cc.GetInputContext() && cc.GetInputContext().IsWeaponADS()))
+  {
+   walkGuard=2;
+   return;
+  }
+  input.ActivateContext("OK_WalkContext");
+  bool more=WalkPressed(input,"OK_SpeedUp") || WalkPressed(input,"OK_PadUp");
+  bool less=WalkPressed(input,"OK_SpeedDown") || WalkPressed(input,"OK_PadDown");
+  bool pressed=!walkHeld && more!=less;
+  walkHeld=more || less;
+  if (walkGuard>0) {walkGuard--;return;}
+  if (!pressed) return;
+  int previous=pace.level[0];
+  if (more) pace.Adjust(61);
+  else pace.Adjust(60);
+  if (pace.level[0]!=previous)
+  {
+   pace.Update(player,0);
+   Save();
+  }
+  welcome=0;
+  Notice("Walk speed    /    "+pace.Display(0));
+ }
 
  void Tick(ChimeraCharacter ch, float dt)
  {
@@ -272,6 +330,7 @@ class OK_Kit
   }
   bool blockingClick=lockOn.BeginFrame(ch,dt,open || placement.overhead);
   Protect();
+  field.WatchLanding(this,dt);
   field.Cloak(this,dt);
   IEntity placeable=OK_Placeable.Held(ch);
   if (placeable) handling.Release();
@@ -281,6 +340,9 @@ class OK_Kit
   skill.Update(player,dt);
   reinforcements.Update(this,dt);
   orders.Update(this,dt);
+  air.Update(this,dt);
+  if (open && tab==2) panel.UpdateAir(this);
+  batch.Update(this,dt);
   carry.Update(player,dt);
   disposable.Update(this,dt);
   if (infinite && !placeable) field.Supply(ch,dt);
@@ -314,10 +376,12 @@ class OK_Kit
    kitMap=false;
   }
   else if (mapFrames<8) mapFrames++;
+  if (onMap || placement.site) walkGuard=2;
   if (!input || (!onMap && GetGame().GetMenuManager().IsAnyMenuOpen()) || GetGame().GetMenuManager().IsAnyDialogOpen() || input.IsContextActive("CutsceneContext"))
   {
    lockOn.Reset();
    handling.RestoreAim();
+   walkGuard=2;
    hud.Hide();
    if (open || placement.site || messageTime > 0) Close();
    return;
@@ -365,6 +429,7 @@ class OK_Kit
   nativePlacement.Update(this,placeable,dt);
   if (placeable) launcherNote=nativePlacement.hint;
   bool canAim=!placeable && !open && !blockingClick && !toggle && launcherNote.IsEmpty() && !OK_Field.InventoryActive();
+  WalkKeys(input,canAim);
   if (canAim && (headLock || lockOn.rapidFire)) lockOn.Controls(this,dt,input);
   else lockOn.Reset();
   if (!open && !toggle) handling.Stabilize(lockOn.target!=null);
@@ -554,7 +619,7 @@ class OK_Kit
     if (player.GetDamageManager())
     {
      player.GetDamageManager().FullHeal(false);
-     Notice("Full heal applied");
+     if (!field.RecoverLanding(this)) Notice("Full heal applied");
     }
     return;
    case 5:

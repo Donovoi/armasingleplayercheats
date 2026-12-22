@@ -14,6 +14,33 @@ class OK_WorldTrack
  protected float lastCourse;
  ref array<vector> trail={};
  protected float lastMark;
+ bool compressed;
+ vector localKm;
+ ref array<vector> recent={};
+ protected float nextFix;
+ protected float lastLocal;
+ int revision;
+
+ // Atlas is a 65.536 x 32.768 km projection. Use the actual terrain
+ // coordinates there, including a wrap, instead of a virtual ground track.
+ protected void AtlasFix(vector pos)
+ {
+  lat=pos[2]*180.0/32768;
+  lon=pos[0]*360.0/65536;
+  radial=Normal(lat,lon);
+ }
+
+ void Position(vector pos)
+ {
+  if (!compressed || elapsed<nextFix) return;
+  nextFix=elapsed+0.1;
+  AtlasFix(pos);
+  heading=lastCourse*Math.RAD2DEG;
+  if (trail.Count()>=360) trail.RemoveOrdered(0);
+  if (!trail.IsEmpty() && vector.Dot(trail[trail.Count()-1],radial)<0.95) trail.Clear();
+  trail.Insert(radial);
+  revision++;
+ }
 
  // Work on unit vectors so that a level course follows a great circle
  // across the date line and either pole without losing a quadrant.
@@ -34,13 +61,27 @@ class OK_WorldTrack
   return sign+whole.ToString()+"."+fraction.ToString(5);
  }
 
- void Begin(float height,float speed,float course,bool atlas=false)
+ void Begin(float height,float speed,float course,bool atlas=false,vector pos=vector.Zero)
  {
-  lat=-32.526;lon=115.722;
-  string terrain=GetGame().GetWorldFile();
-  terrain.ToLower();
-  if (terrain.Contains("lvland") || terrain.Contains("zemgale"))
-  {lat=56.65;lon=23.72;}
+  compressed=atlas;
+  nextFix=0;
+  revision++;
+  localKm=vector.Zero;
+  lastLocal=0;
+  recent.Clear();
+  recent.Insert(vector.Zero);
+  lat=0;
+  lon=0;
+  ChimeraWorld world=GetGame().GetWorld();
+  if (atlas) AtlasFix(pos);
+  else if (world && world.GetTimeAndWeatherManager())
+  {
+   // Use the scenario's configured sun and weather location as the
+   // reference for a regular terrain. Continue over artificial map wraps.
+   BaseTimeAndWeatherManagerEntity weather=world.GetTimeAndWeatherManager();
+   lat=Math.Clamp(weather.GetCurrentLatitude(),-90,90);
+   lon=weather.GetCurrentLongitude();
+  }
   timeRemainder=0;kmRemainder=0;
   elapsed=0;groundKm=0;interval=0;east=0;north=0;
   heading=course*Math.RAD2DEG;
@@ -77,6 +118,15 @@ class OK_WorldTrack
  {
   if (interval<=0 || (!flush && interval<0.5)) return;
   float leg=Math.Sqrt(east*east+north*north);
+  localKm+=Vector(east,0,north)*0.001;
+  if (compressed)
+  {
+   lastCourse=Math.Atan2(east,north);
+   groundKm+=leg*0.001;
+   interval=0;east=0;north=0;
+   return;
+  }
+  revision++;
   float arc=leg/RADIUS;
   float bearing=Math.Atan2(east,north);
   float delta=bearing-lastCourse;
@@ -94,6 +144,12 @@ class OK_WorldTrack
   float total=groundKm+km;
   kmRemainder=(total-groundKm)-km;
   groundKm=total;
+  if (groundKm-lastLocal>=0.5)
+  {
+   if (recent.Count()>=200) recent.RemoveOrdered(0);
+   recent.Insert(localKm);
+   lastLocal=groundKm;
+  }
   if (groundKm-lastMark>=25)
   {
    if (trail.Count()>=1700) trail.RemoveOrdered(0);

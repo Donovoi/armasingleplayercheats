@@ -61,6 +61,29 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.27 checks
+
+1. Search for AK105 variants. Hover the longest names, check adjacent cards and the footer, then right-click for details. Sort by name, type, calibre and pack, reverse each sort and restore Default. Compare full results across pages and filters.
+2. Try Add all without a backpack, then equip one and turn on Bottomless pack. Confirm a small filtered batch, change pages, cancel a larger job and repeat a completed job. Test a category with no portable items.
+3. With your weapon lowered and menus closed, tap and hold each keyboard or keypad plus and minus. Check the speed notice and that aiming, reloading, a held item, map, menus and driving do not change speed.
+4. On a disposable save, call air support on a point and a moving contact. Check both helicopter types, recall, abort, the strike countdown, map rings, protected and unprotected units, lingering damage, clearing and expiry.
+5. Board wearing lowered NVGs. Test N, Page Up/Down, F8, zoom and F10 through the cockpit and helmet. Check all six views, goggles, canopy visibility, third person and dismount. Lose a moving track, change its path and restore the sight. A held mark should keep the orbit stable, inhibit linked shots and return smoothly to the original contact.
+6. Check the globe and local trail in an ordinary scenario and Atlas. During a recon orbit compare actual AI counts and markers near a distant site before and after watching it. Leave the aircraft, then check observer cleanup.
+7. With god mode on, leave an airborne F-35 over open ground. Check a normal landing, a deliberately injected below-ground position during descent, and F4 after the automatic watch has ended.
+
+### Observed in 3.27
+
+Isolated Reforger 1.9.0.42 diagnostic sessions used scripted actions and game screenshots. The diagnostic scripts are excluded from the release.
+
+- The four sort options in both directions matched an independent ordering of all 4,811 entries. Checked the menu at 1280 by 720 and 1920 by 1080, including long RHS names. A filtered AK105 batch placed 20 items after browsing away. The weapons batch placed all 750. With all packs selected the full run left 1,980 distinct items in the pack from 2,060 portable candidates. The repeat added zero, counted 1,980 existing and skipped 80. Inventory restrictions and automatic removal by the game can change these totals.
+- Scripted input events stepped Normal to 2x to 4x and back. Holding for six frames gave one step. A raised weapon and the open menu blocked changes. Physical key presses were not automated.
+- Checked conventional damage, both helicopter variants engaging and recall. Cancelled the simulated nuclear countdown, then ran a separate blast, viewed the map rings, checked damage outside the blast and god mode protection, cleared a zone and accelerated the last expiry check. The entire ten-minute timer was not timed in real time.
+- WCS goggles started lowered on foot and stayed raised while piloting, including a separate activation request. All six cockpit and F11 views rendered at night. The first thermal test exposed an opaque canopy. The repeat showed the scene through the visor and restored the instrument panel on leaving thermal. RHS and ACM guards compiled, but were not separately tested with worn devices.
+- A scripted interruption of the sight check while a tanker reversed produced about 14.3 m of prediction error after eight seconds. After the signal returned, the same contact tracked with zero measured error within 1.2 seconds. This exercised loss and recovery logic, not specific rendered cloud layers.
+- A synthetic flight vector and mapped Atlas positions drove the actual HUD in Skywatch. The local trail advanced and Atlas longitude moved from west to east. That test did not fly a full route at peak throttle.
+- In Combat Ops Everon the test held the ACM aircraft at a fixed airborne position and set the recon centre about 3.2 km away. The number of AI characters within 500 m of the centre went from zero to 36 in one run. With the saved Workshop selection a second run reached 34 and still had 32 during a 16x F11 scan and an F10 object lock at 3,206 m. Both dynamic areas and the extra observer cleared after leaving the jet. These counts depend on the mission. The HUD keeps at most 24 candidates and suppresses overlapping labels.
+- A 320 m exit with protection landed normally. A separate test forced the pilot to the reported below-ground Everon position during descent, then again after landing. Automatic recovery and F4 both restored a visible scene and a conscious pilot within 0.01 m of terrain after settling. The original collision failure was not reliably reproducible.
+
 ## 3.26 checks
 
 1. In the ACM F-35B open F11 with Zoom detail on. Centre a parked vehicle about 120 m away and zoom to 64x. Compare the door, tyres and fittings in SCAN, after F10 locks and after F10 releases. Check DETAIL stays visible and the image keeps its scale without a lock.

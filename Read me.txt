@@ -1,4 +1,4 @@
-OMEGA KIT 3.26    /    Arma Reforger for Windows
+OMEGA KIT 3.27    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -75,10 +75,25 @@ for your results, replay from the air, or keep flying.
 
 BROWSING AND SPAWNING
 
-Hover or select for a summary. Right-click for details and ammunition.
+Click Name, Type, Calibre or Pack above the pictures. Click the active
+option again to reverse the order. Default restores the original order.
+Your choice carries across categories and searches in this session.
+Type groups weapons by gun class and people by role. Calibre sorts
+weapons and ammunition by size. Items without a size come last.
+
+Hover or select a card to see its name and summary at the bottom of F8.
+Right-click for details and ammunition.
 Use the arrows or wheel to change ammo and click Add this ammo.
 Acronyms opens the glossary. Esc or right-click returns to your search.
 Double-click a card to do the same thing as Enter.
+
+Equip a backpack and enable Team > Bottomless pack. Select Weapons,
+Attachments or another category. For all portable items, select All.
+The button between Previous and Next includes every page. Search or
+browse a pack to narrow it down. Confirm to start and click Stop to end
+early. The kit adds one of each item missing from the backpack. It skips
+unavailable items and never drops the extras nearby. Large batches can
+slow Arma and increase save size. Opening inventory pauses the batch.
 
 Search F35 or select Aircraft to find the ACM and Driftusy fighters.
 Right-click a jet for the Flight instruments switch. The upper left
@@ -128,7 +143,19 @@ ACM F-35B LIGHTNING II
   sensitivity. Release after scrolling to stay in the helmet.
   Tap N in the cockpit or F11 to toggle pilot night vision. It stays
   on when switching between the two views. No inventory item is needed.
+  Page Up or Page Down cycles Normal, White Hot, Black Hot, Green NV,
+  Low Light and IR Contrast. F8 > Vision cycles them too. N toggles the
+  last enhanced view. ACM, WCS and RHS goggles stay off while piloting.
+  Use N again on foot if you want your goggles back on.
   Left Ctrl + N is ACM's nozzle control.
+  Thermal gives a clear visor view with flight instruments. Switch to
+  Normal, Green NV or Low Light to see the physical cockpit again.
+  To observe a distant area, circle it with F5 and the F9 map, hold
+  the F11 cross on the terrain or lock a point with F10. Allow a few
+  seconds for patrols. The scenario still decides who spawns there.
+  After an airborne exit the kit checks for a fall through the terrain.
+  Recovery moves you back to the surface. You still need protection
+  to survive a high fall without a parachute.
   Fly with W/S for pitch, A/D for roll and Q/E for yaw. Hold Left Alt
   to steer with the mouse while keeping a locked mark in view.
   As pilot, press F5 without an F10 lock to start recon, or choose
@@ -164,9 +191,8 @@ ACM F-35B LIGHTNING II
   ahead, climbs early and descends gradually. NOW can rise above SET.
   Allow extra height for sharp ridges, turns and high speeds. Trees,
   buildings and other objects are outside the terrain scan.
-  In F11 press Page Up to cycle Normal, White Hot, Black Hot, Night Vision
-  and back to Normal. Page Down reverses the order. Switching keeps zoom
-  and F10 tracking. The F8 pilot panel also has a Vision button.
+  Switching sensor modes keeps your zoom and F10 tracking.
+  Third-person chase view uses normal colours.
   At 8x or higher, DETAIL brings the camera closer to the surface
   under the centre cross. Tap F10 to lock or release. Free look
   keeps the same detail. Objects at the edges can shift as you pan.
@@ -187,7 +213,9 @@ ACM F-35B LIGHTNING II
   or SENSOR LOCK and for the bay to open if needed. Left-click once.
   The bomb follows the marked point or moving contact even if you
   release F10 after the drop. Missiles use the same controls.
-  MASKED means the view is blocked. Terrain can still stop a shot.
+  PREDICT and GPS HOLD keep the last track and orbit when sight is lost.
+  REACQUIRING brings the camera back to the same contact. Wait for TRACK
+  or SENSOR LOCK before firing. F10 releases the mark at any time.
   F8 > F10 bombs, F10 missiles and Infinite stores start on when you
   board. Toggle the links separately to use normal ACM behaviour.
   The helmet controls apply only to the ACM F-35B in single player.
@@ -239,7 +267,7 @@ FIELD CONTROLS
   F1   Toggle damage protection for your soldier
   F2   Refill magazines, RPG and GL reserves and the WCS Javelin
   F3   Toggle unlimited stamina
-  F4   Fully heal your soldier
+  F4   Fully heal and recover if stuck far below terrain
   F5   Give yourself a spare matching the loaded magazine
 
 Infinite items replaces used supplies when there is room. Items dropped
@@ -261,9 +289,13 @@ TEAM
                      rocket pods.
   Bottomless pack    Equip a backpack. Its contents stop using weight and
                      space while enabled. The pack itself keeps its weight.
-                     Items must still fit individually. Normal slots,
-                     attachment rules and item restrictions still apply.
+                     Single-item transfers use normal fit checks. Slot and
+                     attachment rules still apply.
                      Lighten the load before switching back or removing it.
+  Walk speed keys    On foot, lower your weapon and tap + or - on the
+                     number row or keypad. Check the notice on screen.
+                     These keys pause during weapon use, in menus, in
+                     vehicles and while using sights or gadgets.
   Movement speed     Use minus and plus beside Me, My faction or Enemies.
                      Choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x.
                      Reset all speeds returns everyone to Normal.
@@ -306,6 +338,26 @@ In Crosshair mode, adjust the circle with minus and plus. The radius
 ranges from 2% to 50% of the shorter side of your screen. Default is 10%.
 Full screen removes the limit. Show radius only controls the drawing.
 Nearest to me ignores the circle and can turn you towards a target behind you.
+
+AIR SUPPORT
+
+Aim before opening F8 > Orders > Air support. In the F-35B open Item menu
+first. Use a confirmed F10 mark, the centre of your view or an F6 pin.
+Check the coordinates. Save first if mission objectives are nearby.
+
+  HE strike          Three explosive rounds after 3 seconds. Stay at
+                     least 35 m away. Abort cancels pending rounds.
+  Cover mark         Send the attack helicopter to the marked area.
+  Cover me           Bring the same gunship with you. Recall to dismiss.
+                     Uses an AH-64D if loaded, otherwise an armed UH-1H.
+  Nuclear            Confirm, then allow 8 seconds. Abort before impact.
+                     F9 shows the 250 m blast and 400 m radiation zone.
+                     All sides are at risk. God mode still applies.
+  Clear radiation    End all zones early. Otherwise each lasts 10 minutes.
+
+On regular speed runs the globe starts at the scenario's weather
+coordinates. The closer chart has a moving route and a 10 km grid.
+Atlas uses your actual position on its scaled terrain.
 
 AI ORDERS
 

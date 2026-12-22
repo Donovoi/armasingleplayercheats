@@ -87,6 +87,22 @@ modded class ACM_ATS_GimbalComponent
  }
 }
 
+// ACM polls the worn helmet independently of the aircraft. Let its normal
+// removal path release the old display and listeners until the pilot exits.
+modded class ACM_HelmNachtsichtComponent
+{
+ protected override bool AufDemKopf()
+ {
+  if (OK_Flight.OwnsVision(OK_Flight.visionPilot)) return false;
+  return super.AufDemKopf();
+ }
+
+ protected override void OnSchalten()
+ {
+  if (!OK_Flight.OwnsVision(OK_Flight.visionPilot)) super.OnSchalten();
+ }
+}
+
 class OK_Helmet
 {
  protected CameraBase camera,previous;
@@ -118,27 +134,33 @@ class OK_Helmet
  protected int applied,vision;
  protected float gainTime,baseExposure;
  protected bool wasVision,wasNight;
- protected int beforeNight;
+ protected int preferredVision=3;
+ protected static const int MODE_COUNT=6;
  protected bool wasView,wasRight,rightUsed=true;
  protected int buttonGuard=2;
  bool detail=true;
  bool closeView;
 
- bool Thermal() {return vision==1 || vision==2;}
+ bool Thermal() {return vision==1 || vision==2 || vision==5;}
 
  string VisionLabel()
  {
   if (vision==1) return "WHITE HOT";
   if (vision==2) return "BLACK HOT";
-  if (vision==3) return "NIGHT VISION";
+  if (vision==3) return "GREEN NV";
+  if (vision==4) return "LOW LIGHT";
+  if (vision==5) return "IR CONTRAST";
   return "NORMAL";
  }
 
  void CycleVision(int direction)
  {
-  int previousMode=vision;
-  vision=(vision+direction+4)%4;
-  if (vision==3) beforeNight=previousMode;
+  vision=(vision+direction+MODE_COUNT)%MODE_COUNT;
+  if (vision!=0 && preferredVision!=vision)
+  {
+   preferredVision=vision;
+   SavePreferences();
+  }
  }
 
  void ToggleDetail()
@@ -147,8 +169,16 @@ class OK_Helmet
   SavePreferences();
  }
 
+ protected void RestoreVisor()
+ {
+  if (!visorMask) return;
+  Unmask(true);
+  visorMask=false;
+ }
+
  protected void ReleaseVision()
  {
+  RestoreVisor();
   if (visionWorld && visionId>=0)
   {
    visionWorld.SetCameraPostProcessEffect(visionId,VISION_SLOT,PostProcessEffectType.None,string.Empty);
@@ -161,27 +191,29 @@ class OK_Helmet
 
  protected void UpdateVision(OK_Kit kit,InputManager input,float dt)
  {
-  // N belongs to the pilot. Thermal palettes and their keys stay on F11.
+  // One pilot display mode shared by first-person cockpit and helmet.
   bool night=input.GetActionValue("OK_HelmetNight")>0.5;
   SCR_CharacterControllerComponent pilot=SCR_CharacterControllerComponent.Cast(kit.player.GetCharacterController());
   bool onboard=pilot && !pilot.IsInThirdPersonView();
-  bool nextMode=camera && input.GetActionValue("OK_VisionNext")>0.5;
-  bool prevMode=camera && input.GetActionValue("OK_VisionPrev")>0.5;
+  bool nextMode=(camera || onboard) && input.GetActionValue("OK_VisionNext")>0.5;
+  bool prevMode=(camera || onboard) && input.GetActionValue("OK_VisionPrev")>0.5;
   // Left Ctrl + N is ACM's native nacelle command. Releasing Ctrl
   // first must not turn a held N into another press.
   if ((camera || onboard) && night && !wasNight && buttonGuard==0 && input.GetActionValue("ACM_ThrustDown")<=0.5 && !input.GetActionTriggered("ACM_ToggleNacelles"))
   {
-   if (vision==3) vision=beforeNight;
-   else {beforeNight=vision;vision=3;}
+   if (vision!=0) vision=0;
+   else vision=preferredVision;
+   if (!camera) kit.Notice("Pilot vision    /    "+VisionLabel());
   }
   else if (!wasVision && nextMode!=prevMode)
   {
    if (nextMode) CycleVision(1);
    else CycleVision(-1);
+   if (!camera) kit.Notice("Pilot vision    /    "+VisionLabel());
   }
   wasNight=night;
   wasVision=nextMode || prevMode;
-  if (vision==0 || (!camera && (!onboard || vision!=3)))
+  if (vision==0 || (!camera && !onboard))
   {
    if (applied!=0) ReleaseVision();
    return;
@@ -197,21 +229,23 @@ class OK_Helmet
    if (!visionWorld) baseExposure=world.GetCameraHDRBrightness(id);
    visionWorld=world;
    visionId=id;
-   if (vision==3)
+   if (!Thermal())
    {
-    world.SetCameraPostProcessEffect(id,VISION_SLOT,PostProcessEffectType.Colors,NV_COLOR);
+    if (vision==3) world.SetCameraPostProcessEffect(id,VISION_SLOT,PostProcessEffectType.Colors,NV_COLOR);
+    else world.SetCameraPostProcessEffect(id,VISION_SLOT,PostProcessEffectType.None,string.Empty);
     gainTime=0;
    }
    else
    {
     string palette=SOKA_Sicht.TI_WEISS;
     if (vision==2) palette=SOKA_Sicht.TI_SCHWARZ;
+    if (vision==5) palette=SOKA_Sicht.TI_WEISS_H2;
     world.SetCameraPostProcessEffect(id,VISION_SLOT,PostProcessEffectType.ThermalImaging,palette);
     world.SetCameraHDRBrightness(id,0.35);
    }
    applied=vision;
   }
-  if (vision!=3) return;
+  if (Thermal()) return;
   gainTime-=dt;
   if (gainTime>0) return;
   gainTime=0.4;
@@ -221,6 +255,7 @@ class OK_Helmet
   float day=Math.Clamp(baseExposure*1.3,0.06,0.27);
   float gain=Math.Lerp(22,15,Math.Clamp(light/0.13,0,1));
   if (light>0.13) gain=Math.Lerp(15,day,Math.Clamp((light-0.13)/0.17,0,1));
+  if (vision==4) gain=Math.Lerp(day,gain,0.65);
   world.SetCameraHDRBrightness(id,gain);
  }
 
@@ -229,10 +264,13 @@ class OK_Helmet
   if (!FileIO.FileExists(MOUSE_FILE)) return;
   FileHandle file=FileIO.OpenFile(MOUSE_FILE,FileMode.READ);
   if (!file) return;
-  string speed,scale,quality;
+  string speed,scale,quality,savedVision;
   file.ReadLine(speed);
   file.ReadLine(scale);
   file.ReadLine(quality);
+  file.ReadLine(savedVision);
+  int mode=savedVision.ToInt();
+  if (mode>0 && mode<MODE_COUNT) preferredVision=mode;
   file.Close();
   int index=speed.ToInt();
   if (index>=0 && index<=6 && speed==index.ToString()) speedIndex=index;
@@ -249,10 +287,11 @@ class OK_Helmet
   else file.WriteLine("0");
   if (detail) file.WriteLine("1");
   else file.WriteLine("0");
+  file.WriteLine(preferredVision.ToString());
   file.Close();
  }
 
- bool CanCue() {return locked && missing<=0 && (!entityTrack || target);}
+ bool CanCue() {return locked && !Memory() && (!entityTrack || target);}
 
  void ChangeSpeed(int direction=0)
  {
@@ -285,6 +324,7 @@ class OK_Helmet
  protected bool savedSteering;
  protected ref set<IEntity> masked=new set<IEntity>();
  protected float maskTime;
+ protected bool visorMask;
 
  // A long near plane cuts holes in the runway. Suppress just the visible
  // models belonging to this jet. Leave trace flags and physics intact.
@@ -502,6 +542,13 @@ class OK_Helmet
   if (sensor) sensor.OK_Drop();
   sensor=null;
   target=null;
+  operatorSeat=null;
+  correction=0;
+  clearTime=0;
+  retryPod=0;
+  podLinked=false;
+  drift=vector.Zero;
+  lastFix=vector.Zero;
   entityTrack=false;
   locked=false;
   checkTime=0;
@@ -658,6 +705,13 @@ class OK_Helmet
   return fraction<1;
  }
 
+ bool GroundView(out vector hit)
+ {
+  if (!camera || !aircraft) return false;
+  IEntity subject;
+  return SampleSight(Eye()+camera.GetTransformAxis(2)*RANGE,hit,subject);
+ }
+
  protected void Note(string text)
  {
   message=text;
@@ -728,44 +782,141 @@ class OK_Helmet
   missing=0;
   messageTime=0;
   sensor=ACM_ATS_GimbalComponent.FindOnAircraft(aircraft);
+  operatorSeat=kit.player;
+  lastFix=point;
+  drift=ReadVelocity();
   if (sensor) sensor.OK_Cue(kit.player,point,target);
+  podLinked=sensor && sensor.OK_Tracking();
+  retryPod=1;
+ }
+
+ // The camera and orbit can hold a coordinate without a fresh optical
+ // solution. Only accept fixes from the original entity or the pinned point.
+ protected vector lastFix,drift;
+ protected float correction,clearTime,retryPod;
+ protected bool podLinked;
+ protected ChimeraCharacter operatorSeat;
+
+ bool Memory() {return missing>0 || correction>0;}
+
+ protected vector ReadVelocity()
+ {
+  if (!target || !target.GetPhysics()) return vector.Zero;
+  vector velocity=target.GetPhysics().GetVelocity();
+  // Ignore discontinuities from teleports and physics resets.
+  if (velocity.LengthSq()>160000) return vector.Zero;
+  return velocity;
+ }
+
+ // Coast for eight seconds, then ease to a stop over four more. Integrate
+ // from the saved fix so a frame hitch cannot accumulate position error.
+ protected float CoastTime()
+ {
+  if (missing<=8) return missing;
+  float tail=Math.Min(missing-8,4);
+  return 8+tail-tail*tail/8;
+ }
+
+ vector TrackVelocity()
+ {
+  if (!locked) return vector.Zero;
+  return drift*Math.Clamp((12-missing)*0.25,0,1);
+ }
+
+ protected bool VisibleFix(vector candidate)
+ {
+  float range=vector.Distance(candidate,Eye());
+  if (range<NEAR || range>RANGE) return false;
+  vector obstacle;
+  IEntity blocker;
+  if (!SampleSight(candidate,obstacle,blocker)) return true;
+  if (target && blocker==target) return true;
+  return vector.Distance(obstacle,candidate)<=0.8;
  }
 
  void Follow(float dt)
  {
-  bool lost=entityTrack && (!target || target.IsDeleted());
-  if (!lost && target) point=target.CoordToParent(anchor);
-  vector direction=point-Eye();
-  float range=direction.Length();
-  if (range<NEAR || range>RANGE) lost=true;
-  checkTime-=dt;
-  if (!lost && checkTime<=0)
-  {
-   checkTime=0.1;
-   vector obstruction;
-   IEntity blocker;
-   if (SampleSight(point,obstruction,blocker) && (!target || target!=blocker) && vector.Distance(obstruction,point)>0.8)
-   {
-    if (missing<=0) missing=0.01;
-   }
-   else missing=0;
-  }
-  if (missing>0) missing+=dt;
-  if (lost || missing>0.55)
+  if (!locked) return;
+  if (!aircraft || (entityTrack && (!target || target.IsDeleted())))
   {
    ClearTrack();
    Note("TRACK LOST");
    return;
   }
-  if (missing>0) {status="MASKED";return;}
-  vector local=aircraft.VectorToLocal(direction.Normalized());
-  if (!camera)
+  vector candidate=lastFix;
+  if (target) candidate=target.CoordToParent(anchor);
+  checkTime-=dt;
+  retryPod-=dt;
+  // An ACM lock can drop independently of the helmet ray. Require
+  // several clear samples before restoring live tracking in either case.
+  if (podLinked && (!sensor || !sensor.OK_Tracking()))
   {
+   podLinked=false;
+   if (missing<=0) missing=0.001;
+   clearTime=0;
+   correction=0;
+  }
+  if (checkTime<=0)
+  {
+   checkTime=0.1;
+   if (!VisibleFix(candidate))
+   {
+    if (missing<=0) missing=0.001;
+    clearTime=0;
+    correction=0;
+   }
+   else if (missing>0)
+   {
+    clearTime+=0.1;
+    if (clearTime>=0.29)
+    {
+     missing=0;
+     correction=0.45;
+     retryPod=0;
+    }
+   }
+  }
+  if (missing>0)
+  {
+   missing+=dt;
+   point=lastFix+drift*CoastTime();
+  }
+  else
+  {
+   lastFix=candidate;
+   drift=ReadVelocity();
+   if (correction>0)
+   {
+    point=vector.Lerp(point,candidate,Math.Clamp(dt/correction,0,1));
+    correction=Math.Max(0,correction-dt);
+   }
+   if (correction<=0)
+   {
+    point=candidate;
+    if (sensor && operatorSeat && !sensor.OK_Tracking() && retryPod<=0)
+    {
+     sensor.OK_Cue(operatorSeat,point,target);
+     retryPod=1;
+    }
+    podLinked=sensor && sensor.OK_Tracking();
+   }
+  }
+  vector direction=point-Eye();
+  float range=direction.Length();
+  if (!camera && range>0.01)
+  {
+   vector local=aircraft.VectorToLocal(direction.Normalized());
    if (Math.AbsFloat(local[1])<0.999999) azimuth=Math.Atan2(local[0],local[2])*Math.RAD2DEG;
    elevation=Math.Asin(Math.Clamp(local[1],-1,1))*Math.RAD2DEG;
   }
   string mode="TRACK";
-  if (sensor && sensor.OK_Tracking()) mode="SENSOR LOCK";
+  if (podLinked) mode="SENSOR LOCK";
+  if (missing>0)
+  {
+   mode="GPS HOLD";
+   if (TrackVelocity().LengthSq()>0.04) mode="PREDICT";
+  }
+  else if (correction>0) mode="REACQUIRING";
   status=mode+"    /    "+kind+"    "+Math.Round(range).ToString()+" m";
  }
 
@@ -804,10 +955,36 @@ class OK_Helmet
 
  void Tick(OK_Kit kit,OK_Cockpit cockpit,InputManager input,float dt)
  {
-  if ((!camera && !masked.IsEmpty()) || (camera && GetGame().GetCameraManager().CurrentCamera()!=camera)) LeaveCamera();
+  if ((!camera && !visorMask && !masked.IsEmpty()) || (camera && GetGame().GetCameraManager().CurrentCamera()!=camera)) LeaveCamera();
   bool rate=HelmetButtons(kit,cockpit,input);
   if (camera) input.ActivateContext("OK_HelmetContext");
   UpdateVision(kit,input,dt);
+  // ACM's canopy renders as solid in the thermal pass. In first person
+  // show a see-through visor, keeping the pilot camera and stick controls.
+  if (!camera)
+  {
+   if (applied!=0 && Thermal())
+   {
+    if (!visorMask)
+    {
+     aircraft=cockpit.jet;
+     visorMask=true;
+     maskTime=0;
+    }
+   }
+   else RestoreVisor();
+  }
+  if (camera || visorMask)
+  {
+   maskTime-=dt;
+   if (maskTime<=0)
+   {
+    maskTime=0.2;
+    Unmask(false);
+    MaskHull(aircraft);
+    if (camera && hud) hud.OK_SensorMode(true);
+   }
+  }
   if (!Active() && !locked) return;
   input.ActivateContext("OK_TrackContext");
   bool button=input.GetActionValue("OK_Designation")>0.5;
@@ -827,14 +1004,6 @@ class OK_Helmet
   if (releasing) {ClearTrack();press=false;}
   if (camera)
   {
-   maskTime-=dt;
-   if (maskTime<=0)
-   {
-    maskTime=0.2;
-    Unmask(false);
-    MaskHull(aircraft);
-    if (hud) hud.OK_SensorMode(true);
-   }
    bool settling=settleFrames>0;
    if (settling) settleFrames--;
    float wheel=input.GetActionValue("MouseWheel");
@@ -1008,13 +1177,13 @@ class OK_HelmetOverlay : OK_Hud
   string mode=view.VisionLabel();
   if (!view.Active()) mode="HMD";
   int color=GREEN;
-  if (view.status=="MASKED" || view.status=="NO CONTACT" || view.status=="TRACK LOST") color=ORANGE;
+  if (view.Memory() || view.status=="NO CONTACT" || view.status=="TRACK LOST") color=ORANGE;
   At(readout,x,108,mode+"    /    "+view.status,color);
   string angles=string.Format("AZ  %1 deg      EL  %2 deg",Math.Round(view.azimuth),Math.Round(view.elevation));
   if (view.Active()) angles+="      ZOOM "+view.Power().ToString()+"x      MOUSE "+view.SpeedLabel();
   if (view.closeView) angles+="      DETAIL";
   At(bearing,x,136,angles,WHITE);
-  string hint="N   Night     PgUp/Dn   Vision     Wheel   Zoom     RMB+wheel   Speed     F10   ";
+  string hint="N   Toggle     PgUp/Dn   Vision     Wheel   Zoom     RMB+wheel   Speed     F10   ";
   if (view.locked) hint+="Release";
   else hint+="Lock";
   hint+="    Del   Reset    V   Weapon    LMB   Fire    RMB/F11   Exit";

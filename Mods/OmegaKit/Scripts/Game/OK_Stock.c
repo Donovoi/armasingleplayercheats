@@ -26,11 +26,14 @@ class OK_Stock
  ref array<int> featured = {};
  int kind;
  int currentTab;
+ protected string sectionName;
  int first;
+ int bagCount;
 
  void Section(string title, int typeId = 0)
  {
   kind = typeId;
+  sectionName=title;
   if (source.IsEmpty()) sections.Insert(title);
   else sections.Insert(source+" / "+title);
   currentTab = tabs.Find(title);
@@ -73,7 +76,9 @@ class OK_Stock
    search+=" "+packs.names[packIndex];
    packCounts[packIndex]=packCounts[packIndex]+1;
   }
-  search+=" "+guide.Register(prefab,items.Count());
+  string summary;
+  search+=" "+guide.Register(prefab,items.Count(),summary);
+  IndexSummary(summary);
   kinds.Insert(kind);
   pictures.Insert(picture);
   categories.Insert(currentTab);
@@ -146,6 +151,144 @@ class OK_Stock
   file.Close();
  }
 
+ // The only things reordered here are catalogue indices. Previews,
+ // compatible ammo, placement and inventory actions keep their entry IDs.
+ static const int DEFAULT_ORDER=0;
+ static const int NAME_ORDER=1;
+ static const int TYPE_ORDER=2;
+ static const int CALIBRE_ORDER=3;
+ static const int PACK_ORDER=4;
+ int sortMode;
+ bool descending;
+ protected ref array<string> types={};
+ protected ref array<string> calibres={};
+ protected ref array<int> alphabetical={};
+ protected ref array<int> order={};
+
+ protected void IndexSummary(string summary)
+ {
+  string primary=summary;
+  string secondary;
+  int divider=summary.IndexOf("  /  ");
+  if (divider>=0)
+  {
+   primary=summary.Substring(0,divider);
+   secondary=summary.Substring(divider+5,summary.Length()-divider-5);
+  }
+  string role=primary;
+  string calibre;
+  if (currentTab==1) calibre=secondary;
+  if (currentTab==2)
+  {
+   calibre=primary;
+   role=sectionName;
+  }
+  if ((currentTab==11 || currentTab==12 || currentTab==9) && !secondary.IsEmpty()) role=secondary;
+  if (role.IsEmpty()) role=tabs[currentTab];
+  types.Insert(role);
+  calibres.Insert(calibre);
+ }
+
+ string PackName(int entry)
+ {
+  int id=packIDs[entry];
+  if (id>=0) return packs.names[id];
+  if (tabs[categories[entry]]=="My items") return "My items";
+  return "Base game";
+ }
+
+ string Caption(int entry)
+ {
+  if (sortMode==TYPE_ORDER) return types[entry];
+  if (sortMode==CALIBRE_ORDER && !calibres[entry].IsEmpty()) return calibres[entry];
+  if (sortMode==PACK_ORDER) return PackName(entry);
+  return sections[groups[entry]];
+ }
+
+ // Sort by nominal diameter, then case length, then cartridge name.
+ // Keep the original labels (including gauge and inch designations).
+ protected string CalibreKey(string value)
+ {
+  if (value.IsEmpty()) return "";
+  float mm;
+  if (value.StartsWith("."))
+  {
+   string inches="0"+value;
+   mm=inches.ToFloat()*25.4;
+  }
+  else mm=value.ToFloat();
+  if (value=="12 gauge") mm=18.5;
+  if (mm<=0) return "";
+  int diameter=Math.Round(mm*1000);
+  int length=0;
+  int separator=value.IndexOf("x");
+  if (separator>=0 && separator+1<value.Length()) length=value.ToInt(0,separator+1);
+  return diameter.ToString(6)+" "+length.ToString(4)+" "+value;
+ }
+
+ protected void BuildOrder()
+ {
+  order.Clear();
+  if (sortMode==DEFAULT_ORDER) return;
+  if (alphabetical.IsEmpty())
+  {
+   // A fixed-width suffix disambiguates identical names from different packs.
+   array<string> names={};
+   foreach (int id,string label : labels)
+   {
+    string folded=label;
+    folded.ToLower();
+    names.Insert(folded+"\t"+id.ToString(8));
+   }
+   names.Sort();
+   foreach (string name : names) alphabetical.Insert(name.Substring(name.Length()-8,8).ToInt());
+  }
+  if (sortMode==NAME_ORDER)
+  {
+   if (descending)
+   {
+    for (int j=alphabetical.Count()-1;j>=0;j--) order.Insert(alphabetical[j]);
+   }
+   else order.InsertAll(alphabetical);
+   return;
+  }
+
+  // Reverse the groups only. Within each group names always read A-Z.
+  map<string,ref array<int>> buckets=new map<string,ref array<int>>();
+  array<string> keys={};
+  array<int> other={};
+  foreach (int entry : alphabetical)
+  {
+   string key;
+   if (sortMode==TYPE_ORDER) key=types[entry];
+   else if (sortMode==PACK_ORDER) key=PackName(entry);
+   else key=CalibreKey(calibres[entry]);
+   if (key.IsEmpty())
+   {
+    other.Insert(entry);
+    continue;
+   }
+   key.ToLower();
+   if (!buckets.Contains(key))
+   {
+    keys.Insert(key);
+    buckets.Set(key,new array<int>());
+   }
+   buckets.Get(key).Insert(entry);
+  }
+  keys.Sort(descending);
+  foreach (string groupKey : keys) order.InsertAll(buckets.Get(groupKey));
+  order.InsertAll(other);
+ }
+
+ void SortBy(int mode)
+ {
+  descending=mode!=DEFAULT_ORDER && mode==sortMode && !descending;
+  sortMode=mode;
+  BuildOrder();
+  Filter();
+ }
+
  void Filter()
  {
   selected = 0;
@@ -157,13 +300,15 @@ class OK_Stock
   key.Replace(".","");
   array<string> words={};
   key.Split(" ",words,true);
-  bool home = words.IsEmpty() && group == 0 && packFilter<0;
+  bool home = sortMode==DEFAULT_ORDER && words.IsEmpty() && group == 0 && packFilter<0;
   if (home) matches.InsertAll(featured);
-  foreach (int i, int section : categories)
+  for (int n=0;n<items.Count();n++)
   {
+   int i=n;
+   if (sortMode!=DEFAULT_ORDER) i=order[n];
    if (packFilter>=0 && packIDs[i]!=packFilter) continue;
    if (home && featured.Contains(i)) continue;
-   if (words.IsEmpty() && group && section!=group) continue;
+   if (words.IsEmpty() && group && categories[i]!=group) continue;
    bool found=true;
    foreach (string word : words)
    {
@@ -171,6 +316,8 @@ class OK_Stock
    }
    if (found) matches.Insert(i);
   }
+  bagCount=0;
+  foreach (int entry : matches) if (kinds[entry]==0) bagCount++;
  }
 
  void Choose(int id)

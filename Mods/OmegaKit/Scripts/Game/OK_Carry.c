@@ -49,19 +49,239 @@ class OK_Carry
   if (!storage) {Release();return;}
   array<InventoryItemComponent> contents={};
   storage.GetOwnedItems(contents,false);
+  // A full catalogue can mean thousands of items. Only visit each once.
+  set<InventoryItemComponent> current=new set<InventoryItemComponent>();
+  foreach (InventoryItemComponent content : contents) if (content) current.Insert(content);
   for (int i=adjusted.Count()-1;i>=0;i--)
   {
-   if (!adjusted[i] || !contents.Contains(adjusted[i])) Restore(i);
+   if (!adjusted[i] || !current.RemoveItem(adjusted[i])) Restore(i);
   }
-  foreach (InventoryItemComponent item : contents)
+
+  foreach (InventoryItemComponent item : current)
   {
-   if (!item || item.GetOwner()==pack || adjusted.Contains(item)) continue;
+   if (!item || item.GetOwner()==pack) continue;
    adjusted.Insert(item);
    weight.Insert(item.GetAdditionalWeight());
    volume.Insert(item.GetAdditionalVolume());
    item.SetAdditionalWeight(item.GetAdditionalWeight()-item.GetTotalWeight());
    item.SetAdditionalVolume(item.GetAdditionalVolume()-item.GetTotalVolume());
   }
+ }
+}
+
+// A batch owns a snapshot of the filtered catalogue. Only the original
+// backpack can receive it. Never fall back to equipping or dropping gear.
+class OK_BagFill
+{
+ protected ref array<ResourceName> pending={};
+ protected BaseInventoryStorageComponent destination;
+ protected int cursor,failed;
+ protected ref array<string> existing={};
+ protected ref array<ResourceName> retry={};
+ protected float settle;
+ protected int retryIndex=-1;
+ protected static bool registeringAmmo;
+
+ static bool IsRegisteringAmmo() {return registeringAmmo;}
+
+ bool Active() {return !pending.IsEmpty();}
+
+ void Clear()
+ {
+  destination=null;
+  pending.Clear();
+  cursor=0;
+  retry.Clear();
+  retryIndex=-1;
+  settle=0;
+  existing.Clear();
+  failed=0;
+ }
+
+ protected BaseInventoryStorageComponent Equipped(OK_Kit kit)
+ {
+  if (!kit.carry.enabled || !kit.Local()) return null;
+  IEntity pack=OK_Carry.Backpack(kit.player);
+  if (!pack) return null;
+  BaseInventoryStorageComponent storage=BaseInventoryStorageComponent.Cast(pack.FindComponent(BaseInventoryStorageComponent));
+  if (!storage || storage.GetHierarchyManager()!=kit.player.GetCharacterController().GetInventoryStorageManager()) return null;
+  return storage;
+ }
+
+ bool Ready(OK_Kit kit)
+ {
+  if (!kit.carry.enabled) {kit.Notice("Enable Bottomless pack under Team first");return false;}
+  if (!Equipped(kit)) {kit.Notice("Equip a backpack with storage first");return false;}
+  return true;
+ }
+
+ void Begin(OK_Kit kit)
+ {
+  if (Active() || !Ready(kit)) return;
+  Clear();
+  destination=Equipped(kit);
+  set<string> seen=new set<string>();
+  ReadContents(seen);
+  OK_Stock list=kit.stock;
+  foreach (int entry : list.matches)
+  {
+   if (list.kinds[entry]!=0) continue;
+   ResourceName prefab=list.items[entry];
+   if (OK_Kit.UnsafeLoadout(prefab)) {failed++;continue;}
+   string id=PrefabKey(prefab);
+   if (!seen.Insert(id)) {existing.Insert(id);continue;}
+   pending.Insert(prefab);
+  }
+  if (!Active()) {Finish(kit);return;}
+  kit.messageTime=0;
+  kit.panel.Draw(kit);
+ }
+
+ // Use the stable prefab ID. Workshop overrides can change the path
+ // or its capitalisation when the engine instantiates a resource.
+ protected string PrefabKey(ResourceName prefab)
+ {
+  string key=prefab;
+  if (key.IndexOf("{")==0 && key.IndexOf("}")==17) key=key.Substring(1,16);
+  key.ToLower();
+  return key;
+ }
+
+ protected void ReadContents(set<string> seen)
+ {
+  array<InventoryItemComponent> contents={};
+  destination.GetOwnedItems(contents,false);
+  foreach (InventoryItemComponent item : contents)
+  {
+   if (!item || !item.GetOwner() || !item.GetOwner().GetPrefabData()) continue;
+   seen.Insert(PrefabKey(item.GetOwner().GetPrefabData().GetPrefabName()));
+  }
+ }
+
+ string Progress()
+ {
+  if (retryIndex>=0) return string.Format("Stop    /    Rechecking %1 of %2",retryIndex,retry.Count());
+  return string.Format("Stop    /    Packing %1 of %2",cursor,pending.Count());
+ }
+
+ void Finish(OK_Kit kit,string reason="Bag")
+ {
+  // A successful spawn request does not guarantee a stored item.
+  int added=0;
+  int alreadyPacked=0;
+  if (destination)
+  {
+   set<string> received=new set<string>();
+   ReadContents(received);
+   for (int i=0;i<cursor;i++) if (received.Contains(PrefabKey(pending[i]))) added++;
+   // Some addons withdraw items after the initial storage callback.
+   foreach (string key : existing) if (received.Contains(key)) alreadyPacked++;
+  }
+  failed+=cursor-added+existing.Count()-alreadyPacked;
+  string result=string.Format("%1    /    %2 added    /    %3 already there    /    %4 skipped",reason,added,alreadyPacked,failed);
+  Clear();
+  kit.Notice(result);
+ }
+
+ void Update(OK_Kit kit,float dt)
+ {
+  if (!Active()) return;
+  if (!destination || destination!=Equipped(kit)) {Finish(kit,"Stopped");return;}
+  if (OK_Field.InventoryActive()) return;
+  InventoryStorageManagerComponent manager=destination.GetHierarchyManager();
+  if (!manager) {Finish(kit,"Stopped");return;}
+  // Give storage a chance to settle, then retry only entries which
+  // were actually absent. Some packs need a tick between insertions.
+  if (cursor==pending.Count() && (retryIndex<0 || retryIndex==retry.Count()))
+  {
+   settle+=dt;
+   float delay=0.35;
+   if (pending.Count()>150 && retryIndex>=0) delay=1.5;
+   if (settle<delay) return;
+   if (retryIndex>=0) {Finish(kit);return;}
+   set<string> received=new set<string>();
+   ReadContents(received);
+   foreach (ResourceName key : pending) if (!received.Contains(PrefabKey(key))) retry.Insert(key);
+   if (retry.IsEmpty()) {Finish(kit);return;}
+   retryIndex=0;
+   settle=0;
+  }
+  if (retryIndex>=0)
+  {
+   Insert(manager,retry[retryIndex]);
+   retryIndex++;
+  }
+  else
+  {
+   int start=System.GetTickCount();
+   for (int i=0;i<3 && cursor<pending.Count();i++)
+   {
+    Insert(manager,pending[cursor]);
+    cursor++;
+    if (System.GetTickCount(start)>=4) break;
+   }
+  }
+  if (kit.open) kit.panel.UpdateBatch(this);
+ }
+
+ protected void Insert(InventoryStorageManagerComponent manager,ResourceName name)
+ {
+  Resource resource=Resource.Load(name);
+  if (!resource || !resource.IsValid()) return;
+  IEntityComponentSource component=SCR_BaseContainerTools.FindComponentSource(resource,InventoryItemComponent);
+  bool enabled;
+  if (!component || !component.Get("Enabled",enabled) || !enabled) return;
+  ResourceName resolved=resource.GetResource().GetResourceName();
+  if (resolved.IsEmpty()) return;
+  SCR_UniversalInventoryStorageComponent bag=SCR_UniversalInventoryStorageComponent.Cast(destination);
+  registeringAmmo=true;
+  if (bag) bag.OK_InsertBatch(manager,resolved);
+  else if (manager.CanInsertResourceInStorage(resolved,destination)) manager.TrySpawnPrefabToStorage(resolved,destination);
+  registeringAmmo=false;
+ }
+}
+
+// Some Workshop magazines omit their ammunition from the repacking
+// registry. Append the missing prefab during a local batch only. Never
+// change an existing ID or use the ID of a different ammunition type.
+modded class SCR_MagazineRepackingSystem
+{
+ override int GetAmmoTypeId(ResourceName projectilePrefab)
+ {
+  int id=super.GetAmmoTypeId(projectilePrefab);
+  if (id>=0 || !OK_BagFill.IsRegisteringAmmo() || projectilePrefab.IsEmpty()) return id;
+  if (RplSession.Mode()!=RplMode.None || Replication.IsRunning()) return id;
+  Resource record=Resource.Load(projectilePrefab);
+  if (!record || !record.IsValid()) return id;
+  return m_aAmmoTypes.Insert(projectilePrefab);
+ }
+}
+
+// Scope the extra room to a single insertion on this equipped backpack.
+// Normal transfers, other backpacks and all other storages keep their rules.
+modded class SCR_UniversalInventoryStorageComponent
+{
+ protected ResourceName m_OK_Inserting;
+
+ bool OK_InsertBatch(InventoryStorageManagerComponent manager,ResourceName name)
+ {
+  if (RplSession.Mode()!=RplMode.None || Replication.IsRunning() || manager!=GetHierarchyManager()) return false;
+  m_OK_Inserting=name;
+  bool ok=manager.CanInsertResourceInStorage(name,this) && manager.TrySpawnPrefabToStorage(name,this);
+  m_OK_Inserting="";
+  return ok;
+ }
+
+ override bool CanStoreResource(ResourceName resourceName,int slotID)
+ {
+  if (!m_OK_Inserting.IsEmpty() && resourceName==m_OK_Inserting) return true;
+  return super.CanStoreResource(resourceName,slotID);
+ }
+
+ override bool CanStoreItem(IEntity item,int slotID)
+ {
+  if (!m_OK_Inserting.IsEmpty() && item && item.GetPrefabData() && item.GetPrefabData().GetPrefabName()==m_OK_Inserting) return true;
+  return super.CanStoreItem(item,slotID);
  }
 }
 

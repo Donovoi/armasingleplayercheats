@@ -486,6 +486,7 @@ class OK_Cockpit
 
  // The recon centre belongs to the flight controller. It never writes
  // to the helmet, the weapon cue or the player's saved return pin.
+ ref OK_AirObservation observation=new OK_AirObservation();
  bool autoPilot,orbiting,recon,departing,starting;
  protected vector area;
  protected float startTime,liftTime;
@@ -922,8 +923,8 @@ class OK_Cockpit
 
  protected vector MarkVelocity()
  {
-  if (recon || !orbiting || !view.target || view.target.IsDeleted() || !view.target.GetPhysics()) return vector.Zero;
-  vector velocity=view.target.GetPhysics().GetVelocity();
+  if (recon || !orbiting) return vector.Zero;
+  vector velocity=view.TrackVelocity();
   velocity[1]=0;
   return velocity;
  }
@@ -1199,7 +1200,7 @@ class OK_Cockpit
   if (view.locked && !view.CanCue() && GroupRack(selected,true))
   {
    StopFire();
-   weaponHint="F10    /    MASKED";
+   weaponHint="F10    /    WAIT FOR TRACK";
    waitRelease=true;
    return;
   }
@@ -1247,6 +1248,8 @@ class OK_Cockpit
 
  void Release()
  {
+  observation.Clear();
+  OK_Flight.visionPilot=null;
   run.Stop();
   if (flightModel) flightModel.OK_Run=null;
   SuspendPilot();
@@ -1471,6 +1474,7 @@ class OK_Cockpit
 
  void Tick(OK_Kit kit,float dt)
  {
+  OK_Flight.visionPilot=kit.player;
   if (retry>0)
   {
    retry-=dt;
@@ -1501,6 +1505,7 @@ class OK_Cockpit
   run.pitch=0;run.roll=0;run.yaw=0;
   PilotInput(kit,dt);
   HoldFlight(kit,dt);
+  observation.Tick(this,dt);
   if (flightModel) run.Tick(kit,this,dt,brakeHeld || speedBrake);
   if (parking && drive)
   {
@@ -1770,7 +1775,7 @@ class OK_Cockpit
     break;
    case 48:
     view.CycleVision(1);
-    feedback="F11    /    "+view.VisionLabel()+"        N toggles night vision. Page Up and Page Down cycle all modes.";
+    feedback="Pilot    /    "+view.VisionLabel()+"        N toggles the selected mode. Page Up and Page Down cycle views.";
     break;
    case 49:
     view.ToggleDetail();
@@ -1820,6 +1825,19 @@ class OK_Cockpit
 modded class OK_Kit
 {
  ref OK_Cockpit cockpit;
+
+ override bool AirWaiting()
+ {
+  return cockpit && cockpit.jet && cockpit.view && cockpit.view.locked && !cockpit.view.CanCue();
+ }
+
+ override bool AirLock(out vector point,out IEntity subject)
+ {
+  if (!cockpit || !cockpit.jet || !cockpit.view || !cockpit.view.CanCue()) return false;
+  point=cockpit.view.point;
+  subject=cockpit.view.target;
+  return true;
+ }
 
  override void Release()
  {
@@ -1922,7 +1940,7 @@ modded class OK_Field
 
 modded class OK_Hud
 {
- protected TextWidget cockpitText,areaLabel,speedText,earthLabel;
+ protected TextWidget cockpitText,areaLabel,speedText,earthLabel,trackLabel;
  protected ref OK_EarthDisplay globe;
  protected ref array<TextWidget> waypoints={};
  protected ref array<Widget> waypointBacks={};
@@ -2077,6 +2095,7 @@ modded class OK_Hud
   cockpitText=null;
   speedText=null;
   earthLabel=null;
+  trackLabel=null;
   globe=null;
   areaLabel=null;
   waypoints.Clear();
@@ -2099,6 +2118,7 @@ modded class OK_Hud
   if (cockpitText) cockpitText.SetVisible(false);
   if (speedText) speedText.SetVisible(false);
   if (earthLabel) earthLabel.SetVisible(false);
+  if (trackLabel) trackLabel.SetVisible(false);
   if (globe) globe.Hide();
   if (cockpitText && flightBox && !kit.cockpit) FrameSlot.SetSize(flightBox,448,70);
   if (!kit.cockpit || !kit.cockpit.jet || kit.open || !root || mapUI || !kit.flight.enabled) return;
@@ -2108,10 +2128,16 @@ modded class OK_Hud
   if (run.active)
   {
    if (!globe) globe=new OK_EarthDisplay();
-   if (!run.atlas) globe.Draw(run.earth,root,FLAGS,width,height);
+   globe.Draw(run.earth,root,FLAGS,width,height);
    if (!earthLabel) earthLabel=Text(380,19,WHITE);
    string geo=string.Format("EARTH   /   %1   %2   /   %3 km",Math.Round(run.earth.lat*100)*0.01,Math.Round(run.earth.lon*100)*0.01,Math.Round(run.earth.groundKm));
-   if (!run.atlas) At(earthLabel,width-197,416,geo,WHITE);
+   if (run.atlas) geo="ATLAS    /    "+Math.Round(run.earth.groundKm).ToString()+" km flown";
+   else
+   {
+    if (!trackLabel) trackLabel=Text(330,17,WHITE);
+    At(trackLabel,width-557,409,"GROUND TRACK     /     N up     /     10 km grid",WHITE);
+   }
+   At(earthLabel,width-197,426,geo,WHITE);
    FrameSlot.SetSize(flightBox,448,128);
    if (!speedText) speedText=Text(440,18,WHITE);
    string stats=string.Format("%1 s    /    %2 km    /    Mach %3",Math.Floor(run.earth.elapsed),Math.Round(run.distance/1000),Math.Round(run.mach*100)*0.01);

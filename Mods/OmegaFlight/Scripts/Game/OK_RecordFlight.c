@@ -163,7 +163,7 @@ class OK_RecordFlight
    low="-32768 -600 -16384";
    high="32768 8000 16384";
   }
-  earth.Begin(startY,speed,course,atlas);
+  earth.Begin(startY,speed,course,atlas,pos);
   vertical=body.GetVelocity()[1];
   bank=0;clock=0;distance=0;correction=0;extraTime=0;extraDistance=0;
   passed=speed>=ACMF_APEX_Atmosphere.SpeedOfSound(pos[1]);
@@ -260,6 +260,7 @@ class OK_RecordFlight
   }
   earth.Write(jet.GetOrigin()[1]-sea,speed);
   ContinueCourse(body);
+  earth.Position(jet.GetOrigin());
   if (!passed && mach>=1)
   {
    passed=true;

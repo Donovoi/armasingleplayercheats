@@ -5,7 +5,7 @@ class OK_EarthDisplay
  protected ref OK_Coasts atlas;
  protected CanvasWidget canvas;
  protected ref array<ref CanvasWidgetCommand> commands={};
- protected float last=-1;
+ protected int last=-1;
  protected float cx,cy,radius;
  protected vector east,north,centre;
 
@@ -35,6 +35,72 @@ class OK_EarthDisplay
   }
  }
 
+ // A whole hemisphere hides a normal boost under the centre symbol.
+ // This second, north-up strip shows the same track at 10 km per cell.
+ protected void Route(OK_WorldTrack track,WorkspaceWidget ws)
+ {
+  float scale=ws.DPIScale(5);
+  float mid=ws.DPIScale(296);
+  float centreX=cx-ws.DPIScale(360);
+  float left=centreX-scale*33;
+  float right=centreX+scale*33;
+  float top=mid-scale*19;
+  float bottom=mid+scale*19;
+  PolygonDrawCommand panel=new PolygonDrawCommand();
+  panel.m_iColor=0xDF062337;
+  panel.m_Vertices={left,top,right,top,right,bottom+ws.DPIScale(35),left,bottom+ws.DPIScale(35)};
+  commands.Insert(panel);
+  vector pos=track.localKm;
+  // Put the aircraft ahead of centre to leave room for its recent path.
+  float dx=Math.Sin(track.heading*Math.DEG2RAD);
+  float dy=-Math.Cos(track.heading*Math.DEG2RAD);
+  float lead=Math.Min(9,track.groundKm*0.5);
+  float px=centreX+dx*lead*scale;
+  float py=mid+dy*lead*scale;
+  float gridEast=pos[0]-Math.Floor(pos[0]/10)*10;
+  float gridNorth=pos[2]-Math.Floor(pos[2]/10)*10;
+  for (int i=-5;i<=5;i++)
+  {
+   float x=px+(i*10-gridEast)*scale;
+   float y=py+(i*10+gridNorth)*scale;
+   if (x>left && x<right)
+   {
+    LineDrawCommand vertical=Line(0x90489C9D,1);
+    vertical.m_Vertices={x,top,x,bottom};
+    commands.Insert(vertical);
+   }
+   if (y>top && y<bottom)
+   {
+    LineDrawCommand horizontal=Line(0x90489C9D,1);
+    horizontal.m_Vertices={left,y,right,y};
+    commands.Insert(horizontal);
+   }
+  }
+  LineDrawCommand path=Line(0xFF70EBD8,2.5);
+  path.m_Vertices={px,py};
+  for (int j=track.recent.Count()-1;j>=0;j--)
+  {
+   vector offset=track.recent[j]-pos;
+   float tx=px+offset[0]*scale;
+   float ty=py-offset[2]*scale;
+   if (tx<left+2 || tx>right-2 || ty<top+2 || ty>bottom-2) break;
+   path.m_Vertices.Insert(tx);
+   path.m_Vertices.Insert(ty);
+   if (j%10==0)
+   {
+    LineDrawCommand dot=Line(0xFFFFD07A,4);
+    dot.m_Vertices={tx-1,ty,tx+1,ty};
+    commands.Insert(dot);
+   }
+  }
+  if (path.m_Vertices.Count()>=4) commands.Insert(path);
+  float r=scale*2.2;
+  PolygonDrawCommand marker=new PolygonDrawCommand();
+  marker.m_iColor=0xFFFFC351;
+  marker.m_Vertices={px+dx*r,py+dy*r,px-dx*r-dy*r*0.72,py-dy*r+dx*r*0.72,px-dx*r*0.48,py-dy*r*0.48,px-dx*r+dy*r*0.72,py-dy*r-dx*r*0.72};
+  commands.Insert(marker);
+ }
+
  void Hide()
  {
   if (canvas) canvas.SetVisible(false);
@@ -52,8 +118,8 @@ class OK_EarthDisplay
    atlas=new OK_Coasts();
   }
   canvas.SetVisible(true);
-  if (track.groundKm==last) return;
-  last=track.groundKm;
+  if (track.revision==last) return;
+  last=track.revision;
   commands.Clear();
   cx=workspace.DPIScale(width-197);
   cy=workspace.DPIScale(299);
@@ -88,6 +154,7 @@ class OK_EarthDisplay
   nose.m_Vertices={cx-dx*0.6-dy*0.6,cy-dy*0.6+dx*0.6,cx+dx,cy+dy,cx-dx*0.6+dy*0.6,cy-dy*0.6-dx*0.6,cx,cy};
   nose.m_bShouldEnclose=true;
   commands.Insert(nose);
+  if (!track.compressed) Route(track,workspace);
   canvas.SetDrawCommands(commands);
  }
 }

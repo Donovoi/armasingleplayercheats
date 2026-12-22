@@ -1,4 +1,4 @@
-# Omega Kit 3.26
+# Omega Kit 3.27
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -29,8 +29,10 @@ This is a flight range with a runway, lights, hangar, tower, vehicles and open t
 
 1. Launch **2 → Skywatch → Fly route** for an automatic takeoff. Wait for forward flight with the nozzle straight, more than 30 m above the surface and over 35 m/s (68 kt). Press **F5** to take over. You can also fly manually in a local scenario with the ACM F-35B.
 2. In the F8 pilot controls, **X-15** enables the speed run at full power. It starts enabled. **Earth** adds sustained cruise above 30,000 m and turns on X-15 if necessary. Earth starts off. Leave it off for the normal heat limit. Disabling X-15 restores ACM throttle behavior after recovery.
-3. Select **Nozzle 0** and turn off braking and taxi mode. Choose **F8 → Start X-15** at the bottom right to select full power and close the menu. If the run cannot start, the panel shows the reason. With **X-15** enabled, holding **Left Shift** to a displayed 100% also starts a run. Look for **BOOST** in the upper-left box. The kit retracts the gear, assists the climb and reduces steering authority as speed rises. The upper-left box shows speed, elapsed time, distance, heat and a local Mach estimate. Other add-ons can display different Mach numbers. The globe shows surface distance.
+3. Select **Nozzle 0** and turn off braking and taxi mode. Choose **F8 → Start X-15** at the bottom right to select full power and close the menu. If the run cannot start, the panel shows the reason. With **X-15** enabled, holding **Left Shift** to a displayed 100% also starts a run. Look for **BOOST** in the upper-left box. The kit retracts the gear, assists the climb and reduces steering authority as speed rises. The upper-left box shows speed, elapsed time, distance, heat and a local Mach estimate. Other add-ons can display different Mach numbers. The globe shows ground distance. A climb adds to the flight distance above the speed readout, so these numbers can differ.
 4. Hold **Left Ctrl** briefly to throttle back or use **Z** to brake. Wait for **Manual flight** before changing aircraft configuration. At peak speed allow time to descend. The heat limit can also initiate recovery. The jet may return over a different part of the local terrain.
+
+On regular maps the globe starts at the scenario's configured weather coordinates and follows your ground track across terrain wraps. These coordinates approximate the location of the scenario. The smaller chart shows the last part of your route with north at the top and 10 km between grid lines. It moves even when a few kilometres are too small to see on the globe. Atlas uses the aircraft's position on the compressed terrain for the globe, so you can cross continents quickly.
 
 The [X-15A-2 record](https://www.nasa.gov/wp-content/uploads/2023/04/sp-4518.pdf#page=60) supplies a speed of 4,520 mph (2,020.62 m/s) and a 140.7-second rocket burn. The mod uses that burn duration for a fictional acceleration curve and climb. The [real F-35B](https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/f35/documents/FG19-00608_002%20Product%20Card%20F-35B%20media.pdf#page=2) is rated at Mach 1.6. At extreme speed the kit advances the aircraft in short steps and restores the normal flight model during recovery. Heat is a game meter. The mix adjusts existing ACM wind and buffet signals and cues the external sonic boom in chase view. The sound, structural loads and flight envelope are approximations.
 
@@ -61,7 +63,9 @@ A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow
 | --- | --- |
 | Browse 2,209 base entries | Click a category, then a picture. Up to 4,811 entries with all 35 Workshop packs and Rally. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
 | Find something | Type words in any order, including spaces. Try `team fire US` or `M-16 4x20`. Backspace edits and Delete clears. |
-| Inspect an item | Hover or select for a summary. Right-click for details. Click **Acronyms** for the glossary. Esc or right-click returns to your search. |
+| Sort the grid | Click **Name**, **Type**, **Calibre** or **Pack** above the cards. Click the same option again to reverse it. **Default** restores the original order. Sorting keeps the current search or pack filter and returns to the first page. |
+| Inspect an item | Hover or select to see the name and summary at the bottom of F8. Right-click for details. Click **Acronyms** for the glossary. Esc or right-click returns to your search. |
+| Fill a backpack | Equip a backpack and enable **Team → Bottomless pack**. Pick a category, **All**, a pack or a search. Click the bulk button between **Previous** and **Next** and confirm. Click **Stop** to keep just what has been added so far. |
 | Find ammunition | Right-click the weapon. Browse linked rounds with the arrows or wheel and click **Add this ammo**. |
 | Give or place | Double-click or press Enter. This adds gear to inventory or automatically places a world object. Tab places the selection on the ground. Click **Overhead view** to pick a location. |
 | Protect, refill ammunition, restore stamina | F1, F2 and F3 in the kit |
@@ -108,10 +112,10 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 | Adjust an active orbit | Press **F8**. The controls replace Loadout in the middle column during startup, climb and either type of orbit. **Now** is measured and **Set** is requested. Click or hold **− / +** or scroll over a row. Radius moves to the next 25 m mark, ground speed to the next 5 kt and altitude to the next 100 ft in the selected mode. In AGL mode, **Now** can temporarily exceed **Set** as you cross a ridge. Choose **Clockwise** or **Anticlockwise** to reverse. Changes apply immediately. Closing F8 restores your scan direction and zoom. A centred F10 lock continues to follow the contact. |
 | Hold heading and altitude | After departure choose **F8 → Hold heading** to roll out on the current course. **Circle here**, **Map orbit** and **Follow F10** select a circle again. Press **F5** with the menu closed or use **Stop AP** to take over. |
 | Change a tracked orbit | In **Follow F10** mode, tap **F10** to release. The jet levels out on its current course and holds speed and altitude. Lock another mark to circle it. Losing a track has the same effect as releasing it. Leaving the helmet keeps the mark and orbit. Your manual settings carry over to the next F10 lock until you disengage autopilot. |
-| Change vision | From the first-person cockpit or F11, tap **N** to toggle night vision. It follows you between those views without an inventory item. Thermal modes stay in F11. **Left Ctrl + N** is the ACM nozzle shortcut. In F11 press **Page Up** to cycle Normal, White Hot, Black Hot, Night Vision, then Normal. **Page Down** goes backwards. You can also use the **Vision** button on the F8 pilot panel. Switching in the helmet keeps zoom and F10 tracking. |
+| Change vision | In the first-person cockpit or F11, **Page Up / Page Down** or **F8 → Vision** cycles Normal, White Hot, Black Hot, Green NV, Low Light and IR Contrast. **N** switches the last selected enhanced view on and off. The default is Green NV. The F-35 takes priority over worn ACM, RHS and WCS night vision. After dismounting you can switch your own goggles back on. **Left Ctrl + N** remains the nozzle shortcut. |
 | See finer detail | Zoom to **8x** or higher in F11. Free look and F10 tracking use the same detail at the centre cross. **DETAIL** appears when the camera moves closer. **F8 → Zoom detail** switches this on or off and saves the setting. |
 | Adjust sensitivity | Hold **right mouse** and scroll in F11. Releasing the button after scrolling leaves the helmet open. You can also use **− / +** beside **F8 → F11 mouse speed**. Speed ranges from 0.25x to 16x and starts at 4x. **Zoom precision** starts on and reduces angular movement as you zoom in. Switch it off for the same turning angle at every magnification. Both preferences are saved in the local profile. |
-| Track a contact | Centre a visible person, vehicle, object or patch of ground. Tap **F10** once to lock both the camera and gun. Scroll from 1x to 64x and back while the target stays centred. Mouse movement cannot pan off a lock. **TRACK** means the helmet is following it. **SENSOR LOCK** means the aircraft targeting pod also accepted it. **MASKED** means the sight line is blocked. Sustained obstruction drops tracking. Tap **F10** to release. **F11** returns to the cockpit with the track retained. |
+| Track a contact | Centre a person, vehicle, object or ground point in F11. Tap **F10** to lock the camera and gun. Zoom, change vision or close F11 without releasing the mark. **TRACK** indicates a live helmet track. **SENSOR LOCK** means the pod also accepted it. Tap **F10** to release. |
 | Adjust thrust | Release the wheel brake and leave taxi mode. Hold **Left Shift** to increase thrust or **Left Ctrl** to reduce it. Release to keep that percentage. Full travel takes about 2.5 seconds. You can also hold **Thrust +** or **Thrust −** in F8. **Idle** cuts thrust to zero. |
 | Airbrake | With the menu closed, **hold Z** for more drag and release it to retract. The flight instruments show **BRAKE**. For hands-free braking, toggle **F8 → Airbrake**. If you turned it on there, click it again to release it. Z only takes over in the ACM F-35B pilot seat. |
 | Stop and get out | Land with the gear down, release forward input and hold **Space** for wheel braking. Choose **Park & exit** on the ground. The kit idles the engine and brakes, waits for the aircraft to settle, shuts down, opens the canopy and finds a clear spot beside the aircraft. Keep watching for a blocked exit. **Cancel exit** leaves the brake on. |
@@ -144,7 +148,17 @@ The F10 store links leave the initial release to ACM. After separation, the mod 
 
 #### Helmet picture quality
 
-The thermal modes use the game's heat rendering. White Hot shows hotter surfaces as lighter shades. Black Hot reverses the contrast. The green night view increases exposure in low light. Heat contrast varies with the model and scene. Leaving F11 removes the helmet effect. Open F11 again to reuse the chosen mode during the flight.
+Heat contrast depends on the model and the scene. Switching between the first-person cockpit and F11 keeps your selected view. Third-person chase view uses normal colours.
+
+The aircraft has two low-light views and three thermal palettes. **Green NV** brightens the image with a green tint. **Low Light** raises exposure while retaining scene colour. **White Hot** and **Black Hot** reverse how thermal contrast is displayed. **IR Contrast** uses the sharper white-hot palette. These are Reforger effects inspired by the [F-35 helmet display](https://www.rtx.com/collinsaerospace/what-we-do/industries/military-and-defense/displays-and-controls/airborne/helmet-mounted-displays/f-35-gen-iii-helmet-mounted-display-system) and [electro-optical targeting system](https://www.lockheedmartin.com/en-us/products/f-35-lightning-ii-eots.html).
+
+In thermal modes the simulated visor hides the jet so its canopy cannot obscure the view. Normal, Green NV and Low Light restore the cockpit. The aircraft HUD and flight controls stay available.
+
+**Airborne observation** gives the ACM pilot one extra area of interest for local AI. Hold the F11 cross on the ground, lock a point with F10 or set a recon circle with F9. A lock has priority over the sight, followed by the orbit centre and then a short look ahead during straight flight. Give the game several seconds to populate the area. The extra observer and enemy markers reach 6 km. Scenario conditions and the engine's AI budget still apply. The observer is removed on exit and during record runs. A mission that requires physical entry still needs you to go there.
+
+**Landing recovery** watches for a fall through the terrain after leaving either supported F-35 in flight. It moves a surviving pilot back to nearby clear ground or the water surface. **F4** also checks for a fall below the map when healing. This does not add a parachute or prevent fatal damage with protection off.
+
+**F10 memory** keeps the camera and an existing orbit on the mark when the sight check fails or the pod loses its lock. **PREDICT** estimates motion from the last fix for eight seconds and slows the prediction over four more. **GPS HOLD** then holds the estimated point. The actual target can change direction. **REACQUIRING** corrects to the original contact after three clear checks. Wait for live tracking before firing a linked weapon. A removed entity, F10 release or Delete clears the track. The kit uses the game's sight and pod signals. A cloud rendered only as a visual effect may leave the live track active.
 
 Zoom detail is on by default. At 8x and above, the camera moves closer to the first object, ground or water under the centre cross. It widens the field of view to keep magnification steady there and stays at least 18 m back. F10 holds the view on a mark. Release it to scan again at the same detail. Nearby objects can shift in perspective as the cross moves between surfaces at different distances. Open sky, zoom below 8x or turning off Zoom detail returns the view to the aircraft. Tracking and weapon checks always start at the aircraft.
 
@@ -168,11 +182,27 @@ For a top-down view, select an entry and click **Overhead view**. Pan with **WAS
 
 **Infinite items** learns your revised inventory after you close the inventory screen. Items moved to the vicinity or another container while it is open stay removed.
 
-**Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Each item must fit individually. Reorganize before switching it off if the pack is over capacity.
+**Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Single-item transfers still use normal fit checks. Lighten the load before disabling this option or removing the pack.
+
+**Add all to bag** takes one of each portable item from every page of the current results. **Weapons** includes the loaded gun variants, **Attachments** includes the available sights and other parts, and **All** covers every inventory category. The button shows the eligible count before checking the bag. Existing copies in the backpack are skipped. The batch leaves equipped gear alone and never places vehicles, characters, structures or failed items on the ground.
+
+The batch keeps its original list while you browse. Progress pauses in the regular inventory screen. Removing or changing the backpack or disabling Bottomless pack stops the batch. Large collections can slow gameplay and increase save size. Use a narrower search for a smaller batch. The completion message shows items added, already present and skipped.
+
+**Walk speed keys** work on foot with your weapon lowered. Tap **+** (the **=** key) or **-** on the number row or use the numeric keypad. Each press changes only **Me** by one step. Check the notice near the bottom of the screen. The keys pause for sights, raised weapons, item use, vehicles, menus and the map.
 
 **Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts run on the fixed simulation tick. The player returns to normal speed while aiming down sights, changing items and using placement previews. The boost returns automatically. The kit checks each stair tread for clearance. All boosted settings use the game’s fast ladder animation in both directions, so ladder speed is capped at the native fast climb. Aim lock keeps movement aligned with the view while preserving strafe and reverse inputs. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
 
 **AI combat skill** uses the game’s combat skill setting for each faction. In **F8 → Team**, use the arrows to choose a faction, then adjust it with minus and plus. The six levels are Beginner, Rookie, Regular, Veteran, Expert and Maximum. **Mission** restores the soldiers’ original ratings. **Reset all AI skills** clears all overrides, including other saved faction choices. The settings follow faction keys across sessions and also apply to newly spawned soldiers. The player is excluded. This setting does not replace mission orders or AI pathfinding.
+
+### Air support
+
+Aim at a person, vehicle, object or patch of ground. Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. The kit uses a confirmed F10 lock when available. Check the mark, range and map coordinates before ordering a strike. **F6 pin** selects a previously saved location.
+
+- **HE strike** sends three explosive rounds from overhead after three seconds. The release point follows a moving mark. The rounds can hit cover. A friendly mark or a mark within 35 m is refused. **Abort strike** cancels pending releases.
+- **Cover mark** calls an attack helicopter to orbit the selected area. **Cover me** follows you. The kit uses an AH-64D Apache when available and an armed UH-1H otherwise. A scripted pilot fires bursts at visible hostile infantry within 150 m of the centre. A marked object or patch of ground receives two bursts first. Retasking directs the same aircraft. **Recall helicopter** removes the empty support aircraft.
+- **Nuclear** requires a second click to confirm. You have eight seconds to abort. **F9** shows a red 250 m blast circle and an amber 400 m radiation zone. The blast can destroy damageable units, vehicles and mission objects on any side. Indestructible scenery can remain. Radiation damages unprotected characters every two seconds for ten minutes of game time. God mode and faction protection still apply. Up to three zones can be active. **Clear radiation** ends all active zones. Zones are local to this session.
+
+These are fictional effects for offline scenarios. A strike can fail a mission. Save before testing it near objectives.
 
 ### AI orders
 
@@ -326,7 +356,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.26.zip
+python tools/build.py --zip Omega-Kit-3.27.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

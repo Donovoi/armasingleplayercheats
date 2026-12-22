@@ -1,6 +1,16 @@
 // Offline flight instruments. No dependency on either aircraft's script module.
 class OK_Flight
 {
+ // Set only by OmegaFlight while its local F-35 pilot controls are active.
+ static ChimeraCharacter visionPilot;
+
+ static bool OwnsVision(IEntity wearer)
+ {
+  if (!wearer || wearer!=visionPilot || !visionPilot.IsInVehicle()) return false;
+  if (RplSession.Mode()!=RplMode.None || Replication.IsRunning()) return false;
+  return SCR_PlayerController.GetLocalControlledEntity()==wearer;
+ }
+
  static const string ACM="56B604EE4DC3274D";
  static const string DRIFTUSY="6C7168313CB1C871";
  protected static const string SETTINGS="$profile:OmegaKitFlight.txt";

@@ -64,6 +64,75 @@ class OK_Field
   return SCR_Global.IsPositionWithinTerrainBounds(p);
  }
 
+ // Track only the local pilot's descent after leaving an aircraft. A
+ // healthy pilot can pass through the height field with damage disabled.
+ protected bool landingWatch;
+ protected float landedFor,landingRetry;
+
+ void ResetLanding()
+ {
+  landingWatch=false;
+  landedFor=0;
+  landingRetry=0;
+ }
+
+ void WatchLanding(OK_Kit kit,float dt)
+ {
+  ChimeraCharacter ch=kit.player;
+  if (ch.IsInVehicle())
+  {
+   ResetLanding();
+   IEntity craft=VehicleOf(ch);
+   if (craft && craft.GetPrefabData() && OK_Flight.IsJet(craft.GetPrefabData().GetPrefabName()))
+   {
+    vector p=craft.GetOrigin();
+    landingWatch=p[1]>Math.Max(OK_Flight.Sea(ch.GetWorld()),ch.GetWorld().GetSurfaceY(p[0],p[2]))+4;
+   }
+   return;
+  }
+  if (!landingWatch) return;
+  landingRetry-=dt;
+  if (landingRetry>0) return;
+  vector pos=ch.GetOrigin();
+  if (!InBounds(pos)) return;
+  float agl=pos[1]-ch.GetWorld().GetSurfaceY(pos[0],pos[2]);
+  if (agl < -1.5)
+  {
+   landingRetry=0.4;
+   RecoverLanding(kit,true);
+   return;
+  }
+  if (ch.GetCharacterController().IsFalling() || agl>3) landedFor=0;
+  else landedFor+=dt;
+  if (landedFor>2 || ch.GetCharacterController().IsSwimming()) ResetLanding();
+ }
+
+ bool RecoverLanding(OK_Kit kit,bool automatic=false)
+ {
+  if (!kit.Local() || kit.player.IsInVehicle()) return false;
+  vector p=kit.player.GetOrigin();
+  if (!InBounds(p)) return false;
+  BaseWorld world=kit.player.GetWorld();
+  float ground=world.GetSurfaceY(p[0],p[2]);
+  if (p[1]>=ground-1.5) return false;
+  // Leave ordinary basements alone when F4 is used to heal.
+  if (!automatic && !landingWatch && !kit.player.GetCharacterController().IsFalling() && p[1]>ground-8) return false;
+  float sea=OK_Flight.Sea(world);
+  float depth=ground-p[1];
+  p[1]=Math.Max(ground,sea)+1.0;
+  if (ground>=sea)
+  {
+   vector clear;
+   if (!SCR_WorldTools.FindEmptyTerrainPosition(clear,p,5,0.55,1.9) && !SCR_WorldTools.FindEmptyTerrainPosition(clear,p,20,0.55,1.9)) return false;
+   p=clear;
+   p[1]=Math.Max(p[1],world.GetSurfaceY(p[0],p[2]))+0.45;
+  }
+  if (!SCR_Global.TeleportPlayer(GetGame().GetPlayerController().GetPlayerId(),p)) return false;
+  landedFor=0;
+  kit.Notice("Back on the surface    /    Recovered from "+Math.Round(depth).ToString()+" m below terrain");
+  return true;
+ }
+
  void LoadPin()
  {
   hasPin = false;

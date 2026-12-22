@@ -95,15 +95,17 @@ class OK_Guide
   meanings.Insert(meaning);
  }
 
- string Register(ResourceName prefab,int entry)
+ string Register(ResourceName prefab,int entry,out string summary)
  {
   string id=prefab.Substring(1,16);
   entries.Set(id,entry);
+  summary="";
   string record=facts.Get(id);
   if (record.IsEmpty()) return "";
   array<string> fields={};
   record.Split("|",fields,true);
-  return fields[0]+" "+fields[1];
+  summary=fields[0];
+  return summary+" "+fields[1];
  }
 
  void Describe(OK_Stock list,int entry,out string summary,out string loadout,out string detail,array<int> options=null)

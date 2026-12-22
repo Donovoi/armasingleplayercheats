@@ -35,6 +35,8 @@ class OK_Hud
   if (root) root.RemoveFromHierarchy();
   root = null;
   ring=null;
+  airMap=null;
+  airLines.Clear();
   ringSize=-1;
   ringLines.Clear();
   labels.Clear();
@@ -110,7 +112,60 @@ class OK_Hud
   rapidCount=Text(360,16,ORANGE);
   noticeBox=Rect(width/2-335,height-155,670,42,DARK);
   notice=Text(650,21,WHITE);
+  airNotice=Text(590,21,ORANGE);
   for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
+ }
+
+ protected CanvasWidget airMap;
+ protected TextWidget airNotice;
+ protected ref array<ref CanvasWidgetCommand> airLines={};
+
+ protected void AirCircle(SCR_MapEntity mapUI,vector point,float radius,int color)
+ {
+  int x,y,x2,y2;
+  mapUI.WorldToScreen(point[0],point[2],x,y,true);
+  mapUI.WorldToScreen(point[0]+radius,point[2],x2,y2,true);
+  vector centre=Vector(x,y,0);
+  float pixels=vector.Distance(centre,Vector(x2,y2,0));
+  LineDrawCommand circle=new LineDrawCommand();
+  circle.m_iColor=color;
+  circle.m_fWidth=3;
+  circle.m_bShouldEnclose=true;
+  circle.m_Vertices={};
+  airMap.TessellateCircle(centre,Math.Max(5,pixels),80,circle.m_Vertices);
+  airLines.Insert(circle);
+ }
+
+ protected void AirOverlay(OK_Kit kit,SCR_MapEntity mapUI)
+ {
+  OK_AirSupport air=kit.air;
+  if (airMap) airMap.SetVisible(false);
+  airNotice.SetVisible(false);
+  if (!air.request && air.zones.IsEmpty()) return;
+  string caption=air.Status(kit.player);
+  int color=ORANGE;
+  if (caption.IndexOf("RADIATION")==0 || air.request) color=RED;
+  At(airNotice,width/2,height-195,caption,color);
+  if (!mapUI) return;
+  if (!airMap)
+  {
+   airMap=CanvasWidget.Cast(space.CreateWidget(WidgetType.CanvasWidgetTypeID,FLAGS | WidgetFlags.BLEND,Color.White,0,root));
+   if (!airMap) return;
+   FrameSlot.SetSize(airMap,width,height);
+  }
+  airMap.SetVisible(true);
+  airLines.Clear();
+  foreach (OK_Fallout zone : air.zones) AirCircle(mapUI,zone.origin,OK_Fallout.RANGE,ORANGE);
+  if (air.request)
+  {
+   if (air.nuclear)
+   {
+    AirCircle(mapUI,air.request.point,OK_Fallout.BLAST,RED);
+    AirCircle(mapUI,air.request.point,OK_Fallout.RANGE,ORANGE);
+   }
+   else AirCircle(mapUI,air.request.point,35,RED);
+  }
+  airMap.SetDrawCommands(airLines);
  }
 
  protected void DrawRadius(OK_HeadLock lock,bool visible)
@@ -179,7 +234,7 @@ class OK_Hud
   risk=Math.Max(risk,Math.Clamp(probability,0,0.98));
  }
 
- protected void Scan(ChimeraCharacter player)
+ protected void Scan(ChimeraCharacter player,SCR_MapEntity mapUI)
  {
   hostiles.Clear();
   distances.Clear();
@@ -189,6 +244,9 @@ class OK_Hud
   SCR_ChimeraCharacter local=SCR_ChimeraCharacter.Cast(player);
   if (!local || !local.GetFaction() || !GetGame().GetAIWorld()) return;
   Faction side=local.GetFaction();
+  bool pilot=OK_Flight.OwnsVision(player);
+  float range=650;
+  if (pilot) range=6000;
   array<AIAgent> agents={};
   GetGame().GetAIWorld().GetAIAgents(agents);
   foreach (AIAgent agent : agents)
@@ -197,14 +255,17 @@ class OK_Hud
    SCR_ChimeraCharacter unit=SCR_ChimeraCharacter.Cast(agent.GetControlledEntity());
    if (!unit || unit==player || !unit.GetCharacterController() || unit.GetCharacterController().IsDead()) continue;
    float d=vector.Distance(player.GetOrigin(),unit.GetOrigin());
-   if (d>650 || !unit.GetFaction() || !side.IsFactionEnemy(unit.GetFaction())) continue;
+   if (d>range || !unit.GetFaction() || !side.IsFactionEnemy(unit.GetFaction())) continue;
 
    PerceptionComponent senses=PerceptionComponent.Cast(unit.FindComponent(PerceptionComponent));
-   if (senses && !seen)
+   if (d<=650 && senses && !seen)
    {
     CheckContact(unit,senses.FindTargetPerceptionObject(player));
     if (monitoredVehicle) CheckContact(unit,senses.FindTargetPerceptionObject(monitoredVehicle));
    }
+   // Prefer enemies in front of the pilot over closer groups behind
+   // the aircraft. Do not let distant aircraft markers drive rifle cues.
+   if (pilot && !InView(Project(unit.GetOrigin(),mapUI))) continue;
    int slot=0;
    while (slot<distances.Count() && distances[slot]<d) slot++;
    if (slot>=MAX_LABELS) continue;
@@ -359,7 +420,7 @@ class OK_Hud
       used++;
      }
     }
-    if (!kit.launcherNote.IsEmpty() || mapUI || !kit.guide || kit.lockOn.active) continue;
+    if (distances[i]>650 || !kit.launcherNote.IsEmpty() || mapUI || !kit.guide || kit.lockOn.active) continue;
     if (!kit.lockOn.GuidePoint(kit.player,unit,point)) continue;
     screen=Project(point,null);
     if (!InView(screen)) continue;
@@ -433,7 +494,8 @@ class OK_Hud
   bool showRadius=kit.launcherNote.IsEmpty() && !mapUI && kit.headLock && kit.lockOn.crosshair && kit.lockOn.showRing && kit.lockOn.radiusPercent>0 && !kit.player.IsInVehicle();
   bool flying=!mapUI && !kit.open && kit.flight.Update(kit.player,dt);
   bool showRapid=!mapUI && !flying && kit.lockOn.rapidFire && kit.lockOn.showCount>0;
-  if (kit.open || (!showRapid && !flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
+  bool support=kit.air.request || !kit.air.zones.IsEmpty();
+  if (kit.open || (!support && !showRapid && !flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;
@@ -450,6 +512,7 @@ class OK_Hud
   height=h;
   if (!root) Build();
   root.SetVisible(true);
+  AirOverlay(kit,mapUI);
   flightBox.SetVisible(flying);
   navigationTape.SetVisible(flying);
   altitudeTape.SetVisible(flying);
@@ -475,7 +538,7 @@ class OK_Hud
   goalTimer-=dt;
   if (scanTimer<=0 && (kit.meter || kit.enemies || kit.guide))
   {
-   Scan(kit.player);
+   Scan(kit.player,mapUI);
    scanTimer=0.32;
   }
   if (goalTimer<=0 && kit.route)
