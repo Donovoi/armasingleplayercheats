@@ -3,9 +3,9 @@ class OK_Panel
 {
  protected Widget root;
  protected static const int PAPER = 0xFFF0F3EA;
- protected static const int MUTED = 0xFF66847E;
- protected static const int ACCENT = 0xFFF58B22;
- protected static const int GREEN = 0xFF3AD590;
+ protected static const int MUTED = 0xFF828779;
+ protected static const int ACCENT = 0xFFFA7914;
+ protected static const int GREEN = 0xFF81C278;
  protected static const int INK = 0xFF010405;
  protected static const int FLAGS = WidgetFlags.VISIBLE | WidgetFlags.IGNORE_CURSOR | WidgetFlags.NOFOCUS;
 
@@ -32,7 +32,7 @@ class OK_Panel
   FrameSlot.SetAlignment(root,0.5,anchorY);
   FrameSlot.SetSize(root,width,height);
   FrameSlot.SetPos(root,0,offset);
-  Box(0,0,width,height,0xFA020507);
+  Box(0,0,width,height,0xF5030404);
   Box(0,0,width,4,ACCENT);
   return true;
  }
@@ -75,15 +75,16 @@ class OK_Panel
  protected ref array<int> actions = {};
  protected ref array<vector> bounds = {};
  protected ref array<int> heights = {};
- protected static const int TILE = 0xFF091014;
- protected static const int HOT = 0xFF14252A;
+ protected static const int TILE = 0xE80B0D0D;
+ protected static const int HOT = 0xEE191D1C;
+ protected static const int HOVER = 0xFF44321C;
 
- void ResetMouse()
+ void ResetMouse(bool support=false)
  {
   dragging = false;
   mouseWasDown = true;
   rightWasDown=true;
-  airPage=false;
+  airPage=support;
   detailEntry=-1;
   bookPage=-1;
   CancelClick();
@@ -92,7 +93,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.27",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.28",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -211,13 +212,13 @@ class OK_Panel
   if (kit.lockOn.directAssist) assist="Direct ON";
   Choice(4,99,kit.lockOn.rapidFire,rapid,1078,152);
   Choice(4,29,kit.lockOn.directAssist,assist,1233,153);
-  Line("ROUNDS / SEC",1078,ControlY(5),119,19,GREEN,true);
-  for (int i=0;i<3;i++)
+  Line("RDS / SEC",1078,ControlY(5),90,18,GREEN,true);
+  for (int i=0;i<OK_HeadLock.RATE_COUNT;i++)
   {
-   int rate=20;
-   if (i==1) rate=40;
-   if (i==2) rate=80;
-   Choice(5,636+i,kit.lockOn.rateIndex==i,rate.ToString(),1200+i*63,60);
+   int rate=OK_HeadLock.RoundsPerSecond(i);
+   int w=48;
+   if (rate==1000) w=64;
+   Choice(5,636+i,kit.lockOn.rateIndex==i,rate.ToString(),1169+i*51,w);
   }
   LockChoices(kit,6);
   Control(9,"Aim guide","",kit.guide,10);
@@ -364,7 +365,8 @@ class OK_Panel
   {
    Choice(4,671,false,"Aim / F10",1078,152);
    Choice(4,672,false,"F6 pin",1233,153);
-   Line("Aim before opening F8 or use a pin.",1078,ControlY(5),308,17,MUTED);
+   if (!air.request) Choice(5,681,false,"Choose on map",1078,308);
+   else Line("Strike pending",1078,ControlY(5),308,17,MUTED);
    Line("AIR STRIKE",1078,ControlY(6),308,19,GREEN,true);
    Choice(7,676,false,"HE strike",1078,152);
    Choice(7,677,false,"Nuclear...",1233,153);
@@ -418,7 +420,9 @@ class OK_Panel
   Choice(8,44,false,"Suppress aim",1078,152);
   Choice(8,45,false,"Cancel order",1233,153);
   Line("Aim before F8    /    Follow all 250 m",1078,ControlY(9),308,17,MUTED);
-  Choice(10,670,true,"Air support    /    Strikes + heli   >",1078,308);
+  Choice(10,670,true,"Air support    /    Map + orders   >",1078,308);
+  Choice(11,682,kit.streets.people>0,"Civilians   "+kit.streets.Level(kit.streets.people),1078,152);
+  Choice(11,683,kit.streets.traffic>0,"Traffic   "+kit.streets.Level(kit.streets.traffic),1233,153);
   Line("BOARD MY VEHICLE",1078,ControlY(12),308,18,GREEN,true);
   Line(ai.SeatName(),1078,ControlY(13),308,19,PAPER,true);
   if (!ai.seats.IsEmpty())
@@ -497,7 +501,6 @@ class OK_Panel
  void CancelClick()
  {
   lastCard=-1;
-  confirmFill=false;
  }
 
  protected void Button(int x,int y,int w,int id,string title,bool primary=false)
@@ -540,7 +543,7 @@ class OK_Panel
   FrameSlot.SetSize(tip,604,928);
   Widget saved=root;
   root=tip;
-  Box(0,850,604,78,0xFF050B0F);
+  Box(0,850,604,78,0xF2080A09);
   Box(21,856,4,64,ACCENT);
   Summary(list,list.matches[list.first+card]);
   root=saved;
@@ -579,7 +582,7 @@ class OK_Panel
   Line("ITEM DETAILS",267,36,460,24,GREEN,true);
   Box(32,112,1356,300,TILE);
   Box(32,112,5,300,ACCENT);
-  Box(56,130,456,264,0xFF111E22);
+  Box(56,130,456,264,0xEE121613);
   Picture(list,entry,52,126,2);
   Line(list.sections[list.groups[entry]],548,141,801,21,GREEN,true);
   Line(list.labels[entry],548,195,801,35,PAPER,true);
@@ -594,7 +597,7 @@ class OK_Panel
    list.guide.Describe(list,ammo,spec,load,fit);
    Line("AMMUNITION",57,454,400,21,GREEN,true);
    Line("Weapon load   /   "+two,415,454,942,21,MUTED,true,true);
-   Box(56,510,456,264,0xFF111E22);
+   Box(56,510,456,264,0xEE121613);
    Picture(list,ammo,52,506,2);
    Line(list.labels[ammo],548,510,810,27,PAPER,true);
    Line(spec+"  /  "+load,548,566,810,23,ACCENT,true);
@@ -633,7 +636,7 @@ class OK_Panel
    }
    else Line("Open Acronyms for abbreviations, ammo markings and optic sizes.",62,703,1280,21,MUTED);
   }
-  Box(0,824,1420,104,0xFF050B0F);
+  Box(0,824,1420,104,0xF2080A09);
   if (kit.messageTime>0) Line(kit.message,32,857,906,23,GREEN,true);
   else Line("Esc or right-click to return     /     Wheel or arrow keys to browse",32,857,910,22,MUTED);
   string action="ENTER    Auto place";
@@ -690,9 +693,7 @@ class OK_Panel
  }
 
  protected static const int FILL_BAG=660;
- protected static const int FILL_CONFIRM=661;
  protected static const int FILL_CANCEL=662;
- protected bool confirmFill;
  protected TextWidget batchText;
 
  void UpdateBatch(OK_BagFill batch)
@@ -703,15 +704,6 @@ class OK_Panel
  protected void BagBar(OK_Kit kit)
  {
   OK_Stock list=kit.stock;
-  if (confirmFill)
-  {
-   Tile(290,778,144,49,FILL_CANCEL,HOT);
-   Line("Cancel",290,784,144,21,PAPER,true,false,true);
-   Line("Add "+list.bagCount.ToString()+" items? Large bags can slow Arma.",440,784,425,20,ACCENT,true,false,true);
-   Tile(871,778,144,49,FILL_CONFIRM,ACCENT);
-   Line("Confirm",871,784,144,21,INK,true,false,true);
-   return;
-  }
   Tile(290,778,144,49,72,HOT);
   Tile(871,778,144,49,73,HOT);
   Line("<   Previous",303,784,121,21,PAPER,true);
@@ -793,7 +785,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.27     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.28     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -858,7 +850,7 @@ class OK_Panel
   if (kit.tab==0) PlayerPage(kit);
   if (kit.tab==1) TeamPage(kit);
   if (kit.tab==2) OrdersPage(kit);
-  Box(0,850,1420,78,0xFF050B0F);
+  Box(0,850,1420,78,0xF2080A09);
   string caption = "Select an entry";
   bool gear = false;
   if (count > 0)
@@ -921,10 +913,11 @@ class OK_Panel
    {
     action = actions[i];
     if (action==PACK_ENABLE_ALL || action==PACK_DISABLE_ALL) tiles[i].SetColor(Color.FromInt(PAPER));
-    else if (baseColors[i]!=ACCENT) tiles[i].SetColor(Color.FromInt(0xFF1D3034));
+    else if (baseColors[i]!=ACCENT) tiles[i].SetColor(Color.FromInt(HOVER));
    }
    else tiles[i].SetColor(Color.FromInt(baseColors[i]));
   }
+  if ((click || inspect) && action>0) SCR_UISoundEntity.SoundEvent(SCR_SoundEvent.CLICK);
   if (ShowingInfo())
   {
    if (inspect) InfoAction(kit,BACK);
@@ -935,13 +928,6 @@ class OK_Panel
   }
   int card=-1;
   if (action>=200 && action<=208 && !dragging) card=action-200;
-  if (confirmFill && (click || inspect || wheel!=0))
-  {
-   confirmFill=false;
-   if (click && action==FILL_CONFIRM) kit.batch.Begin(kit);
-   else Draw(kit);
-   return;
-  }
   if (inspect || wheel!=0 || (click && card<0)) CancelClick();
   if (click && action==BOOK) {InfoAction(kit,BOOK);return;}
   if (card>=0 && (inspect || click))
@@ -994,26 +980,20 @@ class OK_Panel
    return;
   }
   if (!click || action<=0) return;
+  if (action==682 || action==683) {kit.streets.Change(kit,action==683);return;}
+  if (action==681) {kit.air.BeginMap(kit);return;}
   if (action==670)
   {
    airPage=!airPage;
    kit.air.confirm=false;
    if (airPage) kit.air.Aim(kit);
    kit.messageTime=0;
+   if (airPage && !kit.air.request && SCR_MapEntity.GetMapInstance()) {kit.air.BeginMap(kit);return;}
    Draw(kit);
    return;
   }
   if (action>=671 && action<=680) {kit.air.Command(kit,action);return;}
-  if (action==FILL_BAG)
-  {
-   if (kit.batch.Ready(kit))
-   {
-    confirmFill=true;
-    kit.messageTime=0;
-    Draw(kit);
-   }
-   return;
-  }
+  if (action==FILL_BAG) {kit.batch.Begin(kit);return;}
   if (action==FILL_CANCEL && kit.batch.Active()) {kit.batch.Finish(kit,"Stopped");return;}
   if (action>=SORT_BUTTON && action<=SORT_BUTTON+OK_Stock.PACK_ORDER)
   {
@@ -1025,7 +1005,7 @@ class OK_Panel
   if (action==70) {kit.Close(); return;}
   if (action==76 && !list.matches.IsEmpty()) {kit.placement.Begin(kit,list.matches[list.selected],true);return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if ((action>=636 && action<=638) || OK_HeadLock.IsChoice(action) || (action>=81 && action<=86) || action<=29 || (action>=60 && action<=66) || (action>=90 && action<=99)) {kit.Command(action); return;}
+  if ((action>=636 && action<636+OK_HeadLock.RATE_COUNT) || OK_HeadLock.IsChoice(action) || (action>=81 && action<=86) || action<=29 || (action>=60 && action<=66) || (action>=90 && action<=99)) {kit.Command(action); return;}
   if ((action>=30 && action<=33) || action==46)
   {
    airPage=false;

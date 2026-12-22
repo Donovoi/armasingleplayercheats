@@ -83,6 +83,11 @@ class OK_Field
   {
    ResetLanding();
    IEntity craft=VehicleOf(ch);
+   if (craft && craft.GetPrefabData() && craft.GetPrefabData().GetPrefabName().Contains("COC_F35_EjectSeat.et"))
+   {
+    landingWatch=true;
+    return;
+   }
    if (craft && craft.GetPrefabData() && OK_Flight.IsJet(craft.GetPrefabData().GetPrefabName()))
    {
     vector p=craft.GetOrigin();

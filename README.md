@@ -1,4 +1,4 @@
-# Omega Kit 3.27
+# Omega Kit 3.28
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -65,7 +65,7 @@ A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow
 | Find something | Type words in any order, including spaces. Try `team fire US` or `M-16 4x20`. Backspace edits and Delete clears. |
 | Sort the grid | Click **Name**, **Type**, **Calibre** or **Pack** above the cards. Click the same option again to reverse it. **Default** restores the original order. Sorting keeps the current search or pack filter and returns to the first page. |
 | Inspect an item | Hover or select to see the name and summary at the bottom of F8. Right-click for details. Click **Acronyms** for the glossary. Esc or right-click returns to your search. |
-| Fill a backpack | Equip a backpack and enable **Team → Bottomless pack**. Pick a category, **All**, a pack or a search. Click the bulk button between **Previous** and **Next** and confirm. Click **Stop** to keep just what has been added so far. |
+| Fill a backpack | Equip a backpack and enable **Team → Bottomless pack**. Pick a category, **All**, a pack or a search. Click the bulk button between **Previous** and **Next** to start immediately. Click **Stop** to keep just what has been added so far. |
 | Find ammunition | Right-click the weapon. Browse linked rounds with the arrows or wheel and click **Add this ammo**. |
 | Give or place | Double-click or press Enter. This adds gear to inventory or automatically places a world object. Tab places the selection on the ground. Click **Overhead view** to pick a location. |
 | Protect, refill ammunition, restore stamina | F1, F2 and F3 in the kit |
@@ -118,6 +118,8 @@ The launcher loads Omega Flight with the ACM jet. **F8** in the pilot seat opens
 | Track a contact | Centre a person, vehicle, object or ground point in F11. Tap **F10** to lock the camera and gun. Zoom, change vision or close F11 without releasing the mark. **TRACK** indicates a live helmet track. **SENSOR LOCK** means the pod also accepted it. Tap **F10** to release. |
 | Adjust thrust | Release the wheel brake and leave taxi mode. Hold **Left Shift** to increase thrust or **Left Ctrl** to reduce it. Release to keep that percentage. Full travel takes about 2.5 seconds. You can also hold **Thrust +** or **Thrust −** in F8. **Idle** cuts thrust to zero. |
 | Airbrake | With the menu closed, **hold Z** for more drag and release it to retract. The flight instruments show **BRAKE**. For hands-free braking, toggle **F8 → Airbrake**. If you turned it on there, click it again to release it. Z only takes over in the ACM F-35B pilot seat. |
+| Eject in flight | With both F-35 packs enabled, hold **End** for about 0.7 seconds or choose **F8 → Eject** and confirm within three seconds. The kit also catches a normal jump out of the airborne ACM pilot seat. |
+| Steer the parachute | The seat opens its own chute. Use **W/S** for forward/back, **A/D** to slide, **Q/E** to turn, **Shift** for a slower descent and **Ctrl** for a faster one. Release the controls to descend normally. Stay in the seat until it lets you out. |
 | Stop and get out | Land with the gear down, release forward input and hold **Space** for wheel braking. Choose **Park & exit** on the ground. The kit idles the engine and brakes, waits for the aircraft to settle, shuts down, opens the canopy and finds a clear spot beside the aircraft. Keep watching for a blocked exit. **Cancel exit** leaves the brake on. |
 | Select weapons | Tap **V** to cycle loaded stations or click a loaded row under **Weapon stations**. The kit falls back to the gun when an empty station is selected. Close F8 and **left-click** to fire. Hold for the cannon. Use a fresh click for each store. Wait for the bay to open before firing a bay weapon. |
 | Aim the cannon | With **GUN** selected, the M61A1 points where you look in F11. Hold left click to fire. **F10** locks the gun and helmet view to the same mark. Leaving F11 keeps the gun on that mark. Tap F10 again to resume aiming with the mouse in F11 or straight ahead in normal view. |
@@ -156,7 +158,9 @@ In thermal modes the simulated visor hides the jet so its canopy cannot obscure 
 
 **Airborne observation** gives the ACM pilot one extra area of interest for local AI. Hold the F11 cross on the ground, lock a point with F10 or set a recon circle with F9. A lock has priority over the sight, followed by the orbit centre and then a short look ahead during straight flight. Give the game several seconds to populate the area. The extra observer and enemy markers reach 6 km. Scenario conditions and the engine's AI budget still apply. The observer is removed on exit and during record runs. A mission that requires physical entry still needs you to go there.
 
-**Landing recovery** watches for a fall through the terrain after leaving either supported F-35 in flight. It moves a surviving pilot back to nearby clear ground or the water surface. **F4** also checks for a fall below the map when healing. This does not add a parachute or prevent fatal damage with protection off.
+**Ejection seat** uses the installed [Driftusy F-35B](https://reforger.armaplatform.com/workshop/6F35B2C0C0F35B01) seat, parachute and controls. Keep **ACM F-35B** and **Driftusy F-35B** selected under **F8 → Mods** and restart the game. The launcher loads Omega Rescue only when both are present. Without Driftusy, a normal jump from the ACM jet is still a free fall. Ejection needs no backpack. The seat uses your helicopter bindings and releases you automatically on landing or entering water. Avoid trees, roofs and obstacles. Choosing the seat's own Release action in the air can drop you. The simulation limits the velocity passed to the seat and directs it upward, including during a bank. It does not model real-world ejection limits.
+
+**Landing recovery** watches for a fall through the terrain after leaving either supported F-35 in flight. It moves a surviving pilot back to nearby clear ground or the water surface. **F4** also checks for a fall below the map when healing. Recovery cannot revive a pilot killed by impact.
 
 **F10 memory** keeps the camera and an existing orbit on the mark when the sight check fails or the pod loses its lock. **PREDICT** estimates motion from the last fix for eight seconds and slows the prediction over four more. **GPS HOLD** then holds the estimated point. The actual target can change direction. **REACQUIRING** corrects to the original contact after three clear checks. Wait for live tracking before firing a linked weapon. A removed entity, F10 release or Delete clears the track. The kit uses the game's sight and pod signals. A cloud rendered only as a visual effect may leave the live track active.
 
@@ -194,9 +198,28 @@ The batch keeps its original list while you browse. Progress pauses in the regul
 
 **AI combat skill** uses the game’s combat skill setting for each faction. In **F8 → Team**, use the arrows to choose a faction, then adjust it with minus and plus. The six levels are Beginner, Rookie, Regular, Veteran, Expert and Maximum. **Mission** restores the soldiers’ original ratings. **Reset all AI skills** clears all overrides, including other saved faction choices. The settings follow faction keys across sessions and also apply to newly spawned soldiers. The player is excluded. This setting does not replace mission orders or AI pathfinding.
 
+### Civilians and traffic
+
+Use the **Civilians** and **Traffic** buttons in **F8 → Orders**. Each click advances one level. The two settings are independent and start off each time you take control of a new character.
+
+| Level | People on foot | Cars with drivers |
+|---|---:|---:|
+| Off | 0 | 0 |
+| Light | 6 | 4 |
+| Busy | 12 | 8 |
+| Peak | 18 | 12 |
+
+These are local limits. The kit gradually adds civilian AI and assigns destinations on nearby roads. Try **Busy** on foot and **Peak** traffic at a town junction. Cars use Reforger's own driving AI, so they can queue, stop or take another road. A usable road network, clear terrain and AI navigation are required. Remote areas and maps such as Atlas can lack suitable roads. Peak costs more CPU time.
+
+Switch back to **Off** to remove that category of kit-created traffic. Mission-owned civilians and cars stay in place. Cars occupied by a passenger outside the traffic system are left behind.
+
 ### Air support
 
-Aim at a person, vehicle, object or patch of ground. Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. The kit uses a confirmed F10 lock when available. Check the mark, range and map coordinates before ordering a strike. **F6 pin** selects a previously saved location.
+Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. When no strike is pending, this opens the game map. Pan and zoom, then **click** or press **F9** to mark a fixed location. The green ring shows the 35 m HE exclusion distance, red the 250 m nuclear blast and amber the 400 m radiation zone. Marking a point opens the orders page. Choose a strike or **Cover mark** there. Use **Choose on map** to adjust the mark.
+
+While picking, **F6** selects the saved pin, **F7** selects the pre-map aim point or confirmed F10 lock and **F8** goes straight to the controls. These keys leave travel, the saved pin and the pilot's orbit unchanged. Use **Aim / F10** to track a moving person, vehicle or object. An active request opens the orders page directly for **Abort strike**.
+
+The radio acknowledges an order or cancellation. One aircraft pass plays on final approach. The kit uses the installed Driftusy jet audio, then tries ACM's standalone sample or the base game's turbine sound if needed. The flyby is an audio effect.
 
 - **HE strike** sends three explosive rounds from overhead after three seconds. The release point follows a moving mark. The rounds can hit cover. A friendly mark or a mark within 35 m is refused. **Abort strike** cancels pending releases.
 - **Cover mark** calls an attack helicopter to orbit the selected area. **Cover me** follows you. The kit uses an AH-64D Apache when available and an armed UH-1H otherwise. A scripted pilot fires bursts at visible hostile infantry within 150 m of the centre. A marked object or patch of ground receives two bursts first. Retasking directs the same aircraft. **Recall helicopter** removes the empty support aircraft.
@@ -304,7 +327,7 @@ A clear shot to the selected body part resolves instantly. The check uses the ac
 
 **Glass and mesh.** The guide, lock, Direct and Auto fire can follow the selected body part through recognized window glass and chain-link mesh. This works automatically. A red distance marker alone means the enemy is nearby. Look for the brackets on the selected part to confirm visibility. A post, window frame, wall or another soldier in the way can still block the lock. With Direct off, the game decides whether a bullet passes through the material. Custom objects with opaque collision materials can still block detection.
 
-**Rapid fire** starts off. Choose **20**, **40** (default) or **80** rounds per second below the switch. Hold the normal fire control. After the first shot the kit fires additional rounds between the weapon's normal shots. Auto fire can use the same boost when locked, aligned and clear. The HUD briefly counts extra rounds as **RAPID +N ROUNDS**. Sound, recoil and firing animations follow the gun's own cycle.
+**Rapid fire** starts off. Choose **20**, **40** (default), **80** or **1,000** rounds per second below the switch in **F8 → Aim**. At 1,000 the kit can create up to 80 extra projectiles per frame. It can reduce frame rate substantially. Hold the normal fire control. After the first shot the kit fires additional rounds between the weapon's normal shots. Auto fire can use the same boost when locked, aligned and clear. The HUD briefly counts extra rounds as **RAPID +N ROUNDS**. Sound, recoil and firing animations follow the gun's own cycle.
 
 Additional rounds use the last fired projectile type and the current muzzle direction, or the same Direct hit check when engaged. They consume magazine ammunition. Enable **Ammo** with **F2** for a continuous stream. Release the trigger or disengage Auto fire to stop the corresponding stream. Opening F8 also stops the stream. A native shot already requested may finish. The actual rate depends on frame time, alignment and the weapon. The mod limits catch-up after slow frames. A standard magazine and a projectile with a reusable prefab are required for extra rounds.
 
@@ -356,7 +379,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.27.zip
+python tools/build.py --zip Omega-Kit-3.28.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

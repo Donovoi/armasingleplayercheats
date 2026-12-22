@@ -68,6 +68,7 @@ class OK_Kit
  bool open, assigning, ready;
  int tab;
  ref OK_Orders orders=new OK_Orders();
+ ref OK_StreetLife streets=new OK_StreetLife();
  ref OK_AirSupport air=new OK_AirSupport();
  bool protectedByKit;
  ChimeraCharacter player;
@@ -139,7 +140,7 @@ class OK_Kit
   if (line.Length()>=32)
   {
    int index=line.Substring(31,1).ToInt();
-   if (index>=0 && index<=2) lockOn.rateIndex=index;
+   if (index>=0 && index<OK_HeadLock.RATE_COUNT) lockOn.rateIndex=index;
   }
   if (line.Length()>=31) field.hideFollowers=line.Substring(30,1)=="1";
   if (line.Length()>=30)
@@ -224,6 +225,7 @@ class OK_Kit
   carry.Release();
   team.Release();
   orders.Clear();
+  streets.Clear();
   air.Clear();
   hud.Clear();
   field.Restore();
@@ -259,7 +261,7 @@ class OK_Kit
   hud.Hide();
   open = true;
   keys.Reset();
-  panel.ResetMouse();
+  panel.ResetMouse(air.picking);
   welcome = 0;
   messageTime = 0;
   panel.Draw(this);
@@ -340,6 +342,7 @@ class OK_Kit
   skill.Update(player,dt);
   reinforcements.Update(this,dt);
   orders.Update(this,dt);
+  streets.Update(this,dt);
   air.Update(this,dt);
   if (open && tab==2) panel.UpdateAir(this);
   batch.Update(this,dt);
@@ -395,7 +398,7 @@ class OK_Kit
    placement.Tick(this,dt,toggle);
    if (placing) return;
   }
-  if (toggle && onMap && kitMap)
+  if (toggle && onMap && kitMap && !air.picking)
   {
    GetGame().GetMenuManager().CloseMenuByPreset(ChimeraMenuPreset.MapMenu);
    kitMap=false;
@@ -405,6 +408,21 @@ class OK_Kit
   {
    CenterMap(mapUI,mapFrames==8);
    mapFrames=9;
+  }
+  if (air.picking)
+  {
+   if (onMap)
+   {
+    air.Pick(this,mapUI,toggle,dt);
+    if (!air.closingMap)
+    {
+     if (messageTime>0) messageTime-=dt;
+     hud.Update(this,dt,mapUI);
+    }
+    else hud.Hide();
+   }
+   else air.Pick(this,null,false,dt);
+   return;
   }
   if (keys.Press(KeyCode.KC_F6)) field.Mark(this);
   if (keys.Press(KeyCode.KC_F7)) field.ReturnToPin(this);
@@ -573,7 +591,8 @@ class OK_Kit
    case 15: headLock = !headLock; lockOn.Reset(); break;
    case 636:
    case 637:
-   case 638: lockOn.rateIndex=action-636; lockOn.Reset(); break;
+   case 638:
+   case 639: lockOn.rateIndex=action-636; lockOn.Reset(); break;
    case 99: lockOn.rapidFire=!lockOn.rapidFire; lockOn.Reset(); break;
    case 29: lockOn.directAssist=!lockOn.directAssist; lockOn.Reset(); break;
    case 98: lockOn.autoFire=!lockOn.autoFire; lockOn.Reset(); break;

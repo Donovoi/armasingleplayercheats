@@ -1,4 +1,4 @@
-OMEGA KIT 3.27    /    Arma Reforger for Windows
+OMEGA KIT 3.28    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -90,7 +90,7 @@ Double-click a card to do the same thing as Enter.
 Equip a backpack and enable Team > Bottomless pack. Select Weapons,
 Attachments or another category. For all portable items, select All.
 The button between Previous and Next includes every page. Search or
-browse a pack to narrow it down. Confirm to start and click Stop to end
+browse a pack to narrow it down. Click once to start and use Stop to end
 early. The kit adds one of each item missing from the backpack. It skips
 unavailable items and never drops the extras nearby. Large batches can
 slow Arma and increase save size. Opening inventory pauses the batch.
@@ -131,6 +131,16 @@ ACM F-35B LIGHTNING II
   On the runway, release forward input and hold Space to brake. With
   gear down, Park & exit brakes, waits for low speed, stops the engine
   and opens the canopy before moving you to clear ground beside the jet.
+  For an emergency exit in flight, hold End for about 0.7 seconds
+  or click F8 > Eject and confirm within 3 seconds. A normal airborne
+  jump also triggers the seat. Keep both ACM F-35B and Driftusy F-35B
+  enabled in F8 > Mods and relaunch after changing packs.
+  The seat uses the installed Driftusy parachute. No backpack is needed.
+  Once the chute opens, steer with the helicopter keys. Defaults are
+  W/S forward and back, A/D sideways, Q/E turn, Shift for slower
+  descent and Ctrl for faster descent. Aim for open ground. Release
+  the controls to descend normally. Wait for automatic dismount.
+  Using Release seat while airborne can put you back in free fall.
   Tap V to cycle loaded stations or choose a loaded row in F8. Close F8.
   Hold left click for the cannon. Click once per missile or bomb. Wait
   for the bay to open if needed. F10 keeps your selected weapon.
@@ -339,11 +349,32 @@ ranges from 2% to 50% of the shorter side of your screen. Default is 10%.
 Full screen removes the limit. Show radius only controls the drawing.
 Nearest to me ignores the circle and can turn you towards a target behind you.
 
+CIVILIANS AND TRAFFIC
+
+In F8 > Orders click Civilians or Traffic to cycle Off, Light, Busy,
+Peak and back to Off. Try Busy pedestrians and Peak traffic near a
+town junction. Allow time for everyone to arrive.
+
+                   Light     Busy     Peak
+  Pedestrians          6       12       18
+  Cars with drivers    4        8       12
+
+These are local limits. Peak can cost frame rate. Both options start
+off. Routes need nearby roads, AI navigation and free space. Atlas
+has no road network. Cars can queue or stall. Off removes the kit's
+population and leaves mission vehicles and cars carrying others alone.
+
 AIR SUPPORT
 
-Aim before opening F8 > Orders > Air support. In the F-35B open Item menu
-first. Use a confirmed F10 mark, the centre of your view or an F6 pin.
-Check the coordinates. Save first if mission objectives are nearby.
+F8 > Orders > Air support opens the map. In the F-35B open Item menu
+first. Click a location or press F9. Green shows HE clearance, red the
+nuclear blast and amber the radiation area. Review the coordinates and
+choose a strike or Cover mark. Choose on map lets you pick again.
+While marking, F6 selects your saved pin, F7 the prior aim or F10 lock
+and F8 the controls. Picking a mark never fires or teleports you.
+To track a person or vehicle, aim before opening F8 and use Aim / F10.
+Pending strikes go straight to Orders so you can abort. Listen for the
+radio reply and one flyby. Save before testing near mission objectives.
 
   HE strike          Three explosive rounds after 3 seconds. Stay at
                      least 35 m away. Abort cancels pending rounds.
@@ -537,8 +568,10 @@ to centre the map again. Toggle the other overlays from the F8 menu.
                     Posts, walls and other soldiers can block the lock.
                     With Direct off, normal bullet collisions apply.
                     Modded surfaces tagged as solid can block detection.
-  Rapid fire        Off by default. Choose 20, 40 (default) or 80
-                    rounds per second in Aim. Hold the fire button.
+  Rapid fire        Off by default. Choose 20, 40 (default), 80
+                    or 1000 rounds per second in Aim. Hold fire.
+                    1000 can lower FPS. The kit limits each frame
+                    to 80 extra rounds at this setting.
                     After your first shot the kit fires extra rounds
                     between normal shots. Auto fire can use it too.
                     RAPID +N ROUNDS counts the extra rounds. Sounds

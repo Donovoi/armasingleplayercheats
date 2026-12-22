@@ -70,6 +70,8 @@ flight_ids.update({'Prefabs/F35':0x33E1B865D947DF85,
 flight_ids.update({'Missions':0x34CC4294D4DEBEAD,
                    'Missions/OmegaSkywatch.conf':0x72EF9596CA7BD820})
 build_index(flight,flight_ids)
+rescue=root/'Mods/OmegaRescue'
+build_index(rescue,{k:ids[k] for k in ('','Scripts','Scripts/Game')})
 atlas=root/'Mods/OmegaAtlas'
 atlas_ids={'':0,'Missions':flight_ids['Missions'],'Worlds':0x72EF9596CA7BD823,
            'Worlds/Atlas':0x72EF9596CA7BD827,'Missions/OmegaEarth.conf':0x72EF9596CA7BD822,
@@ -116,6 +118,11 @@ assert len(items)==len(set(items)) and len(items)>2000
 labels=re.findall(r'stock.Add\("([^"]+)",',stockcode)
 assert len(labels)==len(items)==len(set(labels)), 'Expected unique names and valid resource IDs'
 pins=re.search(r'array<string> pinned = \{(.+?)\};',allcode)
+# Ambient spawns resolve their stock resources by catalog label.
+ambient=(src/'OK_StreetLife.c').read_text(encoding='utf8')
+for pool in ('persons','models'):
+    entries=re.search(r'array<string> '+pool+r'=\{([^}]+)\}',ambient)
+    assert entries and set(re.findall(r'"([^"]+)"',entries[1]))<=set(labels),pool
 assert pins and set(re.findall('"([^"]+)"',pins[1]))<=set(labels)
 assert len(set(n[:18] for n in items))==len(items), 'Duplicate prefab GUID'
 art=re.findall(r'"(\{[A-F0-9]{16}\}[^"]+\.edds)"',stockcode)
@@ -182,6 +189,9 @@ atlas_stage=sky.split('protected void StageAtlas()')[1].split('protected void St
 atlas_prefabs=set(re.findall(r'"(\{[0-9A-F]{16}\}[^"]+\.et)"',atlas_stage))
 assert objects and set(objects)-atlas_prefabs<=set(items+pack_refs)
 assert len(atlas_prefabs)==8 and sky.split('protected void Stage()')[1].count('  Put("')==56
+rescue_project=(rescue/'addon.gproj').read_text()
+for code in ('72EF9596CA7BD828','72EF9596CA7BD819','6F35B2C0C0F35B01'):
+    assert code in rescue_project and code in launcher
 flight_project=(flight/'addon.gproj').read_text()
 for code in ('72EF9596CA7BD819','72EF9596CA7BD813','6A213917891BFA8E','6A391ACE98228BA0','6A1502DE87DE7924'):
     assert code in flight_project
@@ -227,6 +237,9 @@ if '--validate-game' in sys.argv:
     support=(src/'OK_AirSupport.c').read_text(encoding='utf-8')
     effects=re.findall(r'"\{([A-F0-9]{16})\}((?:Particles|Prefabs)/[^"]+\.(?:et|ptc))"',support)
     assert effects and len(effects)==support.count('.ptc"')+support.count('.et"')
+    audio=re.findall(r'"\{([A-F0-9]{16})\}(Sounds/[^"]+\.(?:acp|wav))"',support)
+    assert len(audio)==5
+    effects.extend((guid,path) for guid,path in audio if path.startswith(('Sounds/RadioProtocol/','Sounds/CinematicScenes/')))
     for guid,path in set(effects):
         name=(path+'\0').encode()
         at=db.find(struct.pack('<I',len(name))+name)
@@ -249,7 +262,13 @@ if '--validate-packs' in sys.argv:
         chunk=re.split(r'\n static void Pack\d+\(',optional.split(' static void Pack'+str(i)+'(OK_Stock stock)')[1],maxsplit=1)[0]
         expected=re.findall(r'"\{([A-F0-9]{16})\}([^"]+\.(?:edds|et))"',chunk)
         assert expected
+        if code=='6F35B2C0C0F35B01':
+            seat=re.findall(r'"\{([0-9A-F]{16})\}([^"]+EjectSeat\.et)"',(rescue/'Scripts/Game/OK_Rescue.c').read_text())
+            assert len(seat)==1
+            expected.extend(seat)
+            expected.extend((guid,path) for guid,path in audio if path.startswith('Sounds/COC_F35/'))
         if code=='6A213917891BFA8E':
+            expected.extend((guid,path) for guid,path in audio if path.startswith('Sounds/Vehicles/'))
             assert all((f'{guid:016X}',path) in expected for path,guid in flight_ids.items() if path.endswith('.et'))
         if code=='595F2BF2F44836FB':
             expected.extend((f'{guid:016X}',path) for path,guid in campaign_ids.items() if path.endswith('.et'))
@@ -273,7 +292,7 @@ for number in (4,5):
     assert f'Action OK_Mouse{number} {{' in block and f'Input "mouse:button{number-1}"' in block
     assert f'ActivateContext("OK_Side{number}Context")' in allcode
 walk_keys={'OK_SpeedUp': 'keyboard:KC_EQUALS', 'OK_SpeedDown': 'keyboard:KC_MINUS', 'OK_PadUp': 'keyboard:KC_ADD', 'OK_PadDown': 'keyboard:KC_SUBTRACT'}
-flight_keys={'OK_Airbrake':'keyboard:KC_Z', 'OK_HelmetNight':'keyboard:KC_N', 'OK_HelmetView':'keyboard:KC_F11',
+flight_keys={'OK_Eject':'keyboard:KC_END','OK_Airbrake':'keyboard:KC_Z', 'OK_HelmetNight':'keyboard:KC_N', 'OK_HelmetView':'keyboard:KC_F11',
              'OK_VisionNext':'keyboard:KC_PRIOR', 'OK_VisionPrev':'keyboard:KC_NEXT',
              'OK_HelmetMouse':'mouse:button1', 'OK_AutoPilot':'keyboard:KC_F5',
              'OK_PilotFire':'mouse:button0', 'OK_PilotNext':'keyboard:KC_V'}
@@ -296,15 +315,15 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:
-            archive.write(asset,'Omega Kit 3.27/Earth/'+asset.name)
-        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(atlas.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.27/'+f.relative_to(root).as_posix())
+            archive.write(asset,'Omega Kit 3.28/Earth/'+asset.name)
+        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(rescue.rglob('*')),*sorted(atlas.rglob('*'))]:
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.28/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for f in (atlas/'Worlds/Atlas/.Data').iterdir():
             if f.suffix in ('.ttile','.edds'):
-                assert archive.read('Omega Kit 3.27/'+f.relative_to(root).as_posix())==f.read_bytes()
+                assert archive.read('Omega Kit 3.28/'+f.relative_to(root).as_posix())==f.read_bytes()
         for asset in assets:
-            assert archive.read('Omega Kit 3.27/Earth/'+asset.name)==asset.read_bytes()
-        for addon in (mod,sight,campaign,barrett,flight,atlas):
-            assert f'Omega Kit 3.27/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert archive.read('Omega Kit 3.28/Earth/'+asset.name)==asset.read_bytes()
+        for addon in (mod,sight,campaign,barrett,flight,rescue,atlas):
+            assert f'Omega Kit 3.28/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

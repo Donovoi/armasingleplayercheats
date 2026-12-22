@@ -1,0 +1,13 @@
+GameProject {
+ ID "OmegaRescue"
+ GUID "72EF9596CA7BD828"
+ TITLE "Omega Kit - ACM ejection seat"
+ Dependencies {
+  "72EF9596CA7BD819"
+  "6F35B2C0C0F35B01"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+ }
+}

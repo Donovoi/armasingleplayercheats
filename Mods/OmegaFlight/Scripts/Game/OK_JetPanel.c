@@ -13,7 +13,7 @@ modded class OK_Panel
  {
   int fill=HOT;
   int ink=PAPER;
-  if (active) {fill=0xFF113C35;ink=GREEN;}
+  if (active) {fill=0xFF112215;ink=GREEN;}
   if (id==0) {fill=TILE;ink=MUTED;}
   Tile(x,y,w,51,id,fill);
   Line(title,x+6,y+7,w-12,20,ink,true,false,true);
@@ -152,7 +152,7 @@ modded class OK_Panel
    if (i<s.leg || s.finished) {state="OK";color=GREEN;}
    else if (i==s.leg)
    {
-    Box(50,y,568,94,0xFF204142);
+    Box(50,y,568,94,0xFF18281A);
     Box(50,y,5,94,ACCENT);
     color=ACCENT;
    }
@@ -249,7 +249,12 @@ modded class OK_Panel
   PilotButton(256,560,210,8,"Wheel brake",c.drive && c.drive.GetPersistentWheelBrake());
   string park="Park & exit";
   if (c.exiting) park="Cancel exit";
-  Button(34,632,210,9,park);
+  if (c.CanEject())
+  {
+   if (c.ejectConfirm>0) Button(34,632,210,73,"Confirm eject",true);
+   else Button(34,632,210,73,"Eject    END");
+  }
+  else Button(34,632,210,9,park);
   string ap="Recon   F5";
   if (c.view.locked) ap="Orbit   F5";
   if (c.autoPilot) ap="Stop AP   F5";
@@ -325,10 +330,10 @@ modded class OK_Panel
 
  protected int heldAction,repeatAt;
 
- override void ResetMouse()
+ override void ResetMouse(bool support=false)
  {
   heldAction=0;
-  super.ResetMouse();
+  super.ResetMouse(support);
  }
 
  override void Hit(OK_Kit kit,float x,float y,bool down,float wheel,bool right=false)
@@ -344,10 +349,11 @@ modded class OK_Panel
    if (actions[i]>0 && x>=b[0] && x<b[0]+b[2] && y>=b[1] && y<b[1]+heights[i])
    {
     action=actions[i];
-    if (tint!=ACCENT) tint=0xFF24514B;
+    if (tint!=ACCENT) tint=HOVER;
    }
    tiles[i].SetColor(Color.FromInt(tint));
   }
+  if (click && action>0) SCR_UISoundEntity.SoundEvent(SCR_SoundEvent.CLICK);
   if (!down || heldAction!=action) heldAction=0;
   bool brief=OK_Skywatch.current && OK_Skywatch.current.briefing;
   if (!brief && !down && wheel!=0 && c.orbiting && !c.pcd && x>=494 && x<926 && y>=490 && y<646)

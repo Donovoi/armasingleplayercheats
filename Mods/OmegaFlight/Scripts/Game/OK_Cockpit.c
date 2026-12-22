@@ -1117,10 +1117,46 @@ class OK_Cockpit
   manualStick=steer || pitchAxis!=0 || rollAxis!=0 || yawAxis!=0;
  }
 
+ protected float ejectHold;
+ float ejectConfirm;
+ bool ejectRequested;
+
+ bool CanEject()
+ {
+  if (!jet || jet.IsDeleted() || !jet.GetPhysics() || exiting) return false;
+  vector p=jet.GetOrigin();
+  return p[1]-Surface(p)>3.5 || (!Ground() && jet.GetPhysics().GetVelocity().Length()>10);
+ }
+
+ void PrepareExit()
+ {
+  SuspendPilot();
+  observation.Clear();
+  autoPilot=false;
+  run.Stop();
+  if (glass) Move(glass,true);
+ }
+
  protected void PilotInput(OK_Kit kit,float dt)
  {
   InputManager input=GetGame().GetInputManager();
   bool allow=ControlsAvailable(kit,input);
+  if (!allow || input.GetActionValue("OK_Eject")<=0.5)
+  {
+   if (ejectHold>0 && kit.message=="Hold END to eject    /    Release to cancel") kit.messageTime=0;
+   ejectHold=0;
+  }
+  else if (ejectHold>=0)
+  {
+   if (ejectHold==0) kit.Notice("Hold END to eject    /    Release to cancel");
+   ejectHold+=Math.Min(dt,0.1);
+   if (ejectHold>=0.65)
+   {
+    ejectHold=-1;
+    if (CanEject()) ejectRequested=true;
+    else kit.Notice("On ground    /    Use F8 Park & exit");
+   }
+  }
   UpdateBrake(kit,allow && input.GetActionValue("OK_Airbrake")>0.5);
   if (!allow) {SuspendPilot((kit.open || kit.kitMap) && !exiting);return;}
   if (resumeZoom>=0)
@@ -1475,6 +1511,12 @@ class OK_Cockpit
  void Tick(OK_Kit kit,float dt)
  {
   OK_Flight.visionPilot=kit.player;
+  if (!visible) ejectConfirm=0;
+  if (ejectConfirm>0)
+  {
+   ejectConfirm-=dt;
+   if (ejectConfirm<=0) {feedback="Ejection cancelled";refresh=0;}
+  }
   if (retry>0)
   {
    retry-=dt;
@@ -1645,6 +1687,24 @@ class OK_Cockpit
    if (id==40) kit.Close();
    return;
   }
+  if (id==73)
+  {
+   if (!kit.ejection.Available()) {feedback=OK_Ejection.MISSING;return;}
+   if (!CanEject()) {feedback="On ground. Use Park & exit.";return;}
+   if (ejectConfirm>0)
+   {
+    ejectRequested=true;
+    ejectConfirm=0;
+    kit.Close();
+   }
+   else
+   {
+    ejectConfirm=3;
+    feedback="Eject with automatic parachute? Click again within 3 seconds.";
+   }
+   return;
+  }
+  ejectConfirm=0;
   if (id==72)
   {
    if (!flightModel) {feedback="X-15    /    Flight model unavailable";return;}
@@ -1825,6 +1885,7 @@ class OK_Cockpit
 modded class OK_Kit
 {
  ref OK_Cockpit cockpit;
+ ref OK_Ejection ejection=new OK_Ejection();
 
  override bool AirWaiting()
  {
@@ -1841,6 +1902,7 @@ modded class OK_Kit
 
  override void Release()
  {
+  ejection.Reset();
   if (cockpit) cockpit.Release();
   cockpit=null;
   super.Release();
@@ -1890,7 +1952,7 @@ modded class OK_Kit
 
  override void Show()
  {
-  if (cockpit && cockpit.jet && Local()) {cockpit.SuspendPilot(true);cockpit.pcd=false;cockpit.visible=true;}
+  if (cockpit && cockpit.jet && Local()) {cockpit.SuspendPilot(true);cockpit.pcd=false;cockpit.visible=!air.picking;}
   super.Show();
  }
 
@@ -1898,6 +1960,8 @@ modded class OK_Kit
  {
   IEntity plane;
   if (ch==player && Local()) plane=OK_Cockpit.Aircraft(ch);
+  if (cockpit && !plane && ch==player && !ch.IsInVehicle() && !ejection.Busy() && cockpit.CanEject())
+   ejection.Begin(this,cockpit,true);
   if (cockpit && (!plane || cockpit.jet!=plane))
   {
    if (cockpit.visible) Close();
@@ -1905,7 +1969,16 @@ modded class OK_Kit
    cockpit=null;
   }
   if (plane && !cockpit) cockpit=new OK_Cockpit(plane);
-  if (cockpit) cockpit.Tick(this,dt);
+  if (cockpit && !ejection.Busy())
+  {
+   cockpit.Tick(this,dt);
+   if (cockpit.ejectRequested)
+   {
+    cockpit.ejectRequested=false;
+    if (cockpit.CanEject()) ejection.Begin(this,cockpit,false);
+   }
+  }
+  if (ejection.Busy()) ejection.Update(this,dt);
   super.Tick(ch,dt);
  }
 }
@@ -2042,7 +2115,7 @@ modded class OK_Hud
   OK_Cockpit c=kit.cockpit;
   if (areaLabel) areaLabel.SetVisible(false);
   if (routeCanvas) routeCanvas.SetVisible(false);
-  if (!mapUI || !c || !root || !c.jet || !c.jet.GetPhysics()) return;
+  if (kit.air.picking || !mapUI || !c || !root || !c.jet || !c.jet.GetPhysics()) return;
   if (!areaLabel) areaLabel=Text(156,20,GREEN);
   if (!routeCanvas)
   {

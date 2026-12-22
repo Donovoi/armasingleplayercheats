@@ -434,11 +434,18 @@ class OK_HeadLock
  int extraCount;
  float showCount;
 
+ static const int RATE_COUNT=4;
+ static int RoundsPerSecond(int index)
+ {
+  if (index==0) return 20;
+  if (index==2) return 80;
+  if (index==3) return 1000;
+  return 40;
+ }
+
  int Rate()
  {
-  if (rateIndex==0) return 20;
-  if (rateIndex==2) return 80;
-  return 40;
+  return RoundsPerSecond(rateIndex);
  }
 
  protected void EndStream()
@@ -485,7 +492,7 @@ class OK_HeadLock
 
  // Additional rounds are independent entities, never a re-launch of
  // the engine's live projectile. Start only after a real firearm shot.
- protected bool ExtraRound(vector barrel[4])
+ protected bool ExtraRound(vector barrel[4],EntitySpawnParams params)
  {
   if (!payload || !payload.IsValid() || !precisionGun || !boundMuzzle) return false;
   if (active && directAssist && prediction.instant)
@@ -493,12 +500,6 @@ class OK_HeadLock
    if (DirectHit(barrel[3],barrel[2],null)) return true;
    if (automaticStream) return false;
   }
-  vector origin=barrel[3]+barrel[2]*0.18;
-  if (!VisibleFrom(shooter,null,barrel[3],origin)) return false;
-  EntitySpawnParams params=new EntitySpawnParams();
-  params.TransformMode=ETransformMode.WORLD;
-  params.Transform=barrel;
-  params.Transform[3]=origin;
   IEntity fresh=GetGame().SpawnEntityPrefab(payload,shooter.GetWorld(),params);
   if (!fresh) return false;
   ProjectileMoveComponent move=ProjectileMoveComponent.Cast(fresh.FindComponent(ProjectileMoveComponent));
@@ -526,12 +527,32 @@ class OK_HeadLock
   if (!shooter.GetWeaponManager().GetCurrentMuzzleTransform(barrel)) {EndStream();return;}
   // Count native shots toward the requested rate. Limit catch-up after a
   // stalled frame and never accumulate a burst while the lock is blocked.
-  credit=Math.Min(5.0,credit+Math.Min(dt,0.08)*Rate());
-  while (credit>=1.0)
+  int rate=Rate();
+  int budget=5;
+  if (rate==1000)
   {
+   // Carry one short frame of debt across uneven updates, while still
+   // limiting each frame to 80 entities and discarding long stalls.
+   budget=80;
+   credit=Math.Min(140.0,credit+Math.Min(dt,0.14)*rate);
+  }
+  else credit=Math.Min(5.0,credit+Math.Min(dt,0.08)*rate);
+  if (credit<1.0) return;
+
+  // The muzzle transform is fixed within one simulation frame. Test its
+  // clearance once and reuse the launch transform for independent rounds.
+  vector origin=barrel[3]+barrel[2]*0.18;
+  if (!VisibleFrom(shooter,null,barrel[3],origin)) {credit=0;return;}
+  EntitySpawnParams params=new EntitySpawnParams();
+  params.TransformMode=ETransformMode.WORLD;
+  params.Transform=barrel;
+  params.Transform[3]=origin;
+  while (credit>=1.0 && budget>0)
+  {
+   budget--;
    if (!sourceMagazine || sourceMagazine.GetAmmoCount()<=0) {EndStream();return;}
    if (automaticStream && !Hostile(shooter,target)) {EndStream();return;}
-   if (!ExtraRound(barrel)) {credit=0;return;}
+   if (!ExtraRound(barrel,params)) {credit=0;return;}
    if (!kit.ammo && !kit.team.supply && sourceMagazine)
     sourceMagazine.SetAmmoCount(Math.Max(0,sourceMagazine.GetAmmoCount()-1));
    if (showCount<=0) extraCount=0;

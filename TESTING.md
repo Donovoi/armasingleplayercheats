@@ -61,6 +61,25 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.28 checks
+
+Use a disposable save and keep the kit offline. Watch the game log for script errors as well as checking what appears on screen.
+
+1. From F8 Orders, cycle Civilians and Traffic separately through Off, Light, Busy and Peak. Wait at least 30 seconds by a town road. Check that civilians walk, the cars have drivers and the drivers move. Ride as a passenger, turn both settings off and check the occupied car stays. Repeat away from the road network.
+2. Select Air support. Pan, zoom and drag, then use a short click or F9 to place a mark. Check that the map returns to Orders without firing, teleporting, replacing the pin or changing a pilot's orbit. Select Choose on map and try F6, F7 and F8. Confirm only the chosen strike sends a radio reply. Abort before the approach and check the pass is cancelled. A completed strike should have one pass.
+3. Equip a backpack with Bottomless pack enabled. Click the bulk button once, then Stop. Repeat with a narrow search. Check the bag requirement and existing-item handling.
+4. On foot, choose 1000 under Aim and enable Rapid fire. Try a brief burst with F2 and another without any resupply. Release, change weapons and open F8. Check for a stopped stream in each case.
+5. Launch the ACM jet with both F-35 packs. Test a short End tap, a hold, F8 Eject and an ordinary airborne exit. Check the canopy, steering, descent rate, touchdown, health and camera with protection disabled. Try the ground exit separately.
+
+### Observed in 3.28
+
+- Used the installed 1.9.0.42 diagnostic game on a separate desktop and profile, with scripted input. The launcher test covered all three scenarios, saved selections and the optional rescue bridge.
+- Combat Ops Arland and Everon both reached 18 people on foot and 12 driven vehicles. On Everon with all packs, a passenger stayed alive and seated when both switches were turned off. Of the 42 tracked characters and cars only the occupied vehicle remained. Traffic varies with road width, available space, AI navigation and time.
+- Arland accepted a simulated map selection and F9 without moving the player. The first HE order was cancelled and a second completed. A single button press started the bag queue. Stop ended it. The interface was inspected at 1280 by 720 and 1600 by 900.
+- Sound-off mission tests exercised request, abort and approach timing. A separate muted engine test showed the US radio voice, static and Driftusy flyby handles active at the same time, then the abort reply with no pass. The combined ACM audio project failed compilation, so the strike uses the Driftusy event first. The muted diagnostic process hit its memory guard on exit. Listening balance and fallback playback remain unverified.
+- A scripted first projectile started an additional 2,264 rounds over 2.2648 seconds with the trigger held. The extra count stayed flat on release. With resupply off, the next stream consumed the 30 rounds and stopped at zero. This measures the kit's stream with a supplied first round. It does not measure physical mouse input or guarantee a sustained rate.
+- With damage enabled, the ACM jet tests covered a normal exit and End at about 95 m above ground and F8 at about 45 m. The Driftusy seat deployed its visible parachute, responded to steering and descent inputs and released the pilot standing at full health. Normal descent was near 6 m/s, with approximately 2.5 and 13 m/s under the two modifiers. The ground test rejected ejection. Water, obstacles and extreme flight conditions remain unverified.
+
 ## 3.27 checks
 
 1. Search for AK105 variants. Hover the longest names, check adjacent cards and the footer, then right-click for details. Sort by name, type, calibre and pack, reverse each sort and restore Default. Compare full results across pages and filters.

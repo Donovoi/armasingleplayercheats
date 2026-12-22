@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.27 - Arma Reforger
+title Omega Kit 3.28 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -65,6 +65,7 @@ set "SIGHT="
 set "CAMPAIGN="
 set "BARRETT="
 set "ACMFLIGHT="
+set "DRIFTUSY="
 if exist "%PACKS%\" set "MODS=%MODS%,%PACKS%"
 set "CHOICES=%SAVES%\profile\OmegaKitMods.txt"
 rem Mount the saved selection even when starting a flight. It stays mounted across scenario switches.
@@ -90,6 +91,7 @@ if defined SIGHT if exist "%~dp0Mods\OmegaSight\resourceDatabase.rdb" set "LOAD=
 if defined CAMPAIGN set "LOAD=%LOAD%,72EF9596CA7BD817"
 if defined BARRETT if exist "%~dp0Mods\OmegaBarrett\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD818"
 if defined ACMFLIGHT if exist "%~dp0Mods\OmegaFlight\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD819"
+if defined ACMFLIGHT if defined DRIFTUSY if exist "%~dp0Mods\OmegaFlight\resourceDatabase.rdb" if exist "%~dp0Mods\OmegaRescue\resourceDatabase.rdb" set "LOAD=%LOAD%,72EF9596CA7BD828"
 if defined ATLAS set "LOAD=%LOAD%,72EF9596CA7BD821"
 if defined CHECK (
   echo ADDONS=%LOAD%
@@ -145,6 +147,7 @@ if /I "%1"=="595F2BF2F44836FB" (
 )
 if /I "%1"=="5AC2954C784671B3" set "BARRETT=1"
 if /I "%1"=="6A213917891BFA8E" set "ACMFLIGHT=1"
+if /I "%1"=="6F35B2C0C0F35B01" set "DRIFTUSY=1"
 set "LOAD=%LOAD%,%1"
 for %%D in (%1 %NEED%) do if /I "%%D"=="629B2BA37EFFD577" set "SIGHT=1"
 exit /b 0

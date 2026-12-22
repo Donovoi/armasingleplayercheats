@@ -112,11 +112,13 @@ class OK_Hud
   rapidCount=Text(360,16,ORANGE);
   noticeBox=Rect(width/2-335,height-155,670,42,DARK);
   notice=Text(650,21,WHITE);
-  airNotice=Text(590,21,ORANGE);
+  airBackdrop=Rect(width/2-335,height-216,670,42,DARK);
+  airNotice=Text(654,20,ORANGE);
   for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
  }
 
  protected CanvasWidget airMap;
+ protected Widget airBackdrop;
  protected TextWidget airNotice;
  protected ref array<ref CanvasWidgetCommand> airLines={};
 
@@ -141,10 +143,19 @@ class OK_Hud
   OK_AirSupport air=kit.air;
   if (airMap) airMap.SetVisible(false);
   airNotice.SetVisible(false);
-  if (!air.request && air.zones.IsEmpty()) return;
+  airBackdrop.SetVisible(false);
+  if (!air.picking && !air.request && air.zones.IsEmpty()) return;
   string caption=air.Status(kit.player);
   int color=ORANGE;
   if (caption.IndexOf("RADIATION")==0 || air.request) color=RED;
+  if (air.picking)
+  {
+   caption="AIR SUPPORT    /    Outside map";
+   if (air.cursorValid)
+    caption=string.Format("AIR SUPPORT     E %1   N %2     /     HE 35 m    NUC 250 m    Fallout 400 m",Math.Round(air.cursor[0]),Math.Round(air.cursor[2]));
+   color=WHITE;
+  }
+  airBackdrop.SetVisible(true);
   At(airNotice,width/2,height-195,caption,color);
   if (!mapUI) return;
   if (!airMap)
@@ -155,6 +166,12 @@ class OK_Hud
   }
   airMap.SetVisible(true);
   airLines.Clear();
+  if (air.picking && air.cursorValid)
+  {
+   AirCircle(mapUI,air.cursor,35,GREEN);
+   AirCircle(mapUI,air.cursor,OK_Fallout.BLAST,RED);
+   AirCircle(mapUI,air.cursor,OK_Fallout.RANGE,ORANGE);
+  }
   foreach (OK_Fallout zone : air.zones) AirCircle(mapUI,zone.origin,OK_Fallout.RANGE,ORANGE);
   if (air.request)
   {
@@ -572,6 +589,7 @@ class OK_Hud
    }
    note=string.Format("E %1   N %2    /    Home  Center    F6  Save    F7  Return    F9  Travel",Math.Round(pos[0]),Math.Round(pos[2]));
    if (kit.kitMap) note+="    F8  Close";
+   if (kit.air.picking) note="Click / F9   Mark       F6   Pin       F7   Aim / F10       F8   Orders";
   }
   bool showMeter=kit.meter && !mapUI;
   track.SetVisible(showMeter);

@@ -322,8 +322,98 @@ class OK_Fallout
  }
 }
 
+// Local radio follows the listener. The approach pans along the line
+// of the call, with one pass per request even for a multi-round strike.
+class OK_StrikeAudio
+{
+ protected static const string RADIO="{337FD2BFEFC028E6}Sounds/RadioProtocol/RadioProtocol_Confirmations_US.acp";
+ protected AudioHandle voice=AudioHandle.Invalid;
+ protected AudioHandle staticBed=AudioHandle.Invalid;
+ protected AudioHandle flyby=AudioHandle.Invalid;
+ protected bool pending;
+ protected float radioTime,passTime;
+ protected vector path,centre;
+
+ // IsSoundPlayed reports that playback has finished.
+ protected void Fade(AudioHandle handle)
+ {
+  if (handle!=AudioHandle.Invalid && !AudioSystem.IsSoundPlayed(handle)) AudioSystem.TerminateSoundFadeOut(handle,true,0.15);
+ }
+
+ void Stop()
+ {
+  Fade(voice);
+  Fade(staticBed);
+  Fade(flyby);
+  voice=AudioHandle.Invalid;
+  staticBed=AudioHandle.Invalid;
+  flyby=AudioHandle.Invalid;
+  pending=false;
+  radioTime=0;
+  passTime=0;
+ }
+
+ void Call(bool accepted)
+ {
+  Stop();
+  BaseWorld world=GetGame().GetWorld();
+  vector tm[4];
+  world.GetCamera(world.GetCurrentCameraId(),tm);
+  string reply="SOUND_CP_POSITIVEFEEDBACK";
+  if (!accepted) reply="SOUND_CP_NEGATIVEFEEDBACK_NEGATIVE";
+  staticBed=AudioSystem.PlayEvent("{91D53896F5AD5DB4}Sounds/RadioProtocol/RadioProtocol_CombatPatrol_US.acp","SOUND_RADIO_NOISE",tm);
+  voice=AudioSystem.PlayEvent(RADIO,reply,tm);
+  radioTime=1.45;
+  pending=accepted;
+ }
+
+ void Update(float dt,OK_AirMark mark,float countdown)
+ {
+  if (!pending && passTime<=0 && radioTime<=0) return;
+  vector tm[4];
+  BaseWorld world=GetGame().GetWorld();
+  world.GetCamera(world.GetCurrentCameraId(),tm);
+  if (radioTime>0)
+  {
+   radioTime-=dt;
+   if (voice!=AudioHandle.Invalid && !AudioSystem.IsSoundPlayed(voice)) AudioSystem.SetSoundTransformation(voice,tm);
+   if (radioTime<=0) Fade(staticBed);
+  }
+  if (pending && mark && countdown<=1.75)
+  {
+   pending=false;
+   array<string> packs={};
+   GameProject.GetLoadedAddons(packs);
+   path=mark.point-tm[3];
+   path[1]=0;
+   if (path.Length()<1) path="0 0 1";
+   path.Normalize();
+   centre=tm[3]+Vector(0,48,0);
+   tm[3]=centre-path*125;
+   if (packs.Contains("6F35B2C0C0F35B01"))
+    flyby=AudioSystem.PlayEvent("{521EFF0AED3CE3BE}Sounds/COC_F35/COC_F35_Jet.acp","SOUND_COC_F35_FLYBY",tm);
+   // ACM's combined audio project can fail to compile on some builds.
+   // Use its standalone flyby sample if the spatial event is unavailable.
+   if (flyby==AudioHandle.Invalid && packs.Contains("6A213917891BFA8E"))
+    flyby=AudioSystem.PlaySound("{5FCE97192CEDA0F7}Sounds/Vehicles/Flyby.wav");
+   if (flyby==AudioHandle.Invalid)
+    flyby=AudioSystem.PlayEvent("{7E4206F351655F96}Sounds/CinematicScenes/KS/CinematicScenes_KS_UH1H_Rotor_Turbine.acp","SOUND_TURBINE_LP",tm);
+   passTime=4;
+  }
+  if (passTime<=0) return;
+  passTime-=dt;
+  if (flyby!=AudioHandle.Invalid && !AudioSystem.IsSoundPlayed(flyby))
+  {
+   tm[3]=centre+path*((4-passTime)*100-125);
+   AudioSystem.SetSoundTransformation(flyby,tm);
+   if (passTime<=0) Fade(flyby);
+  }
+ }
+}
+
 class OK_AirSupport
 {
+ ref OK_StrikeAudio sound=new OK_StrikeAudio();
  ref OK_Gunship helo=new OK_Gunship();
  ref array<ref OK_Fallout> zones={};
  ref OK_AirMark preview,request;
@@ -331,10 +421,109 @@ class OK_AirSupport
  float countdown;
  protected int remaining;
  protected BaseWorld zoneWorld;
+ // The map only picks a mark. Orders are issued on the support page.
+ bool picking,closingMap,cursorValid;
+ vector cursor;
+ protected bool clickReady,pressed,dragged;
+ protected int startX,startY;
+ protected float mapWait;
+ protected ref OK_AirMark sightMark;
+
+ void BeginMap(OK_Kit kit)
+ {
+  if (!kit.Local() || request || picking) return;
+  if (!SCR_MapEntity.GetMapInstance()) {kit.Notice("Map unavailable    /    Use aim or pin");return;}
+  OK_AirMark previous=preview;
+  sightMark=new OK_AirMark();
+  if (!sightMark.Acquire(kit)) sightMark=null;
+  kit.OpenMap();
+  preview=previous;
+  picking=kit.kitMap;
+  closingMap=false;
+  cursorValid=false;
+  mapWait=1.5;
+  clickReady=false;
+  pressed=false;
+ }
+
+ protected void BackToOrders(OK_Kit kit)
+ {
+  closingMap=true;
+  kit.lockOn.BlockClick(kit.player);
+  GetGame().GetMenuManager().CloseMenuByPreset(ChimeraMenuPreset.MapMenu);
+ }
+
+ // Native map open/close may span several frames. Never pass a mark key
+ // through to teleport, pin saving, or the pilot's recon orbit controls.
+ void Pick(OK_Kit kit,SCR_MapEntity mapUI,bool toggle,float dt)
+ {
+  if (!mapUI)
+  {
+   mapWait-=dt;
+   if (!closingMap && mapWait>0) return;
+   kit.tab=2;
+   kit.Show();
+   sightMark=null;
+   picking=false;
+   closingMap=false;
+   return;
+  }
+  mapWait=0;
+  if (closingMap) return;
+  if (toggle) {BackToOrders(kit);return;}
+  bool pin=kit.keys.Press(KeyCode.KC_F6);
+  bool aim=kit.keys.Press(KeyCode.KC_F7);
+  bool mark=kit.keys.Press(KeyCode.KC_F9);
+  float east,north;
+  mapUI.GetMapCursorWorldPosition(east,north);
+  cursor=Vector(east,100000,north);
+  cursorValid=SCR_Global.IsPositionWithinTerrainBounds(cursor);
+  if (cursorValid)
+  {
+   BaseWorld world=kit.player.GetWorld();
+   cursor[1]=Math.Max(OK_Flight.Sea(world),world.GetSurfaceY(east,north));
+  }
+  InputManager im=GetGame().GetInputManager();
+  bool down=im.GetActionValue("MapSelect")>0 || im.GetActionValue("MouseLeft")>0 || im.GetActionTriggered("MouseLeft");
+  if (!clickReady)
+  {
+   clickReady=kit.mapFrames>=8 && !down;
+   return;
+  }
+  int x,y;
+  WidgetManager.GetMousePos(x,y);
+  if (down && !pressed) {startX=x;startY=y;dragged=false;}
+  if (pressed && (Math.AbsInt(x-startX)>5 || Math.AbsInt(y-startY)>5)) dragged=true;
+  bool click=pressed && !down && !dragged;
+  pressed=down;
+  if (pin)
+  {
+   if (!kit.field.hasPin) {kit.Notice("No saved pin");return;}
+   preview=new OK_AirMark();
+   preview.Set(kit.field.pin,null,"Saved pin");
+  }
+  else if (aim)
+  {
+   if (!sightMark || !sightMark.Refresh()) {kit.Notice("No aim point    /    Pick on map");return;}
+   preview=sightMark;
+  }
+  else if (mark || click)
+  {
+   if (!cursorValid) {kit.Notice("Choose a point inside the map");return;}
+   preview=new OK_AirMark();
+   preview.Set(cursor,null,"Map");
+  }
+  else return;
+  BackToOrders(kit);
+ }
 
  void Clear()
  {
+  sound.Stop();
   helo.Recall();
+  sightMark=null;
+  picking=false;
+  closingMap=false;
   preview=null;
   request=null;
   confirm=false;
@@ -439,6 +628,8 @@ class OK_AirSupport
     kit.Notice("Gunship recalled");
     return;
    case 678:
+    if (!request) return;
+    sound.Call(false);
     request=null;
     kit.Notice("Pending strike cancelled");
     return;
@@ -466,6 +657,7 @@ class OK_AirSupport
   countdown=3;
   remaining=3;
   if (nuclear) {countdown=8;remaining=1;}
+  sound.Call(true);
   kit.Notice("Strike inbound    /    "+Math.Ceil(countdown).ToString()+" s");
  }
 
@@ -486,14 +678,16 @@ class OK_AirSupport
   if (!kit.Local()) return;
   UpdateZones(dt);
   if (helo.craft || !helo.name.IsEmpty()) helo.Update(kit,dt);
-  if (!request) return;
+  if (!request) {sound.Update(dt,null,0);return;}
   countdown-=dt;
   if (!Valid(kit,request,nuclear))
   {
    request=null;
+   sound.Call(false);
    kit.Notice("Strike aborted    /    Lost or unsafe mark");
    return;
   }
+  sound.Update(dt,request,countdown);
   if (countdown>0) return;
   vector point=request.point;
   if (nuclear)
