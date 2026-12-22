@@ -61,6 +61,30 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.30 JLTV firing checks
+
+1. Start a separate solo Game Master Everon session with WCS JLTV and its dependencies. Use clear midday, an FIA driver and a friendly FIA AI gunner under Fire at will. Enable Vehicle gunner assist. Disable player and faction ammo refills. For the test area use a vehicle near (4800, 11724) and a single armed hostile rifleman near (4925, 10531) on the terrain.
+2. Check the distance from the gun to the tracked character is over 1,000 m. Reject a run if a closer enemy draws fire. Wait for the station to turn onto the soldier. Record the selected machine gun and magazine after chambering, then compare the same belt after 15 to 20 seconds. A scan, a look order, a trigger request, switching guns or chambering a round does not count as firing.
+3. Repeat for CROWS II Javelin Black, AIM92 Black and M230LF, then CROWS M240, M134, M2HB and both OGPK variants. Check only the M240 receives assisted fire on the Javelin and AIM92. The dedicated M230LF can fire its cannon. Check it with a friendly near the target and at less than 100 m, where assistance should stop. The M240, remote M134 and standalone cannon limit is 1,500 m. The M2HB limit is 1,800 m. Both OGPK stations have a 1,250 m daylight scan limit.
+4. Check that Hold fire, a friendly in the line of fire, an obstructed barrel or sight and a target beyond the burst limit prevent assistance. Verify turning off assistance restores native control.
+
+### Observed in Reforger 1.9.0.42
+
+The solo Everon run used a fresh driver seat assignment, AI gunner and hostile for each row. Each projectile counted below was moving toward the test soldier and attributed to the AI gunner. The diagnostic sampled projectile entities near the turret, so some rounds may pass between samples. These counts establish firing only. The test did not measure hits or kills.
+
+| JLTV | Median tracked range | Belt count | Observed projectiles |
+| --- | ---: | ---: | ---: |
+| CROWS II Javelin Black | 1,199 m | 499 to 470 | 29 |
+| CROWS II AIM92 Black | 1,199 m | 499 to 480 | 19 |
+| CROWS II M230LF | 1,199 m | 250 to 238 | 12 |
+| CROWS M240 | 1,199 m | 499 to 487 | 12 |
+| CROWS M134 | 1,199 m | 4500 to 4462 | 38 |
+| CROWS M2HB | 1,199 m | 199 to 181 | 18 |
+| OGPK M2HB | 1,198 m | 99 to 77 | 22 |
+| OGPK M134 | 1,199 m | 2500 to 2467 | 33 |
+
+In a separate control run with the longer range alone, the Javelin Black and AIM92 Black gunners tracked the rifleman at 1,199 m. Both M240 belts remained at 499 rounds. The CROWS II sight correction was needed for those stations.
+
 ## 3.29 checks
 
 1. On an account without Rally, use Combat Ops Everon with all Workshop packs and a 3.28 profile that selected Rally. Enable all. Check the DLC badge on the final Mods page, 35 selected packs, 4,748 entries and 2,045 portable entries before custom additions. Try a restricted prefab directly. Check the kit rejects the request without a store dialog. Rally owners with the game content loaded should still see the original 4,811 entries.

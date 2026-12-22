@@ -471,6 +471,10 @@ class OK_GunnerStation
  protected ref TraceParam ray=new TraceParam();
  protected float cue,burst,recover;
  protected bool pressed;
+ protected bool jltvRemote;
+ protected bool jltvCrowsII;
+ protected bool jltvCannonOnly;
+ protected bool jltvOpen;
  protected int cursor;
 
  void StopBurst()
@@ -487,6 +491,15 @@ class OK_GunnerStation
   seat=slot;
   crew=unit;
   controller=ctrl;
+  if (ride.GetPrefabData())
+  {
+   string path=ride.GetPrefabData().GetPrefabName();
+   path.ToLower();
+   jltvCrowsII=path.Contains("/jltv/crows_ii/");
+   jltvCannonOnly=path.Contains("/jltv/crows_ii/m230lf/");
+   jltvOpen=path.Contains("/jltv/ogpk/");
+   jltvRemote=jltvCrowsII || path.Contains("/jltv/crows/");
+  }
   cue=index*0.12;
   reach=ScanLimit();
  }
@@ -512,6 +525,7 @@ class OK_GunnerStation
    || id.Contains("flir") || id.Contains("wcs_armament_vehiclesights") || id.Contains("ah64_turret");
   float limit=800;
   if (sensor) limit=2500;
+  else if (jltvOpen) limit=1250;
   else if (optic && optic.GetFOV()>0 && optic.GetFOV()<45) limit=1500;
 
   // Gameplay visibility estimates. Thermal sensors retain their night
@@ -584,20 +598,69 @@ class OK_GunnerStation
   return nearest;
  }
 
- // Let the native AI decide when to fire cannons and explosive weapons.
+ // Only the standalone JLTV M230LF has an assisted cannon profile.
  // Some aircraft mods also tag their explosive 30 mm gun as a machine gun.
  protected int BurstLimit(BaseWeaponComponent gun)
  {
-  if (!gun || (gun.GetWeaponType()!=EWeaponType.WT_MACHINEGUN && gun.GetWeaponType()!=EWeaponType.WT_RIFLE)) return 0;
+  if (!gun) return 0;
+  EWeaponType kind=gun.GetWeaponType();
+  bool cannon=jltvCannonOnly && kind==EWeaponType.WT_AUTOCANNON;
+  if (!cannon && kind!=EWeaponType.WT_MACHINEGUN && kind!=EWeaponType.WT_RIFLE) return 0;
   BaseMuzzleComponent muzzle=gun.GetCurrentMuzzle();
   if (!muzzle || !muzzle.GetMagazine() || muzzle.GetMagazine().GetAmmoCount()<=0) return 0;
   IEntity mag=muzzle.GetMagazine().GetOwner();
   if (!mag || !mag.GetPrefabData()) return 0;
   string ammo=FilePath.StripPath(mag.GetPrefabData().GetPrefabName().GetPath());
   ammo.ToLower();
+  if (cannon)
+  {
+   if (ammo=="box_30x113_m230lf_250rnd_hedp_m789.et") return 1500;
+   return 0;
+  }
   if (ammo.Contains("hedp") || ammo.Contains("heit") || ammo.Contains("30x") || ammo.Contains("explosive")) return 0;
   if (ammo.Contains("127x") || ammo.Contains("145x") || ammo.Contains("12_7x") || ammo.Contains("50bmg")) return 1800;
+  // The JLTV remote sights can track beyond the standard gun limit.
+  // Only extend the known belt-fed guns, never the paired cannon or launcher.
+  if (kind==EWeaponType.WT_MACHINEGUN && (ammo.Contains("m240") || ammo.Contains("m134")))
+  {
+   if (jltvRemote) return 1500;
+   if (jltvOpen) return 1250;
+  }
   return 800;
+ }
+
+ // Keep the WCS CROWS II's native zero. The muzzle transform can
+ // be rolled relative to the mount, so correct elevation in the
+ // vehicle's vertical plane. Both traces include allies and our car.
+ protected bool ClearShot(vector forward,float distance)
+ {
+  ray.End=ray.Start+forward*(distance+2);
+  ray.TraceEnt=null;
+  if (GetGame().GetWorld().TraceMove(ray,null)<1) return Hits(contact);
+  if (!jltvCrowsII) return false;
+  vector up=car.GetTransformAxis(1);
+  up=up-forward*vector.Dot(forward,up);
+  if (up.LengthSq()<0.0001) return false;
+  up.Normalize();
+  vector sight=forward-up*Math.Tan(0.15*Math.DEG2RAD);
+  ray.End=ray.Start+sight*(distance+2);
+  ray.TraceEnt=null;
+  if (GetGame().GetWorld().TraceMove(ray,null)>=1) return false;
+  return Hits(contact);
+ }
+
+ // The standalone M230LF has no coaxial gun. Keep close fights
+ // and contacts with friendly or neutral bystanders under native AI.
+ protected bool CannonClear(Faction side,float distance)
+ {
+  if (distance<100) return false;
+  vector point=contact.GetOrigin();
+  foreach (SCR_ChimeraCharacter unit : OK_Support.soldiers)
+  {
+   if (!unit || unit==contact || unit.IsDeleted() || vector.DistanceSq(point,unit.GetOrigin())>40*40) continue;
+   if (!unit.GetFaction() || !side.IsFactionEnemy(unit.GetFaction())) return false;
+  }
+  return true;
  }
 
  bool Assist(Faction side,float dt)
@@ -646,15 +709,13 @@ class OK_GunnerStation
    }
   }
 
-  // Never aim or generate a projectile here. Ask the actual weapon for
-  // a short burst only while its unfiltered bore ray hits this soldier.
+  // Ask the actual weapon for a short burst. Arma still controls the turret.
   recover-=dt;
   if (!contact || recover>0 || !Eligible(contact,side) || combat.IsFriendlyInAim()) return false;
   float distance=vector.Distance(ray.Start,contact.GetOrigin());
-  if (distance>reach || distance>BurstLimit(weapons.GetCurrent())) return false;
-  ray.End=ray.Start+muzzle[2]*(distance+2);
-  ray.TraceEnt=null;
-  if (GetGame().GetWorld().TraceMove(ray,null)>=1 || !Hits(contact)) return false;
+  int limit=BurstLimit(weapons.GetCurrent());
+  if (limit<=0 || distance>reach || distance>limit || !ClearShot(muzzle[2],distance)) return false;
+  if (jltvCannonOnly && !CannonClear(side,distance)) return false;
   if (!pressed) burst=0.24;
   burst-=dt;
   if (burst<=0) return false;

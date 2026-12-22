@@ -1,4 +1,4 @@
-# Omega Kit 3.29
+# Omega Kit 3.30
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -244,14 +244,27 @@ For boarding, get in a vehicle yourself. Choose a soldier on foot, use the seat 
 | Mounted sight | Clear daylight scan ceiling | Examples |
 | --- | ---: | --- |
 | Open or basic sight | 800 m | M1025, UAZ, helicopter door guns |
+| JLTV open turret | 1,250 m | OGPK M134 and M2HB |
 | Magnified day optic | 1,500 m | BTR-70 and BRDM-2 |
 | Recognised remote or thermal station | 2,500 m | JLTV CROWS, Stryker Dragoon, Apache |
 
-These are gameplay estimates for spotting exposed armed infantry. The kit reads the individual mount, optic class and field of view. It uses a basic range when a mod supplies no useful sight data. Fog and rain shorten the scan. Darkness halves the first two tiers. A red HUD marker alone cannot cue a gunner through cover. Arma must already be simulating the soldier.
+These are gameplay estimates for spotting exposed armed infantry. The kit reads the individual mount, optic class and field of view. It uses a basic range when a mod supplies no useful sight data. Fog and rain shorten the scan. Darkness halves the range of basic, open and magnified day sights. A red HUD marker alone cannot cue a gunner through cover. Arma must already be simulating the soldier.
 
 The [US Army describes 1,500 m for one CROWS camera](https://www.army.mil/article/181552/weapon_system_moves_reserve_gunners_to_the_safety_of_the_backseat) and [observation out to six kilometres for some vehicle systems](https://www.lineofdeparture.army.mil/Journals/Armor/Armor-Archive/Fall-2024-Edition/Applying-Patrolling-Principles-to-Large-Scale-Combat-Operations-at-National-Training-Center/). Those figures describe observation. Identifying infantry and getting a clear shot are separate checks. The upper tier approximates [stabilised systems with day and thermal sensors](https://www.kongsberg.com/what-we-do/defence-and-security/remote-weapon-systems/protector-rs4/), with a penalty for [reduced contrast in bad weather](https://www.flir.com/en-gb/discover/rd-science/can-thermal-imaging-see-through-fog-and-rain/).
 
-An idle gunner can look at a contact within the turret arc and select a loaded machine gun. Assisted bursts require Fire at will, a clear muzzle line hitting that enemy and no friendly in aim. Within the scan limit the kit caps these requests at 800 m for standard guns and 1,800 m for recognised heavy machine guns. These are rounded game defaults informed by the [M240 point range](https://rdl.train.army.mil/catalog-ws/view/100.ATSC/D3E3917D-68D2-47D2-A0DD-F423C9F5338F-1493731899844/tc3_22x240.pdf#page=21) and [Army M2 specifications](https://cpeground.army.mil/Equipment/Equipment-Portfolio/PM-SL-Portfolio/M2-M2A1-50-Caliber-Machine-Gun/). Arma handles cannon and launcher fire, projectile travel, suppression orders and existing engagements. Hold fire and Return fire suspend assistance. Switching assist off leaves Follow intact.
+An idle gunner can look at a contact within the turret arc and select a loaded machine gun. Assisted bursts require Fire at will, a clear barrel path and no friendly in aim. On WCS CROWS II the M240 barrel points slightly above the sight. The gunner also checks the sight line against the selected enemy when the barrel trace passes overhead. The target must be within both the scan range and the assisted firing range.
+
+| WCS JLTV variant | Assisted weapon | Maximum in clear daylight |
+| --- | --- | ---: |
+| CROWS II Javelin or AIM92 | M240 | 1,500 m |
+| CROWS II M230LF only | M230LF | 1,500 m |
+| CROWS M240 or M134 | Mounted machine gun | 1,500 m |
+| CROWS M2HB | M2HB | 1,800 m |
+| OGPK M134 or M2HB | Mounted machine gun | 1,250 m |
+
+The kit leaves missile launch and paired cannon decisions to Arma. The standalone M230LF has no machine gun. It can receive assisted bursts with its standard 250-round belt at 100 m or farther if the kit sees no friendly or neutral character within 40 m of the enemy.
+
+These are gameplay settings. A clear shot can still miss. Standard guns on other vehicles retain their 800 m limit and recognised heavy machine guns retain 1,800 m. The standard and heavy gun defaults draw on the [M240 point range](https://rdl.train.army.mil/catalog-ws/view/100.ATSC/D3E3917D-68D2-47D2-A0DD-F423C9F5338F-1493731899844/tc3_22x240.pdf#page=21) and [Army M2 specifications](https://cpeground.army.mil/Equipment/Equipment-Portfolio/PM-SL-Portfolio/M2-M2A1-50-Caliber-Machine-Gun/). Arma handles projectile travel, suppression orders and existing engagements. Hold fire and Return fire suspend assistance. Switching assist off leaves Follow intact.
 
 ### Mods
 
@@ -397,7 +410,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.29.zip
+python tools/build.py --zip Omega-Kit-3.30.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

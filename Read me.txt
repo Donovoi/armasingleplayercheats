@@ -1,4 +1,4 @@
-OMEGA KIT 3.29    /    Arma Reforger for Windows
+OMEGA KIT 3.30    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -425,15 +425,27 @@ gunner in your vehicle with a standard armed turret gets a separate scan.
 The menu shows the number of gunners and the longest current scan.
 
   Open sights and door guns             800 m
+  JLTV OGPK open turret               1,250 m
   Magnified day sights                1,500 m
   Recognised remote or thermal guns   2,500 m
 
-Rain and fog reduce these estimates. Darkness halves the first two.
+Rain and fog reduce these estimates. Darkness halves the first three.
 The gunner needs a visible, armed enemy in the turret's arc. Red HUD
 markers can include enemies the turret cannot see. Short bursts need
-a loaded gun, a clear shot and Fire at will. The assisted burst limit
-is 800 m or 1,800 m for recognised heavy machine guns. The game handles
-cannons and launchers. Hold fire and Return fire suspend assistance.
+a loaded gun, a clear shot and Fire at will. Both the scan range and
+the following assisted firing limits apply.
+
+  Standard guns                         800 m
+  JLTV OGPK M134                      1,250 m
+  JLTV CROWS / CROWS II M240 or M134  1,500 m
+  JLTV CROWS II M230LF only           1,500 m
+  Heavy machine guns such as M2HB     1,800 m
+
+Javelin and AIM92 variants use the M240 for assisted fire. Arma controls
+their cannons and launchers. The standalone M230LF needs its standard
+belt, at least 100 m of range and no known friendly or neutral character
+within 40 m of the target. Hold fire and Return fire suspend assistance.
+The gunner can still track a soldier beyond firing range.
 
 MODS
 
