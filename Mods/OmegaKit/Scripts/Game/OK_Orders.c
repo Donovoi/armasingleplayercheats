@@ -1,6 +1,7 @@
 // Order a selected friendly's existing group. Single spawns get a group on demand.
 class OK_Orders
 {
+ ref OK_JLTVWatch watch=new OK_JLTVWatch();
  SCR_ChimeraCharacter selected;
  ref array<SCR_ChimeraCharacter> nearby={};
  ref array<BaseCompartmentSlot> seats={};
@@ -93,7 +94,7 @@ class OK_Orders
   if (role=="Copilot") return role;
   if (lower=="rightturretcompartment") return "Gunner   /   Right";
   if (lower=="leftturretcompartment") return "Gunner   /   Left";
-  if (lower=="turretcompartment") return "Gunner";
+  if (lower=="turretcompartment" || lower=="gunner") return "Gunner";
   if (lower=="pilotcompartment") return "Driver / pilot";
   name.Replace("Passenger_","");
   name.Replace("_"," ");
@@ -119,6 +120,8 @@ class OK_Orders
    kit.Notice("The soldier cannot board that seat");
    return;
   }
+  if (watch.enabled && taken.GetType()==ECompartmentType.TURRET && watch.Supports(vehicle) && !boarding.GetAIControlComponent().IsAIActivated())
+   boarding.GetAIControlComponent().ActivateAI();
   selected=null;
   Refresh(kit.player);
   // Occupancy may be committed on the next simulation step.
@@ -165,6 +168,7 @@ class OK_Orders
 
  void Clear()
  {
+  watch.Clear();
   gatherTime=0;
   gathered.Clear();
   while (!groups.IsEmpty()) Remove(groups.Count()-1);
@@ -285,6 +289,7 @@ class OK_Orders
  // Only pick up late groups near the original call, once per group.
  void Update(OK_Kit kit,float dt)
  {
+  watch.Update(Ride(kit.player),kit.player,dt);
   if (gatherTime<=0) return;
   gatherTime-=dt;
   gatherTick-=dt;
@@ -346,6 +351,14 @@ class OK_Orders
    gatherTime=0;
    gathered.Clear();
   }
+  if (action==49)
+  {
+   watch.enabled=!watch.enabled;
+   watch.Clear();
+   kit.Save();
+   kit.panel.Draw(kit);
+   return;
+  }
   if (action==47) {FollowAll(kit);return;}
   if (action==48) {StopFollowing(kit);return;}
   if (action==39) {Board(kit);return;}
@@ -357,5 +370,201 @@ class OK_Orders
    selected=nearby[(nearby.Find(selected)+nearby.Count()+direction)%nearby.Count()];
   if ((action==37 || action==38) && !seats.IsEmpty()) seat=(seat+direction+seats.Count())%seats.Count();
   kit.panel.Draw(kit);
+ }
+}
+
+// The HUD can see an enemy that the remote gunner has never acquired.
+// Cue an idle seat on the player's JLTV. Leave other turrets, designated
+// attacks, suppress orders and restrictive rules of engagement alone.
+class OK_JLTVWatch
+{
+ static const float RANGE=200;
+ bool enabled=true;
+ protected Vehicle car;
+ protected BaseCompartmentSlot seat;
+ protected SCR_ChimeraCharacter crew,contact;
+ protected TurretControllerComponent controller;
+ protected ref TraceParam ray=new TraceParam();
+ protected float scan,cue,burst,recover;
+ protected bool pressed;
+
+ protected void StopBurst()
+ {
+  if (!pressed) return;
+  if (controller && controller.GetOwner()) controller.SetFireWeaponWanted(false);
+  pressed=false;
+  recover=0.55;
+ }
+
+ void Clear()
+ {
+  StopBurst();
+  car=null;
+  seat=null;
+  crew=null;
+  contact=null;
+  controller=null;
+  scan=0;
+  cue=0;
+  recover=0;
+ }
+
+ bool Supports(Vehicle ride)
+ {
+  return ride && ride.GetPrefabData() && ride.GetPrefabData().GetPrefabName().Contains("/JLTV/CROWS");
+ }
+
+ protected void FindSeat(Vehicle ride,ChimeraCharacter player)
+ {
+  if (!Supports(ride)) return;
+  BaseCompartmentManagerComponent manager=BaseCompartmentManagerComponent.Cast(ride.FindComponent(BaseCompartmentManagerComponent));
+  if (!manager) return;
+  array<BaseCompartmentSlot> all={};
+  manager.GetCompartments(all);
+  foreach (BaseCompartmentSlot slot : all)
+  {
+   if (!slot || slot.GetType()!=ECompartmentType.TURRET || !slot.GetOwner()) continue;
+   SCR_ChimeraCharacter unit=SCR_ChimeraCharacter.Cast(slot.GetOccupant());
+   if (!unit || unit==player) continue;
+   controller=TurretControllerComponent.Cast(slot.GetOwner().FindComponent(TurretControllerComponent));
+   if (!controller) continue;
+   car=ride;
+   seat=slot;
+   crew=unit;
+   return;
+  }
+ }
+
+ protected bool Eligible(SCR_ChimeraCharacter unit,Faction side)
+ {
+  if (!unit || unit.IsDeleted() || unit.IsInVehicle() || !unit.GetFaction() || unit.GetFaction()==side || !side.IsFactionEnemy(unit.GetFaction())) return false;
+  if (!unit.GetCharacterController() || unit.GetCharacterController().GetLifeState()!=ECharacterLifeState.ALIVE) return false;
+  PerceivableComponent body=PerceivableComponent.Cast(unit.FindComponent(PerceivableComponent));
+  return body && body.IsActive() && !body.IsDisarmed() && body.GetPerceivedFaction() && side.IsFactionEnemy(body.GetPerceivedFaction());
+ }
+
+ // Ignore the truck only when looking sideways across our own roof.
+ protected bool External(IEntity item)
+ {
+  return item && item!=car && item.GetRootParent()!=car;
+ }
+
+ protected bool Hits(SCR_ChimeraCharacter unit)
+ {
+  IEntity hit=ray.TraceEnt;
+  return hit && (hit==unit || hit.GetRootParent()==unit);
+ }
+
+ protected SCR_ChimeraCharacter Scan(TurretComponent mount,Faction side)
+ {
+  float best=RANGE*RANGE;
+  SCR_ChimeraCharacter nearest;
+  foreach (SCR_ChimeraCharacter unit : OK_Support.soldiers)
+  {
+   if (!unit || unit.IsDeleted()) continue;
+   float d=vector.DistanceSq(ray.Start,unit.GetOrigin());
+   if (d>=best || !Eligible(unit,side)) continue;
+   ray.End=unit.EyePosition()-vector.Up*0.2;
+   if (mount.GetAimingAngleExcess(ray.End).LengthSq()>0.0001) continue;
+   ray.TraceEnt=null;
+   if (GetGame().GetWorld().TraceMove(ray,External)<1 && !Hits(unit)) continue;
+   best=d;
+   nearest=unit;
+  }
+  return nearest;
+ }
+
+ protected bool LoadedMG(BaseWeaponComponent gun)
+ {
+  if (!gun || gun.GetWeaponType()!=EWeaponType.WT_MACHINEGUN) return false;
+  BaseMuzzleComponent muzzle=gun.GetCurrentMuzzle();
+  return muzzle && muzzle.GetMagazine() && muzzle.GetMagazine().GetAmmoCount()>0;
+ }
+
+ protected bool Assist(Faction side,float dt)
+ {
+  AIControlComponent brain=crew.GetAIControlComponent();
+  if (!brain || !brain.IsAIActivated() || !brain.GetControlAIAgent() || controller.GetIsOverridden()) return false;
+  SCR_AIUtilityComponent utility=SCR_AIUtilityComponent.Cast(brain.GetControlAIAgent().FindComponent(SCR_AIUtilityComponent));
+  if (!utility || !utility.m_LookAction || !utility.m_AIInfo || !utility.m_AIInfo.HasUnitState(EUnitState.IN_TURRET)) return false;
+  SCR_AICombatComponent combat=utility.m_CombatComponent;
+  if (!combat || combat.GetCombatMode()!=EAIGroupCombatMode.FIRE_AT_WILL) return false;
+  if (SCR_AISuppressBehavior.Cast(utility.GetCurrentBehavior())) return false;
+  BaseTarget current=combat.GetCurrentTarget();
+  if (current && current.GetTimeSinceSeen()<1.5)
+  {
+   contact=null;
+   return false;
+  }
+
+  cue-=dt;
+  if (!contact && cue>0) return false;
+  BaseWeaponManagerComponent weapons=controller.GetWeaponManager();
+  TurretComponent mount=controller.GetTurretComponent();
+  vector muzzle[4];
+  if (!mount || !weapons || !weapons.GetCurrentMuzzleTransform(muzzle)) return false;
+  ray.Start=muzzle[3];
+  ray.Flags=TraceFlags.WORLD | TraceFlags.ENTS;
+  ray.LayerMask=EPhysicsLayerPresets.Projectile;
+  if (cue<=0)
+  {
+   cue=0.65;
+   contact=Scan(mount,side);
+   if (!contact) return false;
+   utility.LookAt(contact.EyePosition()-vector.Up*0.2,0.9);
+   if (!LoadedMG(weapons.GetCurrent()))
+   {
+    array<BaseWeaponComponent> guns={};
+    weapons.GetWeapons(guns);
+    foreach (BaseWeaponComponent gun : guns)
+    {
+     if (!LoadedMG(gun)) continue;
+     controller.SelectWeapon(crew,gun);
+     break;
+    }
+    return false;
+   }
+  }
+
+  // Never aim or generate a projectile here. Ask the actual weapon for
+  // a short burst only while its unfiltered bore ray hits this soldier.
+  recover-=dt;
+  if (!contact || recover>0 || !LoadedMG(weapons.GetCurrent()) || !Eligible(contact,side) || combat.IsFriendlyInAim()) return false;
+  float distance=vector.Distance(ray.Start,contact.GetOrigin());
+  if (distance>RANGE) return false;
+  ray.End=ray.Start+muzzle[2]*(distance+2);
+  ray.TraceEnt=null;
+  if (GetGame().GetWorld().TraceMove(ray,null)>=1 || !Hits(contact)) return false;
+  if (!pressed) burst=0.24;
+  burst-=dt;
+  if (burst<=0) return false;
+  controller.SetFireWeaponWanted(true);
+  pressed=true;
+  return true;
+ }
+
+ void Update(Vehicle ride,ChimeraCharacter player,float dt)
+ {
+  if (!enabled || !ride || ride.IsDeleted())
+  {
+   if (seat || car || pressed || crew) Clear();
+   return;
+  }
+  if (car!=ride || !seat || !controller || !crew || seat.GetOccupant()!=crew || crew==player)
+  {
+   if (car || pressed) Clear();
+   scan-=dt;
+   if (scan>0) return;
+   scan=0.5;
+   FindSeat(ride,player);
+   if (!seat) return;
+  }
+  SCR_ChimeraCharacter me=SCR_ChimeraCharacter.Cast(player);
+  if (!me || !me.GetFaction() || crew.GetFaction()!=me.GetFaction() || !crew.GetCharacterController() || crew.GetCharacterController().GetLifeState()!=ECharacterLifeState.ALIVE)
+  {
+   Clear();
+   return;
+  }
+  if (!Assist(me.GetFaction(),dt)) StopBurst();
  }
 }

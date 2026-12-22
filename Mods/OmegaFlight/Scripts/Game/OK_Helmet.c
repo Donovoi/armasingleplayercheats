@@ -106,7 +106,7 @@ class OK_Helmet
  protected static const string MOUSE_FILE="$profile:OmegaKitHelmet.txt";
  protected int speedIndex=4;
  bool scaleMouse=true;
- bool lookAway,steering;
+ bool steering;
 
  // The main view shares camera slot 0 with the pilot. Use a private
  // effect slot below ACM's sensor and worn-helmet effects. Replacing
@@ -159,14 +159,17 @@ class OK_Helmet
   applied=0;
  }
 
- protected void UpdateVision(InputManager input,float dt)
+ protected void UpdateVision(OK_Kit kit,InputManager input,float dt)
  {
+  // N belongs to the pilot. Thermal palettes and their keys stay on F11.
   bool night=input.GetActionValue("OK_HelmetNight")>0.5;
-  bool nextMode=input.GetActionValue("OK_VisionNext")>0.5;
-  bool prevMode=input.GetActionValue("OK_VisionPrev")>0.5;
+  SCR_CharacterControllerComponent pilot=SCR_CharacterControllerComponent.Cast(kit.player.GetCharacterController());
+  bool onboard=pilot && !pilot.IsInThirdPersonView();
+  bool nextMode=camera && input.GetActionValue("OK_VisionNext")>0.5;
+  bool prevMode=camera && input.GetActionValue("OK_VisionPrev")>0.5;
   // Left Ctrl + N is ACM's native nacelle command. Releasing Ctrl
   // first must not turn a held N into another press.
-  if (night && !wasNight && input.GetActionValue("ACM_ThrustDown")<=0.5 && !input.GetActionTriggered("ACM_ToggleNacelles"))
+  if ((camera || onboard) && night && !wasNight && buttonGuard==0 && input.GetActionValue("ACM_ThrustDown")<=0.5 && !input.GetActionTriggered("ACM_ToggleNacelles"))
   {
    if (vision==3) vision=beforeNight;
    else {beforeNight=vision;vision=3;}
@@ -178,14 +181,15 @@ class OK_Helmet
   }
   wasNight=night;
   wasVision=nextMode || prevMode;
-  if (vision==0)
+  if (vision==0 || (!camera && (!onboard || vision!=3)))
   {
    if (applied!=0) ReleaseVision();
    return;
   }
 
-  BaseWorld world=camera.GetWorld();
-  int id=camera.GetCameraIndex();
+  BaseWorld world=kit.player.GetWorld();
+  int id=world.GetCurrentCameraId();
+  if (camera) id=camera.GetCameraIndex();
   if (visionWorld && (world!=visionWorld || id!=visionId)) ReleaseVision();
   if (id<0 || world.GetCurrentCameraId()!=id) {ReleaseVision();return;}
   if (applied!=vision)
@@ -354,7 +358,7 @@ class OK_Helmet
  // During an orbit the helmet is a stabilized camera. Retain a world-space
  // basis, including the previous right vector directly above or below a mark.
  protected vector sightAxis,sightRight;
- protected bool stabilized,resuming,resumeAway;
+ protected bool stabilized,resuming;
  protected int settleFrames;
  protected float tanHalfFov;
  protected SOKA_TACCAM_GimbalComponent pod;
@@ -405,9 +409,8 @@ class OK_Helmet
 
  void Suspend()
  {
-  if (!camera) return;
+  if (!camera) {ReleaseVision();return;}
   CaptureView();
-  resumeAway=lookAway;
   resuming=true;
   LeaveCamera();
  }
@@ -473,7 +476,6 @@ class OK_Helmet
   m_OK_Survey=-1;
   ReleaseVision();
   wasVision=false;
-  wasNight=false;
   closeView=false;
   steering=false;
   if (camera || !masked.IsEmpty()) CharacterControllerComponent.SetMouseControlAircraft(savedSteering);
@@ -502,7 +504,6 @@ class OK_Helmet
   target=null;
   entityTrack=false;
   locked=false;
-  lookAway=false;
   checkTime=0;
   missing=0;
   status="";
@@ -516,6 +517,7 @@ class OK_Helmet
   aircraft=null;
   messageTime=0;
   vision=0;
+  wasNight=false;
   wasLock=false;
   wasCenter=false;
  }
@@ -524,6 +526,7 @@ class OK_Helmet
  {
   if (Active()) {LeaveCamera();return;}
   if (!kit.Local() || !cockpit.jet || kit.placement.site) return;
+  ReleaseVision();
   CameraManager manager=GetGame().GetCameraManager();
   if (!manager) return;
   aircraft=cockpit.jet;
@@ -531,11 +534,9 @@ class OK_Helmet
   if (!previous) return;
   camera=CameraBase.Cast(GetGame().SpawnEntity(CameraBase));
   if (!camera) return;
-  if (resuming) lookAway=resumeAway && locked;
-  else
+  if (!resuming)
   {
    stabilized=false;
-   lookAway=false;
    if (!locked) {azimuth=0;elevation=0;}
   }
   resuming=false;
@@ -560,6 +561,9 @@ class OK_Helmet
  // Construct all three axes explicitly so vertical views never flip.
  protected void Move()
  {
+  // The camera and GunSight share one world point. Rebuild from the
+  // aircraft eye even in detail view and on the first frame back from F8.
+  if (locked) PointWorld(point-Eye());
   float a=azimuth*Math.DEG2RAD;
   float e=elevation*Math.DEG2RAD;
   float ca=Math.Cos(a),sa=Math.Sin(a),ce=Math.Cos(e),se=Math.Sin(e);
@@ -582,7 +586,7 @@ class OK_Helmet
   // in the same ratio. All sight and weapon checks still start at Eye().
   float ratio=1;
   bool survey=m_OK_Survey>=0 && OK_Skywatch.current;
-  if (detail && zoom>=3 && !lookAway && (CanCue() || survey))
+  if (detail && zoom>=3 && (CanCue() || survey))
   {
    vector focus=point;
    float scale=0.25;
@@ -642,7 +646,7 @@ class OK_Helmet
   messageTime=1.6;
  }
 
- // Use the same sight ray as the helmet. A pinned mark survives panning
+ // Use the same sight ray as the helmet. A pinned mark survives zoom
  // and leaving F11. Without a mark aim through the live centre pixel.
  bool GunSight(out vector aim,out IEntity subject)
  {
@@ -702,7 +706,6 @@ class OK_Helmet
    else if (ChimeraCharacter.Cast(obj)) kind="PERSON";
   }
   locked=true;
-  lookAway=false;
   checkTime=0;
   missing=0;
   messageTime=0;
@@ -738,9 +741,8 @@ class OK_Helmet
   }
   if (missing>0) {status="MASKED";return;}
   vector local=aircraft.VectorToLocal(direction.Normalized());
-  if (!lookAway || !camera)
+  if (!camera)
   {
-   if (camera) PointWorld(direction);
    if (Math.AbsFloat(local[1])<0.999999) azimuth=Math.Atan2(local[0],local[2])*Math.RAD2DEG;
    elevation=Math.Asin(Math.Clamp(local[1],-1,1))*Math.RAD2DEG;
   }
@@ -784,8 +786,10 @@ class OK_Helmet
 
  void Tick(OK_Kit kit,OK_Cockpit cockpit,InputManager input,float dt)
  {
-  if ((!camera && (applied!=0 || !masked.IsEmpty())) || (camera && GetGame().GetCameraManager().CurrentCamera()!=camera)) LeaveCamera();
+  if ((!camera && !masked.IsEmpty()) || (camera && GetGame().GetCameraManager().CurrentCamera()!=camera)) LeaveCamera();
   bool rate=HelmetButtons(kit,cockpit,input);
+  if (camera) input.ActivateContext("OK_HelmetContext");
+  UpdateVision(kit,input,dt);
   if (!Active() && !locked) return;
   input.ActivateContext("OK_TrackContext");
   bool button=input.GetActionValue("OK_Designation")>0.5;
@@ -801,11 +805,10 @@ class OK_Helmet
   }
   wasCenter=center;
   messageTime-=dt;
-  if (press && locked) {ClearTrack();press=false;}
+  bool releasing=press && locked;
+  if (releasing) {ClearTrack();press=false;}
   if (camera)
   {
-   input.ActivateContext("OK_HelmetContext");
-   UpdateVision(input,dt);
    maskTime-=dt;
    if (maskTime<=0)
    {
@@ -833,9 +836,10 @@ class OK_Helmet
    float dx=input.GetActionValue("OK_HeadX");
    float dy=input.GetActionValue("OK_HeadY");
    steering=input.GetActionValue("OK_HelmetSteer")>0.5;
-   if (steering || settling) {dx=0;dy=0;}
-   if (locked && (dx!=0 || dy!=0)) lookAway=true;
-   if (!locked || lookAway)
+   // Consume mouse travel during tracking. Neither the wheel nor hand
+   // movement should pan away from the mark or kick the view on release.
+   if (steering || settling || press || releasing) {dx=0;dy=0;}
+   if (!locked)
    {
     float sensitivity=0.115*Speed();
     if (scaleMouse) sensitivity/=Power();
@@ -1005,7 +1009,7 @@ class OK_HelmetOverlay : OK_Hud
   {
    string tips="W/S   Pitch      A/D   Roll      Q/E   Yaw      L Alt + mouse   Fly      F5   Recon orbit";
    if (view.locked) tips="F5   Orbit F10 target      W/S   Pitch      A/D   Roll      Q/E   Yaw      L Alt + mouse   Fly";
-   if (view.steering) tips="MOUSE FLIGHT      /      Release Left Alt to look around";
+   if (view.steering && !view.locked) tips="MOUSE FLIGHT      /      Release Left Alt to look around";
    if (pilot.autoPilot) tips=pilot.holdLabel+"       F5 or steer   Manual flight";
    At(flightLine,x,h-108,tips,GREEN);
   }
@@ -1016,7 +1020,7 @@ class OK_HelmetOverlay : OK_Hud
   if (thermal) color=ORANGE;
   if (view.Active()) At(aim,x,y,"+",WHITE);
   marker.SetVisible(false);
-  if (view.Active() && !view.lookAway) At(marker,x,y,"[          ]",color);
+  if (view.Active()) At(marker,x,y,"[          ]",color);
   else if (view.locked)
   {
    vector p=Project(view.point,null);

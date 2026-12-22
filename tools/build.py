@@ -260,11 +260,11 @@ for number in (4,5):
     block=conf.split(f'ActionContext OK_Side{number}Context {{',1)[1].split('ActionContext ',1)[0]
     assert f'Action OK_Mouse{number} {{' in block and f'Input "mouse:button{number-1}"' in block
     assert f'ActivateContext("OK_Side{number}Context")' in allcode
-flight_keys={'OK_Airbrake':'keyboard:KC_Z', 'OK_HelmetView':'keyboard:KC_F11',
+flight_keys={'OK_Airbrake':'keyboard:KC_Z', 'OK_HelmetNight':'keyboard:KC_N', 'OK_HelmetView':'keyboard:KC_F11',
              'OK_HelmetMouse':'mouse:button1', 'OK_AutoPilot':'keyboard:KC_F5',
              'OK_PilotFire':'mouse:button0', 'OK_PilotNext':'keyboard:KC_V'}
 track_keys={'OK_Designation':'keyboard:KC_F10', 'OK_Recenter':'keyboard:KC_DELETE'}
-helmet_keys={'OK_HelmetNight':'keyboard:KC_N', 'OK_HelmetSteer':'keyboard:KC_LMENU',
+helmet_keys={'OK_HelmetSteer':'keyboard:KC_LMENU',
              'OK_PitchUp':'keyboard:KC_S', 'OK_PitchDown':'keyboard:KC_W',
              'OK_RollLeft':'keyboard:KC_A', 'OK_RollRight':'keyboard:KC_D',
              'OK_YawLeft':'keyboard:KC_Q', 'OK_YawRight':'keyboard:KC_E',
@@ -283,15 +283,15 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:
-            archive.write(asset,'Omega Kit 3.24/Earth/'+asset.name)
+            archive.write(asset,'Omega Kit 3.25/Earth/'+asset.name)
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(atlas.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.24/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.25/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for f in (atlas/'Worlds/Atlas/.Data').iterdir():
             if f.suffix in ('.ttile','.edds'):
-                assert archive.read('Omega Kit 3.24/'+f.relative_to(root).as_posix())==f.read_bytes()
+                assert archive.read('Omega Kit 3.25/'+f.relative_to(root).as_posix())==f.read_bytes()
         for asset in assets:
-            assert archive.read('Omega Kit 3.24/Earth/'+asset.name)==asset.read_bytes()
+            assert archive.read('Omega Kit 3.25/Earth/'+asset.name)==asset.read_bytes()
         for addon in (mod,sight,campaign,barrett,flight,atlas):
-            assert f'Omega Kit 3.24/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.25/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

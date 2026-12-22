@@ -86,7 +86,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.24",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.25",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -363,8 +363,9 @@ class OK_Panel
    Line(string.Format("%1 / %2",ai.seat+1,ai.seats.Count()),1177,ControlY(14),110,18,PAPER,true,false,true);
    Choice(14,38,false,"Seat  >",1290,96);
    Choice(15,39,true,"Board selected soldier",1078,308);
-   Line("Places one soldier in a free seat.",1078,ControlY(16),308,18,MUTED);
   }
+  Control(49,"JLTV gunner assist","",ai.watch.enabled,16);
+  Line("Scan for visible infantry within 200 m.",1078,ControlY(17),308,17,MUTED);
  }
 
  protected void Picture(OK_Stock list, int entry, int x, int y,int scale=1)
@@ -627,7 +628,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.24     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.25     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -866,7 +867,7 @@ class OK_Panel
    Draw(kit);
    return;
   }
-  if ((action>=34 && action<=45) || action==47 || action==48) {kit.orders.Handle(kit,action); return;}
+  if ((action>=34 && action<=45) || (action>=47 && action<=49)) {kit.orders.Handle(kit,action); return;}
   kit.messageTime=0;
   if (action==71) list.Choose(0);
   if (action==72) list.Move(-9);

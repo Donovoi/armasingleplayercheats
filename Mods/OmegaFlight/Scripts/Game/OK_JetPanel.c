@@ -316,9 +316,11 @@ modded class OK_Panel
   Box(0,842,1420,86,TILE);
   string note=c.feedback;
   if (c.autoPilot && note.IsEmpty()) note=c.holdLabel+"       "+kit.flight.altitude;
-  if (note.IsEmpty()) note="F11 aims the gun. F10 pins the target. V cycles weapons. Left click fires.";
+  if (note.IsEmpty() && !c.run.blocked.IsEmpty()) note="X-15    /    "+c.run.blocked;
+  if (note.IsEmpty()) note="N   Night vision     F11   Helmet     F10   Lock view + gun     V   Weapon     Z   Brake";
   Line(note,34,866,1100,22,PAPER,true);
-  Line("F8    /    CLOSE",1146,866,240,20,ACCENT,true,true);
+  if (c.run.active) Line("Z    /    RECOVER",1146,866,240,20,ACCENT,true,true);
+  else PilotButton(1146,859,240,72,"Start X-15");
  }
 
  protected int heldAction,repeatAt;

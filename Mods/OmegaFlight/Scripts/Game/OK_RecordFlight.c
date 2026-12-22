@@ -9,6 +9,54 @@ class OK_RecordFlight
  static OK_RecordFlight current;
  ref OK_WorldTrack earth=new OK_WorldTrack();
  bool enabled=true;
+ string blocked;
+
+ // Use the same percentage as the pilot display, including at 99.5%.
+ bool Full(OK_Cockpit c)
+ {
+  return c.nozzle && Math.Round(c.nozzle.GetThrottleFraction()*100)>=100;
+ }
+
+ protected string FlightBlock(OK_Cockpit c,bool brake)
+ {
+  if (!c.drive || !c.nozzle || !c.drive.IsEngineOn()) return "Start the engine";
+  if (c.autoPilot) return "F5 to stop autopilot";
+  if (brake) return "Release the airbrake";
+  if (c.exiting || c.parking) return "Release parking brake";
+  if (c.taxi && c.taxi.IsTaxiActive()) return "Turn off taxi mode";
+  if (Math.AbsFloat(c.nozzle.GetCurrentTiltAngle())>=2) return "F8  /  Select Nozzle 0";
+  return "";
+ }
+
+ protected string LaunchBlock(OK_Cockpit c,bool brake,bool manual)
+ {
+  if (!manual && !enabled) return "F8  /  Start X-15";
+  string reason=FlightBlock(c,brake);
+  if (!reason.IsEmpty()) return reason;
+  if (heat>0.55) return "Cooling  /  "+Math.Ceil((heat-0.55)/0.02).ToString()+" s";
+  if (!manual && latched) return "Throttle back, then full";
+  vector pos=c.jet.GetOrigin();
+  BaseWorld world=c.jet.GetWorld();
+  float water=OK_Flight.Sea(world);
+  if (c.Ground() || pos[1]-Math.Max(world.GetSurfaceY(pos[0],pos[2]),water)<30) return "Climb above 100 ft AGL";
+  if (c.jet.GetPhysics().GetVelocity().Length()<35) return "Reach 69 kt first";
+  if (pos[1]-water>CEILING) return "Descend below 102,000 ft";
+  world.GetBoundBox(low,high);
+  if (high[0]-low[0]<3000 || high[2]-low[2]<3000) return "Map too small for run";
+  return "";
+ }
+
+ string RequestRun(OK_Cockpit c,bool brake)
+ {
+  if (active) return "Run already active";
+  if (!c.jet.GetPhysics() || !c.jet.GetPhysics().IsDynamic()) return "Aircraft unavailable";
+  string reason=LaunchBlock(c,brake,true);
+  if (!reason.IsEmpty()) return reason;
+  enabled=true;
+  latched=false;
+  c.nozzle.OK_SetLever(1);
+  return "";
+ }
  bool atlas,launchEast;
  protected float previousDistance,rangeDistance;
 
@@ -74,6 +122,7 @@ class OK_RecordFlight
   if (current==this) current=null;
   plane=null;
   active=false;
+  blocked="";
   launchEast=false;
   pitch=0;roll=0;yaw=0;
  }
@@ -89,9 +138,7 @@ class OK_RecordFlight
  {
   vector pos=vehicle.GetOrigin();
   BaseWorld world=vehicle.GetWorld();
-  world.GetBoundBox(low,high);
   sea=OK_Flight.Sea(world);
-  if (high[0]-low[0]<3000 || high[2]-low[2]<3000 || pos[1]-sea>CEILING) return;
   current=this;
   plane=vehicle;
   active=true;
@@ -155,22 +202,24 @@ class OK_RecordFlight
   if (!jet || !jet.GetPhysics() || (!cruise && !jet.GetPhysics().IsDynamic()) || !c.nozzle || !c.drive || !kit.Local())
   {Stop();return;}
   Physics body=jet.GetPhysics();
-  bool full=c.nozzle.GetThrottleFraction()>=0.999;
+  bool full=Full(c);
+  blocked="";
   if (!full && !active) {latched=false;launchEast=false;}
   braking=brake;
-  bool live=enabled && full && !brake && !c.autoPilot && !c.exiting && !c.parking && c.drive.IsEngineOn() && Math.AbsFloat(c.nozzle.GetCurrentTiltAngle())<2 && (!c.taxi || !c.taxi.IsTaxiActive());
   vector pos=jet.GetOrigin();
   float base=Math.Max(jet.GetWorld().GetSurfaceY(pos[0],pos[2]),OK_Flight.Sea(jet.GetWorld()));
   if (!active)
   {
    heat=Math.Max(0,heat-dt*0.02);
-   if (!live || latched || heat>0.55 || c.Ground() || pos[1]-base<30 || body.GetVelocity().Length()<35) return;
+   if (!full) return;
+   blocked=LaunchBlock(c,brake,false);
+   if (!blocked.IsEmpty()) return;
    Launch(jet,body);
    if (!active) return;
    if (c.gear && c.gear.IsDown()) c.gear.RequestToggle();
    kit.Notice("X-15 run    /    Climb assist    /    Throttle back or Z to recover");
   }
-  if (!live || hot) Recover();
+  else if (!enabled || !full || hot || !FlightBlock(c,brake).IsEmpty()) Recover();
   if (recover && full) c.nozzle.OK_SetLever(0.5);
   if (recover && speed<=185 && pos[1]-base<1400 && Math.AbsFloat(vertical)<45)
   {

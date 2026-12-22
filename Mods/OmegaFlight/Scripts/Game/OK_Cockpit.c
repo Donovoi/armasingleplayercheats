@@ -1618,7 +1618,7 @@ class OK_Cockpit
    if (id==67 || id==68) sky.Guide(kit,id==67);
    if (id==69)
    {
-    if (view.locked) {feedback="Release F10 to look at the survey site.";return;}
+    if (view.locked) {feedback="Tap F10 to unlock before looking at the survey site.";return;}
     kit.Close();
     resumeZoom=-1;
     view.Toggle(kit,this);
@@ -1638,6 +1638,14 @@ class OK_Cockpit
   {
    DisplayCommand(id);
    if (id==40) kit.Close();
+   return;
+  }
+  if (id==72)
+  {
+   if (!flightModel) {feedback="X-15    /    Flight model unavailable";return;}
+   string reason=run.RequestRun(this,brakeHeld || speedBrake);
+   if (!reason.IsEmpty()) {feedback="X-15    /    "+reason;return;}
+   kit.Close();
    return;
   }
   if (id==71)
@@ -2110,7 +2118,16 @@ modded class OK_Hud
    At(speedText,256,203,stats,WHITE);
    At(cockpitText,256,176,run.Status(),ACCENT_COCKPIT);
   }
-  else At(cockpitText,256,176,kit.cockpit.Summary(),ACCENT_COCKPIT);
+  else
+  {
+   At(cockpitText,256,176,kit.cockpit.Summary(),ACCENT_COCKPIT);
+   if (!run.blocked.IsEmpty() && !kit.cockpit.autoPilot)
+   {
+    FrameSlot.SetSize(flightBox,448,128);
+    if (!speedText) speedText=Text(440,18,WHITE);
+    At(speedText,256,203,"X-15    /    "+run.blocked,WHITE);
+   }
+  }
  }
  protected static const int ACCENT_COCKPIT=0xFFFFDA94;
 }

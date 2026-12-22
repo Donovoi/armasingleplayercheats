@@ -61,6 +61,22 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.25 checks
+
+1. In solo Combat Ops Everon, order an FIA rifle group to follow. Drive a JLTV CROWS II and assign an AI gunner with Orders. Check the seat is occupied. Test AIM92 and Javelin variants with an enemy on foot 35 m to the side. Compare the gunner with assist on and off. Disable team supply to count rounds. Test an obstructed shot, a friendly crossing the barrel, Hold fire, Return fire, an empty seat and player takeover. The helper may request machine gun fire only. Native AI can still engage with assist off.
+2. In a separate test profile, load a 32-character settings line. Confirm the saved rapid fire rate is preserved and gunner assist starts enabled. Toggle the new setting, restart and check it persists. Repeat while Follow is active.
+3. At night, board the ACM F-35B without wearable night vision. Tap N twice in the cockpit, then enable it again. Switch to F11 and back, open and close F8, and leave the aircraft. Check for normal exposure on exit. Verify Left Ctrl + N still controls the nozzle.
+4. During a recon orbit, centre a moving vehicle in F11 with GUN selected and tap F10. Move the mouse and zoom from 1x to 64x and back. Cycle vision, steer with Left Alt and reopen the panel. Check the camera and gun share the moving mark and the pod cross remains independent. F10 again should give free look with no jump. Repeat on terrain and check sustained obstruction still drops the lock.
+5. Try Start X-15 while autopilot is active. Check the panel explains the block. In manual forward flight above 100 ft AGL and 69 kt, check a displayed 100% triggers the enabled run, including at a lever fraction of 0.996. Repeat with automatic X-15 off. Confirm Start X-15 sets full thrust, closes F8 and produces BOOST. Let ground speed exceed 500 kt, then brake and check recovery.
+
+### Observed in 3.25
+
+Scripted solo tests ran in the Windows diagnostic client on Everon in a separate profile. The crew and pilot were staged in the scenarios. These checks do not use a campaign save.
+
+- A CROWS II AIM92 in Game Master turned to a side contact and used seven machine gun rounds with assistance on. The belt stayed at 492 after switching the helper off. With the full pack selection in Combat Ops Everon, an FIA gunner in the Javelin variant engaged under Follow. The belt refilled with team supply. Refills stopped during Hold fire and resumed after switching back to Fire at will. The native AI chose the target on that run.
+- In Skywatch, the cockpit camera applied and released night vision with N. The test aircraft entered a recon orbit. F10 tracked a moving tanker from about 200 to 655 m. All 27 sampled active views before release returned the same contact and point for the gun, including 64x detail, N changes, F8 reopening and the return to 1x. F10 returned to SCAN. A separate obstructed pass produced MASKED and then TRACK LOST.
+- With the full pack selection, the speed control refused a start during engine startup. In manual flight, 0.996 lever travel registered as full. With automatic X-15 off, the Start X-15 command set full thrust and started BOOST. The ground-speed display reached 508 kt about 30 seconds later and 761 kt at about 43 seconds. The test ended during acceleration.
+
 ## 3.24 checks
 
 1. Run the Windows launcher test in tools/test_launcher.py. Use Play Omega Kit.cmd --check 1, --check 2 and --check 3 to inspect the real mounted list without starting Steam or the game. All three choices should include saved, installed Workshop packs. Choices 2 and 3 require ACM and Omega Flight. Only 3 adds Atlas. Recheck the selection file for changes.
@@ -162,7 +178,7 @@ The tests covered selected frames in a scripted session. Physical key presses, l
 ## 3.17 checks
 
 1. Fly the ACM F-35B locally. Right-click to enter the helmet, mark a vehicle with F10 and zoom in. Select White Hot, press N, hold it, release and press it again. Expect a single switch to night vision and a return to White Hot with the same lock and zoom. Check Black Hot too. Scroll while holding right mouse. Releasing the button should leave the camera open. Try opening and closing F8 while holding right mouse.
-2. In the helmet, steer with W/S, A/D and Q/E. Check thrust with Left Shift and Left Ctrl. Hold Left Alt and move the mouse. The jet should turn while the helmet follows the mark. Release Alt and move the mouse to pan independently.
+2. In the helmet, steer with W/S, A/D and Q/E. Check thrust with Left Shift and Left Ctrl. Hold Left Alt and move the mouse. The jet should turn while the helmet follows the mark. Release Alt and move the mouse. The mark should stay centred until a second F10 press.
 3. Confirm F5 rejects ground use. With the engine running in near-level flight, press F5 or click Autopilot in F8. Check the captured heading and altitude strip. Try a scan, F10 lock and F8. Check manual takeover with pitch, roll, yaw and Left Alt plus mouse. Keep clear of terrain.
 4. Try separate F10 releases of an AAM-001, Mistral and Mk 82 at moving contacts. Look for clearance from the rack, a continuous turn and a nose aligned with motion. Check that the next round stays on the rack. With the corresponding link off, verify standard ACM behaviour.
 
@@ -183,7 +199,7 @@ The tests used injected game actions and sampled transforms. Physical inputs, ev
 ## 3.16 checks
 
 1. Pilot the ACM F-35B. Open F11, use F10 on a vehicle, then scroll to 64x. Tap Page Up four times. Expect White Hot, Black Hot, Night Vision and Normal. Hold a key for several frames and check for a single change. Page Down should step backwards.
-2. In thermal view, scroll down and up, release the mark and reacquire it. Compare the same view with F8 Zoom detail on and off. Reopen F11 and zoom back in after using the panel. DETAIL should appear only at 8x or higher with a centred, unobstructed mark and sufficient distance. Pan away and check tracking stays on while DETAIL turns off.
+2. In thermal view, scroll down and up, release the mark and reacquire it. Compare the same view with F8 Zoom detail on and off. Reopen F11 and zoom back in after using the panel. DETAIL should appear only at 8x or higher with a centred, unobstructed mark and sufficient distance. Move the mouse and verify the lock stays centred. Zoom below 8x to leave DETAIL without clearing the lock.
 3. At night compare Normal and Night Vision. Leave F11 with Night Vision on, then reopen it. Repeat using F8 and click the F11 mode button. Confirm the flight view stays clear and the F10 mark survives. Delete should centre the view, clear the mark and reset magnification.
 
 ### 3.16 observations on Windows, Reforger 1.9.0.42
@@ -198,7 +214,7 @@ These checks used scripted actions at 864 by 540. They did not test a physical k
 
 - Spawn an ACM F-35B with the F8 placement tool. Stand on each side of the closed canopy. Aim at the glass, nozzle control, battery, hatch and centre display. Check for **Get in as pilot** and the absence of cockpit controls. Check that exterior services still work. Board using F, confirm cockpit controls return and check that a second occupant cannot board. Park and exit, then check that switches disappear again.
 - In F11 scroll from 1x through 64x. Check the on-screen zoom, camera field of view, reticle and lock. At maximum zoom hold right mouse and scroll both ways. Check that only sensitivity changes and that the minimum and maximum settings stop at 0.25x and 16x. Toggle **Zoom precision** in F8. Check the speed buttons, saved settings on re-entry and Delete to reset zoom.
-- With Strike loaded select an Mk 82, designate a moving vehicle with F10 and click once. Pan away or clear the mark during the drop. Verify the original bomb follows the contact, the replacement stays on the rack and the target takes damage. Repeat while hovering and with a bay weapon. Check a fixed patch of ground, obstructed marks, a destroyed target, no mark and the independent F10 switches. Recheck the 3.14 missile and gun controls below.
+- With Strike loaded select an Mk 82, designate a moving vehicle with F10 and click once. Clear the mark and pan away during the drop. Verify the original bomb follows the contact, the replacement stays on the rack and the target takes damage. Repeat while hovering and with a bay weapon. Check a fixed patch of ground, obstructed marks, a destroyed target, no mark and the independent F10 switches. Recheck the 3.14 missile and gun controls below.
 
 ### 3.15 observations on Windows, Reforger 1.9.0.42
 
@@ -213,7 +229,7 @@ These observations cover scripted actions and specific aircraft configurations. 
 ## 3.14 checks
 
 - Fly the ACM F-35B in a local session. With taxi mode and wheel brake off, hold Left Shift, release at partial thrust, then hold Left Ctrl. Check the pilot's percentage against ACM's engine command. Check both limits, holding both keys, Idle, parking, and a change of pilot. In F8 hold each thrust button, slide away and release.
-- Select GUN, open F11 and centre a visible object below the nose. Fire a short burst. Lock it with F10, move the mouse away and fire again. Check the projectile direction and the impact, then close F11 while still locked. Unlock and confirm the original forward mount returns. Repeat on a moving vehicle. Test the F8 speed settings, wheel zoom, menu transitions and masking by terrain.
+- Select GUN, open F11 and centre a visible object below the nose. Fire a short burst. Lock it with F10, move the mouse and fire again. Check the camera stays centred. Check the projectile direction and the impact, then close F11 while still locked. Unlock and confirm the original forward mount returns. Repeat on a moving vehicle. Test the F8 speed settings, wheel zoom, menu transitions and masking by terrain.
 - While locked, cycle to a loaded missile with V. Click and watch the selected rail, round and target. Fire the same station again after reload. Release F10 while the second missile is in flight. Check that changing the view or lock does not redirect an airborne round. Disable F10 missile link to test the original ACM guidance.
 - Switch to Strike on the ground. Drop a bomb twice from one station. Turn Infinite stores off, confirm the spent station stays empty with other ammo aids off, and turn it back on. Check empty hardpoints, gun ammunition and unrelated aircraft. Destroy the jet and check the script log for stale weapon carrier access.
 

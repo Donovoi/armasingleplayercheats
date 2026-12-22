@@ -89,7 +89,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27 && line.Length()!=28 && line.Length()!=30 && line.Length()!=31 && line.Length()!=32) return;
+  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27 && line.Length()!=28 && line.Length()!=30 && line.Length()!=31 && line.Length()!=32 && line.Length()!=33) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -129,7 +129,8 @@ class OK_Kit
    if (size>=0 && size<=50 && size%2==0 && size.ToString(2)==line.Substring(24,2))
     lockOn.radiusPercent=size;
   }
-  if (line.Length()==32)
+  if (line.Length()>=33) orders.watch.enabled=line.Substring(32,1)!="0";
+  if (line.Length()>=32)
   {
    int index=line.Substring(31,1).ToInt();
    if (index>=0 && index<=2) lockOn.rateIndex=index;
@@ -189,6 +190,7 @@ class OK_Kit
   if (lockOn.directAssist) flags+="1"; else flags+="0";
   if (field.hideFollowers) flags+="1"; else flags+="0";
   flags+=lockOn.rateIndex.ToString();
+  if (orders.watch.enabled) flags+="1"; else flags+="0";
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);

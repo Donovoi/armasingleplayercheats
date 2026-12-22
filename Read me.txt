@@ -1,4 +1,4 @@
-OMEGA KIT 3.24    /    Arma Reforger for Windows
+OMEGA KIT 3.25    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -104,6 +104,12 @@ ACM F-35B LIGHTNING II
   Release the wheel brake. Hold Left Shift to increase thrust or Left
   Ctrl to decrease it. Release to keep the current setting. You can also
   hold Thrust + or - in F8, or click Idle to go straight to zero.
+  To start a speed run, fly above 100 ft AGL at 69 kt or faster. Switch
+  off autopilot, taxi mode and the brakes. Choose Nozzle 0. In F8 click
+  Start X-15 at the bottom right. The button sets full thrust or explains
+  what is blocking the run. Look for BOOST in the upper left. With X-15
+  enabled, holding Left Shift to 100% also starts the run. Use Z to
+  recover, then wait for Manual flight.
   Hold Z with the menu closed to extend the airbrake. Release Z to
   retract it. For hands-free braking, click Airbrake in F8. It stays
   on until you click it again, even if you press and release Z.
@@ -120,8 +126,9 @@ ACM F-35B LIGHTNING II
   Right-click or press F11 to enter or exit the helmet as the pilot.
   Scroll to zoom from 1x to 64x. Hold right mouse and scroll to adjust
   sensitivity. Release after scrolling to stay in the helmet.
-  Press N in the helmet to switch night vision on or return to your
-  previous view. Left Ctrl + N is ACM's nozzle control.
+  Tap N in the cockpit or F11 to toggle pilot night vision. It stays
+  on when switching between the two views. No inventory item is needed.
+  Left Ctrl + N is ACM's nozzle control.
   Fly with W/S for pitch, A/D for roll and Q/E for yaw. Hold Left Alt
   to steer with the mouse while keeping a locked mark in view.
   As pilot, press F5 without an F10 lock to start recon, or choose
@@ -161,8 +168,8 @@ ACM F-35B LIGHTNING II
   and back to Normal. Page Down reverses the order. Switching keeps zoom
   and F10 tracking. The F8 pilot panel also has a Vision button.
   At 8x or higher keep an F10 mark centred for a closer view. DETAIL
-  means the camera has moved nearer. Pan away to return to the aircraft
-  viewpoint or disable Zoom detail in F8. For a sharper picture start
+  means the camera has moved nearer. Tap F10 again to release the lock
+  or disable Zoom detail in F8. For a sharper picture start
   with 100% render scale and increase texture detail and filtering.
   In F8 use the - and + buttons beside F11 mouse speed. The range is
   0.25x to 16x, starting at 4x. Zoom precision scales mouse movement
@@ -170,8 +177,9 @@ ACM F-35B LIGHTNING II
   settings are saved in this profile.
   Select GUN. In F11 the cannon follows the centre of the view. Hold
   left click to fire. Tap F10 on a person, vehicle, object or the ground
-  to pin your aim. Look around or leave F11 and the gun stays on that
-  mark. F10 releases it. Delete clears the mark and resets the view.
+  to lock both the camera and gun. Scroll to zoom in and out while the
+  mark stays centred. Leaving F11 keeps the gun locked. Tap F10 again
+  to release the mark and pan freely. Delete releases it and resets zoom.
   For bombs, choose Strike while stopped. Select a bomb with V or F8.
   Use F11, put the reticle on your target and press F10. Wait for TRACK
   or SENSOR LOCK and for the bay to open if needed. Left-click once.
@@ -322,6 +330,12 @@ To board, enter your vehicle first. Choose a nearby soldier on foot and
 use the seat arrows to choose an open driver, copilot, gunner or passenger
 position where available. Board selected soldier places that soldier in
 the seat. Repeat for more crew. The kit skips occupied and reserved seats.
+
+JLTV gunner assist starts on under F8 > Orders. In your JLTV CROWS or
+CROWS II it helps a friendly AI gunner look for exposed enemy infantry
+within 200 m. It uses short bursts only with a loaded machine gun and a
+clear shot. Hold fire and Return fire block the assist. Red HUD markers
+can also show enemies the turret cannot see.
 
 MODS
 
