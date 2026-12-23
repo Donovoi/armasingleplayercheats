@@ -8,7 +8,11 @@ An offline Arma Reforger add-on for Operation Omega and other single-player scen
 2. Close Reforger and run **Play Omega Kit.cmd**. If you use a different Steam library, set `GAME` in the launcher.
 3. Press **3** for **Atlas**, the Earth flight range in Reforger. Press **2** for **Skywatch**. Press **1** or wait seven seconds for the Arma menu. Choose **Scenarios → Combat Ops Everon** for solo play there, or **Campaign → Operation Omega** for the campaign. Press **F8** or **Insert** once you control your soldier.
 
-All three choices load your saved optional packs. The flight scenarios also require ACM F-35B and its dependencies. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again. Restarting a mission keeps the same mounted packs.
+**4 · Recover** starts the Arma menu with Omega Kit alone and preserves your saved selections. If a pack prevents startup, use 4, open a fresh solo scenario, then turn off the last pack in **F8 → Mods**. Fully quit and relaunch normally before opening an existing save.
+
+**Bacon Robots** can exceed Reforger’s script limit with a large selection. In our Everon test profile, the original packs and AI helicopter crew loaded with 1st Ranger Vehicle Pack. Adding Bacon Robots led to a compile error. Turning off RHS Status Quo let both additions load. Other packs can bring RHS back as a dependency.
+
+Choices 1 to 3 load your saved optional packs. The flight scenarios also require ACM F-35B and its dependencies. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again. Restarting a mission keeps the same mounted packs.
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
 

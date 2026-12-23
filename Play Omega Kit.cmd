@@ -9,19 +9,23 @@ set "PATROL="
 set "ATLAS="
 set "EXTRA="
 set "CHECK="
+set "RECOVERY="
 if /I "%~1"=="--check" (
   set "CHECK=1"
   if "%~2"=="2" set "PATROL=1"
   if "%~2"=="3" set "ATLAS=1"
+  if "%~2"=="4" set "RECOVERY=1"
   goto selected
 )
 echo.
-echo   Saved mods load with all three choices.
+echo   Choices 1 to 3 load your saved mods.
 echo   1   Arma menu - Conflict, Combat Ops and campaign
 echo   2   Skywatch - Everon air patrol in the F-35B
 echo   3   Atlas - playable Earth map in Arma with the F-35B
+echo   4   Recover - Omega Kit only. Keep saved mod choices.
 echo.
-choice /C 123 /N /T 7 /D 1 /M "Press 1, 2 or 3. Normal launch in 7 seconds. "
+choice /C 1234 /N /T 7 /D 1 /M "Press 1 to 4. Normal launch in 7 seconds. "
+if errorlevel 4 if not errorlevel 5 set "RECOVERY=1"
 if errorlevel 3 if not errorlevel 4 set "ATLAS=1"
 if errorlevel 2 if not errorlevel 3 set "PATROL=1"
 :selected
@@ -85,6 +89,7 @@ if not defined CHECK if not exist "%WORKSHOP%" if exist "%~dp0Workshop\OmegaWork
   if not exist "%SAVES%\profile\OmegaWorkshopItems.txt" copy /B "%~dp0Workshop\OmegaWorkshopItems.txt" "%SAVES%\profile\OmegaWorkshopItems.txt" >nul
   copy /B "%~dp0Workshop\OmegaWorkshop.txt" "%WORKSHOP%" >nul
 )
+if defined RECOVERY goto mounted
 if defined BASE_SELECTION goto scan
 if defined PATROL goto scan
 if not exist "%WORKSHOP%" goto mounted
@@ -120,7 +125,8 @@ if defined CHECK (
 )
 if defined ATLAS echo Loading Atlas. Choose Start speed run or fly manually.
 if defined PATROL if not defined ATLAS echo Loading Skywatch. Choose Fly route on the briefing screen.
-if not defined PATROL echo Choose a solo scenario. Press F8 for the kit and F9 for the map.
+if defined RECOVERY echo Open a fresh solo scenario. Use F8 Mods to change your selection, then relaunch.
+if not defined PATROL if not defined RECOVERY echo Choose a solo scenario. Press F8 for the kit and F9 for the map.
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD% %EXTRA%
 if errorlevel 1 goto problem
 rem The watcher is idle until the solo player opts in under F8, Orders.

@@ -146,6 +146,13 @@ class OK_Packs
   return count;
  }
 
+ protected bool WarnScriptLimit(OK_Kit kit,array<string> choices)
+ {
+  if (!choices.Contains("595F2BF2F44836FB") || !choices.Contains("6522EAB7461F248C")) return false;
+  kit.Notice("Saved. Bacon Robots may hit the script limit. Try without RHS.");
+  return true;
+ }
+
  void SetAll(OK_Kit kit,bool turnOn)
  {
   if (!kit.Local()) return;
@@ -168,6 +175,7 @@ class OK_Packs
    if (choices.IsEmpty()) {kit.Notice("No packs are available with their dependencies.");return;}
   }
   if (!Save(kit,choices)) return;
+  if (turnOn && WarnScriptLimit(kit,choices)) return;
   if (!turnOn) kit.Notice("All packs hidden. Quit Arma and reopen Omega Kit to unload optional mods.");
   else if (kit.stock.packs.Pending()>0) kit.Notice("Saved. Quit Arma completely and reopen Omega Kit to load new packs.");
   else if (skipped>0) kit.Notice(string.Format("%1 selected, %2 unavailable.",choices.Count(),skipped));
@@ -236,6 +244,7 @@ class OK_Packs
   else choices.Insert(id);
   string name=names[i];
   if (!Save(kit,choices)) return;
+  if (!was && (id=="595F2BF2F44836FB" || id=="6522EAB7461F248C") && WarnScriptLimit(kit,choices)) return;
   if (kit.stock.packs.Visible(i) && i>=catalogCount) kit.Notice(name+"    /    Loaded in Arma");
   else if (kit.stock.packs.Visible(i)) kit.Notice(name+"    /    Visible in the catalog");
   else if (!was) kit.Notice("Saved. Exit and run Play Omega Kit again to load "+name);

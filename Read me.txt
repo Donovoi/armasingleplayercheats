@@ -8,7 +8,11 @@ START PLAYING
 2. Double-click Play Omega Kit.cmd. It starts Steam if needed. If your
    library is elsewhere, set GAME near the top of the launcher.
 3. Press 3 for Atlas, 2 for Skywatch or 1 for the Arma menu.
-   All three choices load the optional mods you selected in F8.
+   Choices 1 to 3 load the optional mods you selected in F8.
+   Press 4 to recover from a startup error. Only Omega Kit loads.
+   Open a fresh solo scenario and turn off the last pack in F8 > Mods.
+   Quit and relaunch normally before opening a modded save.
+   If Bacon Robots hits the script limit, try turning off RHS Status Quo.
    For Combat Ops Everon, press 1 and open it from Scenarios.
    After seven seconds the launcher selects 1 automatically.
    For the campaign, choose 1 and open Campaign > Operation Omega.

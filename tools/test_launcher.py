@@ -31,7 +31,7 @@ def run(home, mode, root=ROOT):
     values = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
     ids = values["ADDONS"].split(",")
     assert len(ids) == len(set(ids)), ids
-    assert ("-omegaSkywatch " in values["EXTRA"]) == (mode != 1)
+    assert ("-omegaSkywatch " in values["EXTRA"]) == (mode in (2, 3))
     assert ("-omegaAtlas 1" in values["EXTRA"]) == (mode == 3)
     return set(ids)
 
@@ -66,6 +66,7 @@ def test(home):
         assert run(home, 1) == expected
         assert run(home, 2) == expected | {ACM, FLIGHT} | rescue
         assert run(home, 3) == expected | {ACM, FLIGHT, ATLAS} | rescue
+        assert run(home, 4) == {KIT}
         assert choices.read_bytes() == original
 
     manifest = choices.with_name("OmegaWorkshop.txt")
@@ -125,6 +126,9 @@ def test(home):
     manifest.write_text("".join(f"{key}|Sample||Other\n" for key in many), encoding="ascii")
     choices.write_text("\n".join([RIS, *many]), encoding="ascii")
     assert run(home, 1) == {KIT, RIS, *many}
+    old = choices.read_bytes(), manifest.read_bytes()
+    assert run(home, 4) == {KIT}
+    assert old == (choices.read_bytes(), manifest.read_bytes())
     manifest.unlink()
     assert run(home, 1) == {KIT, RIS}
 

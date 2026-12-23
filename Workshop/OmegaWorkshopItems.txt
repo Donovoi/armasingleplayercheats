@@ -80,6 +80,11 @@
 622120A5448725E3|5|Teams|Zombie patrol MIL USSR Medium|{D692B6DBEE53C65A}622120A5448725E3/Prefabs/Groups/AmbientPatrol/Group_Zombies_AmbientPatrol_MIL_USSR_Medium.et|-
 622120A5448725E3|5|Teams|Zombie patrol MIL USSR Small|{6F33D69F7DCBD50F}622120A5448725E3/Prefabs/Groups/AmbientPatrol/Group_Zombies_AmbientPatrol_MIL_USSR_Small.et|-
 645AAE6848D75398|3|Crates|ArsenalBox EVERYTHING|{A97EDE8C0375CA9D}PrefabsEditable/Auto/Props/Military/Compositions/CIV/E_ArsenalBox_EVERYTHING.et|-
+6522EAB7461F248C|4|People|RobotGrunt|{D23046FBE20447F9}6522EAB7461F248C/Prefabs/Characters/RobotGrunt.et|-
+6522EAB7461F248C|4|People|RobotGrunt Shield|{D59196A5DBB2B27D}6522EAB7461F248C/Prefabs/Characters/RobotGrunt_Shield.et|-
+6522EAB7461F248C|4|People|RobotGruntBig|{02F31EE49091F12C}6522EAB7461F248C/Prefabs/Characters/RobotGruntBig.et|-
+6522EAB7461F248C|4|People|RobotRocket|{1E7595E6CD7D7BC1}6522EAB7461F248C/Prefabs/Characters/RobotRocket.et|-
+6522EAB7461F248C|4|People|RobotSword|{DE35467F47688864}6522EAB7461F248C/Prefabs/Characters/RobotSword.et|-
 68A8AA174952D233|0|Grenades & flares|Grenade Duckie|{59E009D7912CD33A}68A8AA174952D233/Prefabs/Grenade_Duckie.et|-
 68A8AA174952D233|0|Grenades & flares|Grenade Duckie Impact|{DE4A01D750DECD2B}68A8AA174952D233/Prefabs/Grenade_Duckie_Impact.et|-
 68A8AA174952D233|0|Grenades & flares|Grenade Duckie Normal|{A484E62F4B64B738}68A8AA174952D233/Prefabs/Grenade_Duckie_Normal.et|-
@@ -107,6 +112,8 @@
 5C822ED58257DD56|1|Vehicles|Stryker Tan|{04D025A270E60388}Prefabs/Vehicles/Wheeled/Stryker/Stryker_Tan.et|{819BC25DDF297447}UI/Textures/EditorPreviews/Vehicles/Wheeled/Stryker/Stryker_Tan.edds
 5614E482BF83E310|1|Vehicles|SampleCar 01|{1398A24AB596FFE1}Prefabs/Vehicles/Wheeled/SampleCar_01/SampleCar_01.et|{2B7A318E99BC6411}UI/Textures/EditorPreviews/Vehicles/Wheeled/SampleCar_01/SampleCar_01.edds
 5614E482BF83E310|1|Vehicles|SampleCar 01 white|{EA4402E038B96F6C}Prefabs/Vehicles/Wheeled/SampleCar_01/SampleCar_01_white.et|{AF71BC7D7677DD8B}UI/Textures/EditorPreviews/Vehicles/Wheeled/SampleCar_01/SampleCar_01_white.edds
+5614E482B628B28D|0|Magazines|Magazine AK74 30rnd Modded|{A4317E2621586AE3}Prefabs/Weapons/Magazines/Magazine_AK74_30rnd_Modded.et|-
+5614E482B628B28D|0|Rifles|Rifle AK74 Modded|{3C399F23FE9B2E7F}Prefabs/Weapons/Rifles/Rifle_AK74_Modded.et|-
 5A78300A9F2D7A65|1|Vehicles|J3RHIB|{BB6140AD15AE0AE0}Prefabs/Vehicles/Naval/J3RHIB.et|-
 5A78300A9F2D7A65|9|Structures|HMAS Adelaide|{98FE7FDB84B147BD}PrefabsEditable/Auto/Structures/Military/Vessels/VessleHMAS_Adelaide_01/E_VessleHMAS_Adelaide_01.et|-
 5B1CD0C293D38C98|7|Fortifications|RW 16m|{31B46D2E5C334E16}Prefabs/ZBK/RetainingWall/RW_16m.et|-
@@ -448,6 +455,79 @@
 4011137F1A614505|9|Structures|SO Skylt Rokning|{43D5F8CEDB1067F2}PrefabsEditable/Auto/Structures/Industrial/Nordic/Skyltar/E_SO_Skylt_Rokning.et|-
 4011137F1A614505|9|Structures|SO Spar 20m|{32EDEEB12F419E53}PrefabsEditable/Auto/Structures/Infrastructure/Nordic/Station/E_SO_Spar_20m.et|-
 4011137F1A614505|9|Structures|SO Stoppbock|{619D356C94192ECB}PrefabsEditable/Auto/Structures/Infrastructure/Nordic/Station/E_SO_Stoppbock.et|-
+6B2B274D023F2AE6|9|Structures|ATC RunwayEnd|{6B2BF008E6002306}PrefabsEditable/Auto/Structures/Airport/ATC_Tower/E_ATC_RunwayEnd.et|{6B2B0910F0A0246E}UI/Textures/EditorPreviews/ATC_Tower/E_ATC_RunwayEnd.edds
+6B2B274D023F2AE6|9|Structures|ATC RunwayStart|{6B2B27E0EC93D2AD}PrefabsEditable/Auto/Structures/Airport/ATC_Tower/E_ATC_RunwayStart.et|{6B2BEFD810494274}UI/Textures/EditorPreviews/ATC_Tower/E_ATC_RunwayStart.edds
+6B2B274D023F2AE6|9|Structures|ATC RunwayStart 30|{6B2B9BC65B2437FA}PrefabsEditable/Auto/Structures/Airport/ATC_Tower/E_ATC_RunwayStart_30.et|{6B2BFB43141672D2}UI/Textures/EditorPreviews/ATC_Tower/E_ATC_RunwayStart_30.edds
+6B2B274D023F2AE6|9|Structures|ATC RunwayStart 60|{6B2B4DE3C4B921CB}PrefabsEditable/Auto/Structures/Airport/ATC_Tower/E_ATC_RunwayStart_60.et|{6B2B710BD954F6AF}UI/Textures/EditorPreviews/ATC_Tower/E_ATC_RunwayStart_60.edds
+6B2B274D023F2AE6|9|Structures|ATC TaxiwayLight|{6B2BF30F0C3CD8D2}PrefabsEditable/Auto/Structures/Airport/ATC_Tower/E_ATC_TaxiwayLight.et|{6B2B9A7A2B7A8162}UI/Textures/EditorPreviews/ATC_Tower/E_ATC_TaxiwayLight.edds
+E7F181CE1ABDD0B9|9|Structures|Hyrax WaterfrontHouse|{F79A26790F7BE90F}Prefabs/HyraxHouse/GameMaster/E_Hyrax_WaterfrontHouse.et|-
+A7234947858F5DF5|8|Props|BLDG ArchiveShelf|{07AD56F23B2C69E0}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_ArchiveShelf.et|{ECDEAECEDE250EF6}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_ArchiveShelf.edds
+A7234947858F5DF5|8|Props|BLDG Bedroll|{981CA957E5CAB7F1}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Bedroll.et|{184258008DA9DEBA}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Bedroll.edds
+A7234947858F5DF5|8|Props|BLDG BinShelves|{86E75D65AA493F16}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_BinShelves.et|{8F45A5F29BC67750}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_BinShelves.edds
+A7234947858F5DF5|8|Props|BLDG BriefingBoard|{9B037D2191D2B35C}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_BriefingBoard.et|{9ED519D8A85BA9D3}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_BriefingBoard.edds
+A7234947858F5DF5|8|Props|BLDG CargoCase|{DC89EECD077D2B52}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_CargoCase.et|{2409BB36A01EF4D5}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_CargoCase.edds
+A7234947858F5DF5|8|Props|BLDG Carton|{5B26B760D3571296}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Carton.et|{3DF787CE85230732}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Carton.edds
+A7234947858F5DF5|8|Props|BLDG Chair|{9A5BA5B7AB7431AB}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Chair.et|{8EA286E9343D72EE}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Chair.edds
+A7234947858F5DF5|8|Props|BLDG ColdCabinet|{3E88B510E831B375}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_ColdCabinet.et|{F3881008CA9EF964}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_ColdCabinet.edds
+A7234947858F5DF5|8|Props|BLDG Compressor|{6DB8B1BE917007C8}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Compressor.et|{556A868536ACC343}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Compressor.edds
+A7234947858F5DF5|8|Props|BLDG Container|{C00B4B2B2CE296D7}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Container.et|{E3CC48370CBCFA53}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Container.edds
+A7234947858F5DF5|8|Props|BLDG ContainerOpen|{63C9B93B497E3AEC}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_ContainerOpen.et|{F2C6A093173DD8CB}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_ContainerOpen.edds
+A7234947858F5DF5|8|Props|BLDG Copier|{9CEB888E32B121DD}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Copier.et|{80D156729FB0AB02}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Copier.edds
+A7234947858F5DF5|8|Props|BLDG Cot|{4EFCDE89883AF17A}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Cot.et|{964CF6065132D70D}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Cot.edds
+A7234947858F5DF5|8|Props|BLDG Crate|{1CE1ED28BB5A9D5E}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Crate.et|{701541AFAC28F7D4}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Crate.edds
+A7234947858F5DF5|8|Props|BLDG DeskLamp|{0E3F0D41C78E3010}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_DeskLamp.et|{AD460D6744DB9627}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_DeskLamp.edds
+A7234947858F5DF5|8|Props|BLDG DraftingTable|{5E7C9268B1976357}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_DraftingTable.et|{44467B8B68E33EA3}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_DraftingTable.edds
+A7234947858F5DF5|8|Props|BLDG ElectricForklift|{5958385694DAA2C5}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_ElectricForklift.et|{D5D1C0F156ECDE98}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_ElectricForklift.edds
+A7234947858F5DF5|8|Props|BLDG Galley|{F46D76F1764CFA20}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Galley.et|{6872D1E4E3944DA2}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Galley.edds
+A7234947858F5DF5|8|Props|BLDG KitBench|{E00DB376B4633959}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_KitBench.et|{1FB0E2359AAEA364}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_KitBench.edds
+A7234947858F5DF5|8|Props|BLDG LoadedPalletA|{A26370911B19A8C3}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_LoadedPalletA.et|{60AD06BB5CE87FFE}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_LoadedPalletA.edds
+A7234947858F5DF5|8|Props|BLDG LoadedPalletB|{5DF96576C776D09A}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_LoadedPalletB.et|{24F13E000C777961}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_LoadedPalletB.edds
+A7234947858F5DF5|8|Props|BLDG LoadedPalletC|{FCE9C16018984A32}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_LoadedPalletC.et|{08A238FC879FE6CC}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_LoadedPalletC.edds
+A7234947858F5DF5|8|Props|BLDG Locker|{0F11CDD743AA6007}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Locker.et|{F4B24129B60FFFC4}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Locker.edds
+A7234947858F5DF5|8|Props|BLDG LoungeSeat|{41BBED231B00A832}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_LoungeSeat.et|{19C3E0A856D1CE53}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_LoungeSeat.edds
+A7234947858F5DF5|8|Props|BLDG LowTable|{9EF61AAD9532CD77}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_LowTable.et|{1D358A732B6A1225}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_LowTable.edds
+A7234947858F5DF5|8|Props|BLDG MedicalCart|{3241DDDAAE914DBA}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_MedicalCart.et|{9153D439EF6FC4C7}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_MedicalCart.edds
+A7234947858F5DF5|8|Props|BLDG MessTable|{8A7512337F0F65EA}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_MessTable.et|{810115F2812CADDD}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_MessTable.edds
+A7234947858F5DF5|8|Props|BLDG Mug|{F14CA0B8B2C0F04A}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Mug.et|{77C3496E5EF079E3}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Mug.edds
+A7234947858F5DF5|8|Props|BLDG OfficeDesk|{A774099492AB7F14}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_OfficeDesk.et|{305CDCEF0AD8AB5A}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_OfficeDesk.edds
+A7234947858F5DF5|8|Props|BLDG Pallet|{E18BF14E07817D35}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Pallet.et|{EAD2D1434E92840B}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Pallet.edds
+A7234947858F5DF5|8|Props|BLDG PalletRack|{86ADBFFB3B01F9FB}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_PalletRack.et|{286536BB207ED726}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_PalletRack.edds
+A7234947858F5DF5|8|Props|BLDG PalletTruck|{BECD84D9D37B2487}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_PalletTruck.et|{67E473B79B6A3D31}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_PalletTruck.edds
+A7234947858F5DF5|8|Props|BLDG PoolTable|{2032E569BA7E4B67}PrefabsEditable/USASOC_Buildings/Props/Pool/E_BLDG_PoolTable.et|{B5474FAE9911C7F5}UI/Textures/EditorPreviews/USASOC_Buildings/Props/Pool/E_BLDG_PoolTable.edds
+A7234947858F5DF5|8|Props|BLDG RadioBench|{0D175C60D75D0580}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_RadioBench.et|{1848D00157AB2EB1}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_RadioBench.edds
+A7234947858F5DF5|8|Props|BLDG RollingChest|{C497E71380F2C3AA}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_RollingChest.et|{5A77FE7B2EAD85E9}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_RollingChest.edds
+A7234947858F5DF5|8|Props|BLDG Sandbags|{26B663D940D164EC}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Sandbags.et|{2D150BCE461F731F}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Sandbags.edds
+A7234947858F5DF5|8|Props|BLDG ServiceCounter|{B0704B9CF9EB8A42}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_ServiceCounter.et|{B8290E565DB7D2BA}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_ServiceCounter.edds
+A7234947858F5DF5|8|Props|BLDG SpareWheel|{2547080BED0D7B3E}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_SpareWheel.et|{B12FB3B84AEAF74F}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_SpareWheel.edds
+A7234947858F5DF5|8|Props|BLDG SteelDrum|{89A259C57A109EFD}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_SteelDrum.et|{55E14BF19976EE39}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_SteelDrum.edds
+A7234947858F5DF5|8|Props|BLDG StockRack|{CDB7D6191A378418}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_StockRack.et|{7C51A6D683E6A670}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_StockRack.edds
+A7234947858F5DF5|8|Props|BLDG StoresPallet|{35BF32DA9D4084CE}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_StoresPallet.et|{F6FFCE5EE49A5B3E}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_StoresPallet.edds
+A7234947858F5DF5|8|Props|BLDG WaitingSeats|{FFB338377BEF2B77}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_WaitingSeats.et|{5D2FE46313B6C6C8}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_WaitingSeats.edds
+A7234947858F5DF5|8|Props|BLDG WaterCooler|{0713A795CF51844B}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_WaterCooler.et|{B310BED3762EF13A}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_WaterCooler.edds
+A7234947858F5DF5|8|Props|BLDG WheelRack|{4BD174DAE8697739}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_WheelRack.et|{C636BEE01CEDC0CD}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_WheelRack.edds
+A7234947858F5DF5|8|Props|BLDG Workshop|{C9ACCAFBBAB40EEF}PrefabsEditable/USASOC_Buildings/Props/Military/Fieldworks/E_BLDG_Workshop.et|{70708054C26E7434}UI/Textures/EditorPreviews/USASOC_Buildings/DekoBuildings/Props/E_BLDG_Workshop.edds
+6B1A49F0E1D238C4|9|Structures|Modern Barracks|{603C3769100AC363}Prefabs/Structures/ModernBase/Buildings/Modern_Barracks.et|{6B33A10000000001}UI/Textures/EditorPreviews/Modern_Barracks.edds
+6B1A49F0E1D238C4|9|Structures|Modern Barracks 4F|{6DCE04FB88635FBE}Prefabs/Structures/ModernBase/Buildings/Modern_Barracks_4F.et|{6B33A10000000002}UI/Textures/EditorPreviews/Modern_Barracks_4F.edds
+6B1A49F0E1D238C4|9|Structures|Modern Barracks 4F Tan|{6B42200000000002}Prefabs/Structures/ModernBase/Buildings/Modern_Barracks_4F_Tan.et|{6B42300000000002}UI/Textures/EditorPreviews/Modern_Barracks_4F_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern Barracks Tan|{6B42200000000001}Prefabs/Structures/ModernBase/Buildings/Modern_Barracks_Tan.et|{6B42300000000001}UI/Textures/EditorPreviews/Modern_Barracks_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern BriefingHall|{D9FAA12C65CC4CB7}Prefabs/Structures/ModernBase/Buildings/Modern_BriefingHall.et|{6B33A10000000003}UI/Textures/EditorPreviews/Modern_BriefingHall.edds
+6B1A49F0E1D238C4|9|Structures|Modern BriefingHall Tan|{6B42200000000003}Prefabs/Structures/ModernBase/Buildings/Modern_BriefingHall_Tan.et|{6B42300000000003}UI/Textures/EditorPreviews/Modern_BriefingHall_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern HQ|{F6B5DC7E71E2FAE8}Prefabs/Structures/ModernBase/Buildings/Modern_HQ.et|{6B33A10000000004}UI/Textures/EditorPreviews/Modern_HQ.edds
+6B1A49F0E1D238C4|9|Structures|Modern HQ Tan|{6B42200000000004}Prefabs/Structures/ModernBase/Buildings/Modern_HQ_Tan.et|{6B42300000000004}UI/Textures/EditorPreviews/Modern_HQ_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern Hangar Large|{492C08E7D8924FF9}Prefabs/Structures/ModernBase/Buildings/Modern_Hangar_Large.et|{6B33A10000000005}UI/Textures/EditorPreviews/Modern_Hangar_Large.edds
+6B1A49F0E1D238C4|9|Structures|Modern Hangar Large Tan|{6B42200000000005}Prefabs/Structures/ModernBase/Buildings/Modern_Hangar_Large_Tan.et|{6B42300000000005}UI/Textures/EditorPreviews/Modern_Hangar_Large_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern Heli Shelter|{6003A1E7C60BB207}Prefabs/Structures/ModernBase/Buildings/Modern_Heli_Shelter.et|{6B33A10000000006}UI/Textures/EditorPreviews/Modern_Heli_Shelter.edds
+6B1A49F0E1D238C4|9|Structures|Modern Heli Shelter Tan|{6B42200000000006}Prefabs/Structures/ModernBase/Buildings/Modern_Heli_Shelter_Tan.et|{6B42300000000006}UI/Textures/EditorPreviews/Modern_Heli_Shelter_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern MedicalHospital|{2D25086218D38891}Prefabs/Structures/ModernBase/Buildings/Modern_MedicalHospital.et|{6B33A10000000007}UI/Textures/EditorPreviews/Modern_MedicalHospital.edds
+6B1A49F0E1D238C4|9|Structures|Modern MedicalHospital Tan|{6B42200000000007}Prefabs/Structures/ModernBase/Buildings/Modern_MedicalHospital_Tan.et|{6B42300000000007}UI/Textures/EditorPreviews/Modern_MedicalHospital_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern MotorPool|{B2ACCEDD575C78B1}Prefabs/Structures/ModernBase/Buildings/Modern_MotorPool.et|{6B33A10000000008}UI/Textures/EditorPreviews/Modern_MotorPool.edds
+6B1A49F0E1D238C4|9|Structures|Modern MotorPool Tan|{6B42200000000008}Prefabs/Structures/ModernBase/Buildings/Modern_MotorPool_Tan.et|{6B42300000000008}UI/Textures/EditorPreviews/Modern_MotorPool_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern PowerComms|{D89E7A145E343EC9}Prefabs/Structures/ModernBase/Buildings/Modern_PowerComms.et|{6B33A10000000009}UI/Textures/EditorPreviews/Modern_PowerComms.edds
+6B1A49F0E1D238C4|9|Structures|Modern PowerComms Tan|{6B42200000000009}Prefabs/Structures/ModernBase/Buildings/Modern_PowerComms_Tan.et|{6B42300000000009}UI/Textures/EditorPreviews/Modern_PowerComms_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern RappelTower|{6B45000000000010}Prefabs/Structures/ModernBase/Buildings/Modern_RappelTower.et|{6B45000000000020}UI/Textures/EditorPreviews/Modern_RappelTower.edds
+6B1A49F0E1D238C4|9|Structures|Modern RappelTower Tan|{6B45000000000011}Prefabs/Structures/ModernBase/Buildings/Modern_RappelTower_Tan.et|{6B45000000000021}UI/Textures/EditorPreviews/Modern_RappelTower_Tan.edds
+6B1A49F0E1D238C4|9|Structures|Modern Watchtower ATC|{5CCC433C52C6DC4D}Prefabs/Structures/ModernBase/Buildings/Modern_Watchtower_ATC.et|{6B33A1000000000A}UI/Textures/EditorPreviews/Modern_Watchtower_ATC.edds
+6B1A49F0E1D238C4|9|Structures|Modern Watchtower ATC Tan|{6B4220000000000A}Prefabs/Structures/ModernBase/Buildings/Modern_Watchtower_ATC_Tan.et|{6B4230000000000A}UI/Textures/EditorPreviews/Modern_Watchtower_ATC_Tan.edds
 59B70A5A19E9B51E|0|Clothing|Jacket black blue|{38B5999E61BEFEC0}Prefabs/Characters/Uniforms/Tops/Jacket_black_blue.et|-
 59B70A5A19E9B51E|0|Clothing|Jacket black grey|{E27EEA1200CC8FBF}Prefabs/Characters/Uniforms/Tops/Jacket_black_grey.et|-
 59B70A5A19E9B51E|0|Clothing|Jacket black red|{C575E1839794C881}Prefabs/Characters/Uniforms/Tops/Jacket_black_red.et|-
@@ -531,6 +611,7 @@
 5966D11A1A257FC3|4|People|Character CSLA Rifleman|{C089C13AD0DC618A}Prefabs/Characters/Factions/OPFOR/CSLA/Character_CSLA_Rifleman.et|{361DB724D4601AC3}UI/Textures/EditorPreviews/Characters/OPFOR/CSLA/Character_CSLA_Rifleman.edds
 5966D11A1A257FC3|4|People|Character CSLA Rifleman Variant 1|{36EAE84E02D3D131}Prefabs/Characters/Factions/OPFOR/CSLA/Character_CSLA_Rifleman_Variant_1.et|-
 5614E48144F30A55|0|Headgear|Helmet Sample 01|{1CD38592A12B43AB}Prefabs/Characters/Headgear/Helmet_Sample/Helmet_Sample_01.et|-
+9D030D570F47349E|4|People|DUG Hund Spieler|{3BE8EB4EDE7CA237}Prefabs/Characters/DUG_Hund/DUG_Hund_Spieler.et|-
 6AF327EB985FEEA3|8|Props|Ghost K9 dog|{FCD5E4AF4FFD8512}PrefabsEditable/GhostK9/E_GK9_Dog.et|-
 5614E48153A5B50D|8|Props|PortableDesk 01 Black|{B32E6D575E73A9C0}PrefabsEditable/Auto/Props/Military/Camps/E_PortableDesk_01_Black.et|{A708EC37EB0E3885}UI/Textures/EditorPreviews/Auto/Props/Military/Camps/E_PortableDesk_01_Black.edds
 5614E48153A5B50D|8|Props|PortableDesk 01 Black Full|{921D7E4B53C9896A}PrefabsEditable/Auto/Props/Military/Camps/E_PortableDesk_01_Black_Full.et|{210212FC62BE440C}UI/Textures/EditorPreviews/Auto/Props/Military/Camps/E_PortableDesk_01_Black_Full.edds
@@ -566,6 +647,18 @@ CEF6B32B8A898973|0|Radios & navigation|BWC Compass MkIII|{319973445F5F2571}Prefa
 596AD9853A205238|9|Structures|Sign CommandPost wzPL 01|{3B7AE6E8765A7E8D}PrefabsEditable/Auto/Structures/Signs/Military/E_Sign_CommandPost_wzPL_01.et|-
 596AD9853A205238|9|Structures|SignFlag wzPL 01|{31A916F102D2E79A}PrefabsEditable/Auto/Structures/Signs/Military/E_SignFlag_wzPL_01.et|{424C6C7C8E6E95F2}UI/Textures/EditorPreviews/Auto/Structures/Sign/Military/E_SignFlag_wzPL_01.edds
 6B2AD6725E657A37|2|Helicopters|MI-26|{A6C2600000170001}Prefabs/Vehicles/Helicopters/MC26/MI-26.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 1|{6BEA5A1012230106}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_1.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 2|{6BEA5A1012230107}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_2.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 3|{6BEA5A1012230108}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_3.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 4|{6BEA5A1012230109}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_4.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 5|{6BEA5A1012230110}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_5.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 6|{6BEA5A1012230111}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_6.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV DenimJacket 1|{6BEA5A1012230101}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_DenimJacket_1.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV DenimJacket 2|{6BEA5A1012230102}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_DenimJacket_2.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV Turtleneck 1|{6BEA5A1012230103}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_Turtleneck_1.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV Turtleneck 2|{6BEA5A1012230104}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_Turtleneck_2.et|-
+6BAA2C5E771C2001|4|People|ANZAC Character CIV Turtleneck 3|{6BEA5A1012230105}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_Turtleneck_3.et|-
+67D80D968268D1D7|2|Helicopters|Mi26 SweetieFox|{8E526EFA49B9E25B}Prefabs/Vehicles/Helicopters/Mi26/Mi26_SweetieFox.et|-
 5978F798A5FB3F78|0|Magazines|Magazine Ak 30 Assault|{ECE1706E874CEE13}Prefabs/Weapons/Magazines/AkVars/Magazine_Ak_30_Assault.et|-
 5978F798A5FB3F78|0|Magazines|Magazine Ak 30 CQB|{8D450CD79189B274}Prefabs/Weapons/Magazines/AkVars/Magazine_Ak_30_CQB.et|-
 5978F798A5FB3F78|0|Magazines|Magazine Ak 30 Defensive|{92EC454CBD79B08D}Prefabs/Weapons/Magazines/AkVars/Magazine_Ak_30_Defensive.et|-
@@ -583,3 +676,18 @@ CEF6B32B8A898973|0|Radios & navigation|BWC Compass MkIII|{319973445F5F2571}Prefa
 5978F798A5FB3F78|0|Magazines|Magazine Vz58 Urban|{6554DEB377AC40D2}Prefabs/Weapons/Magazines/Vz58/Magazine_Vz58_Urban.et|-
 5978F798A5FB3F78|1|Vehicles|LAV25 RHS ModernAmmo|{65871FF56C09065B}Prefabs/Vehicles/Wheeled/LAV25/LAV25_RHS_ModernAmmo.et|-
 5978F798A5FB3F78|1|Vehicles|M1025 armed M2HB MERDC AntiAir|{D9B9BC2433261C32}Prefabs/Vehicles/Wheeled/M998/M1025_armed_M2HB_MERDC_AntiAir.et|-
+5614E4829EAE4BB1|1|Vehicles|UAZ469 Modded|{602B59AB3DF39462}Prefabs/Vehicles/Wheeled/UAZ469_Modded.et|{B22FE30F1EAD4009}UI/Textures/EditorPreviews/Vehicles/Wheeled/UAZ469_Modded.edds
+5614E481506D2979|0|Magazines|Magazine 65x39C SampleWeapon 01 30rnd Ball|{45DEFBAC498E8101}Prefabs/Weapons/Magazines/Magazine_65x39C_SampleWeapon_01_30rnd_Ball.et|-
+5614E481506D2979|0|Magazines|Magazine 65x39C SampleWeapon 01 30rnd Last 5Tracer|{5AF02D4CBD78F26E}Prefabs/Weapons/Magazines/Magazine_65x39C_SampleWeapon_01_30rnd_Last_5Tracer.et|-
+5614E481506D2979|0|Magazines|Magazine 65x39C SampleWeapon 01 30rnd Tracer|{0A5D78CC62154D9F}Prefabs/Weapons/Magazines/Magazine_65x39C_SampleWeapon_01_30rnd_Tracer.et|-
+5614E481506D2979|0|Optics & attachments|Optic SampleCollimator 01|{C84595BF6F321B09}Prefabs/Weapons/Attachments/Optics/Optic_SampleCollimator_01.et|-
+5614E481506D2979|0|Optics & attachments|Optic SampleIronsight 01 Front|{5C3C9FE480E417D7}Prefabs/Weapons/Attachments/Optics/Optic_SampleIronsight_01_Front.et|-
+5614E481506D2979|0|Optics & attachments|Optic SampleIronsight 01 Rear|{4842D1F1D47C9CD7}Prefabs/Weapons/Attachments/Optics/Optic_SampleIronsight_01_Rear.et|-
+5614E481506D2979|0|Optics & attachments|Optic SampleOptic 01|{63DDF1EFECD7F988}Prefabs/Weapons/Attachments/Optics/Optic_SampleOptic_01.et|-
+5614E481506D2979|0|Optics & attachments|Suppressor SampleSuppressor 01|{D1D2382222FC41C1}Prefabs/Weapons/Attachments/Muzzle/Suppressor_SampleSuppresor_01/Suppressor_SampleSuppressor_01.et|-
+5614E481506D2979|4|People|Character SampleWeapon|{18E4A0EE45C47165}Prefabs/Characters/OPFOR/USSR_Army/Character_SampleWeapon.et|-
+5614E481506D2979|8|Props|AmmoBox SampleWeaponMagazines|{A7B20DD168C5ACF5}PrefabsEditable/Auto/Props/Military/AmmoBoxes/E_AmmoBox_SampleWeaponMagazines.et|-
+5614E481506D2979|8|Props|EquipmentBoxWodden SampleWeapon|{EEA866D6E77051C8}PrefabsEditable/Auto/Props/Military/AmmoBoxes/US/E_EquipmentBoxWodden_SampleWeapon.et|-
+6AB43A4839DFC1E1|1|Vehicles|TMP REF UAZ|{317FE7E50B010629}Prefabs/Vehicles/Wheeled/UAZ469/TMP_REF_UAZ.et|-
+6A9010CCA9ED86C8|8|Props|Duckboard 01|{D6F8A419B10274F3}PrefabsEditable/Auto/Props/Military/Camps/E_Duckboard_01.et|-
+6BB5803AA1E87B9F|1|Vehicles|B2 Spirit|{CC631CC4B0963D15}Prefabs/B2_Spirit.et|-
