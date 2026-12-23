@@ -61,6 +61,13 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.33 mod selection and GPT shutdown
+
+- In Combat Ops Everon, start with a copy of the 59-mod selection. Use **Enable all** on the last page twice. Verify 156 eligible mods are saved and **Undo bulk** restores 59. Repeat with **Disable all** (0) and **Tested set** (107).
+- With both Copy Paste mods selected, check that the default launcher choice leaves the saved selection intact. The Everon run loaded 107 selectable mods and held 49. Both Copy Paste mods register the same project. Some large combinations exceeded the script limit. Two automated retries with the preset stalled while preloading after the test changed graphics settings. Waiting at the menu and leaving graphics at defaults completed the entire test. The cause of the stalls is unconfirmed.
+- Start a friendly GPT squad on Everon and leave with a request pending. In the same game process, check the main menu and then Conflict Arland. Both request and live files were absent. GPT stayed off for 23 seconds on Arland, beyond the 20-second decision interval. The diagnostic build showed resource leak warnings during the transition. A separate attempt to deploy a squad on Arland found no clear ground.
+- End an Everon round with a draw while a request is pending. The mission-end handler switched GPT off and removed both files. A local stand-in for Codex cancelled without publishing a reply. Run `python tools/test_omega_gpt.py` and `python tools/test_launcher.py` on Windows to check cancellation, stale files, process exit and launch choices without using model requests.
+
 ## 3.32 construction and ground support
 
 Use a separate local profile. Start with both construction switches off.

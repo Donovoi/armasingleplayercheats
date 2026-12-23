@@ -4,6 +4,9 @@ class OK_GPT
 {
  protected static const string REQUEST="$profile:OmegaGPTRequest.txt";
  protected static const string REPLY="$profile:OmegaGPTReply.txt";
+ protected static const string LIVE="$profile:OmegaGPTLive.txt";
+ protected SCR_BaseGameMode mission;
+ protected int lastLive;
  protected static const int PERIOD=20000;
  protected static const int EXPIRY=45000;
  protected static int lastSent;
@@ -38,13 +41,56 @@ class OK_GPT
 
  protected void Withdraw()
  {
-  if (pending && FileIO.FileExists(REQUEST)) FileIO.DeleteFile(REQUEST);
+  if (pending)
+  {
+   if (FileIO.FileExists(LIVE)) FileIO.DeleteFile(LIVE);
+   if (FileIO.FileExists(REQUEST)) FileIO.DeleteFile(REQUEST);
+  }
   pending=false;
+ }
+
+ // End-of-round and leaving a scenario are separate engine events.
+ // Neither a session token nor the enabled side belongs in a save file.
+ protected void Disconnect(string reason)
+ {
+  Withdraw();
+  if (mission && !mission.IsDeleted())
+  {
+   mission.GetOnGameModeEnd().Remove(EndMission);
+   mission.GetOnGameEnd().Remove(LeaveWorld);
+  }
+  mission=null;
+  token=0;
+  step=0;
+  lastAction=0;
+  side=-1;
+  status=reason;
+ }
+
+ protected void EndMission(SCR_GameModeEndData data)
+ {
+  Stop("Off   /   Mission ended");
+ }
+
+ protected void LeaveWorld()
+ {
+  // The engine owns entity destruction during world teardown.
+  Disconnect("Off");
  }
 
  void ~OK_GPT()
  {
   Withdraw();
+ }
+
+ protected bool Pulse()
+ {
+  FileHandle live=FileIO.OpenFile(LIVE,FileMode.WRITE);
+  if (!live) return false;
+  live.WriteLine("1|"+token.ToString());
+  live.Close();
+  lastLive=System.GetTickCount();
+  return true;
  }
 
  protected void CancelOrder()
@@ -56,7 +102,7 @@ class OK_GPT
 
  void Stop(string reason="Off")
  {
-  Withdraw();
+  Disconnect(reason);
   CancelOrder();
   PlayerController pc=GetGame().GetPlayerController();
   foreach (SCR_ChimeraCharacter ch : members)
@@ -69,11 +115,6 @@ class OK_GPT
   health.Clear();
   squad=null;
   faction=null;
-  token=0;
-  step=0;
-  lastAction=0;
-  side=-1;
-  status=reason;
  }
 
  protected bool ChooseFaction(Faction playerSide)
@@ -220,13 +261,14 @@ class OK_GPT
   step++;
   string row=string.Format("1|%1|%2|%3|%4|%5",token,step,side,size,distance);
   row+=string.Format("|%1|%2|%3|%4|%5",ThreatDistance(from),vehicle,Visible(leader,player),RecentHits(),lastAction);
+  if (!Pulse()) return false;
+  pending=true;
   FileHandle f=FileIO.OpenFile(REQUEST,FileMode.WRITE);
   if (!f) return false;
   f.WriteLine(row);
   f.Close();
   sent=true;
   lastSent=System.GetTickCount();
-  pending=true;
   status="Awaiting GPT   /   #"+step.ToString();
   return true;
  }
@@ -295,12 +337,17 @@ class OK_GPT
  void Start(OK_Kit kit,int choice)
  {
   if (!kit.Local() || choice<0 || choice>1 || side==choice) return;
+  SCR_BaseGameMode mode=SCR_BaseGameMode.Cast(GetGame().GetGameMode());
+  if (!mode || !mode.IsRunning()) {kit.Notice("Start a solo mission first");return;}
   if (choice==1 && kit.ghost) {kit.Notice("Turn off Invisible to AI for a GPT opponent");return;}
   Stop();
   side=choice;
   SCR_ChimeraCharacter me=SCR_ChimeraCharacter.Cast(kit.player);
   if (!me || !ChooseFaction(me.GetFaction())) {Stop("No matching squad faction");return;}
   if (!Plan(kit.player)) {Stop("No clear ground nearby");return;}
+  mission=mode;
+  mission.GetOnGameModeEnd().Insert(EndMission);
+  mission.GetOnGameEnd().Insert(LeaveWorld);
   // Large RandomInt spans wrap on this engine. Use two small draws.
   token=Math.RandomInt(1,32000)*30000+Math.RandomInt(0,30000);
   poll=0;
@@ -310,7 +357,12 @@ class OK_GPT
  void Update(OK_Kit kit,float dt)
  {
   if (side<0) return;
-  if (!kit.Local()) {Stop();return;}
+  if (!mission || mission!=GetGame().GetGameMode())
+  {
+   LeaveWorld();
+   return;
+  }
+  if (!kit.Local() || !mission.IsRunning()) {Stop();return;}
   poll-=dt;
   if (poll>0) return;
   poll=0.4;
@@ -328,7 +380,13 @@ class OK_GPT
   else
   {
    int reply=Reply();
-   if (reply<0) return;
+   if (reply<0)
+   {
+    // Do not restart a request abandoned during a long pause or transition.
+    int gap=System.GetTickCount(lastLive);
+    if (gap>=5000 || (gap>=900 && !Pulse())) Stop("Off   /   Link expired");
+    return;
+   }
    Withdraw();
    if (!reply) reason="GPT unavailable   /   Check Codex";
    else

@@ -6,6 +6,10 @@ class OK_Packs
  static const string WORKSHOP="$profile:OmegaWorkshop.txt";
  static const string DARC="689EDED542F881AF";
  static const string AIR_CREW="72EF9596CA7BD829";
+ static const string TESTED="$profile:OmegaTested333.txt";
+ static const string UNDO="$profile:OmegaKitModsBeforeBulk.txt";
+ ref array<string> tested={};
+ bool canUndo;
  int catalogCount;
  ref array<string> sources={};
  ref array<string> names={"RIS lasers","Bacon silencers","M110 DMR","TF Mattock","WCS weapons","WCS JLTV","WCS Stryker","WCS Abrams","RHS Status Quo","Mattock forces","Mattock kit","WCS BMP-3","WCS T-72","WCS BMP-1","WCS KBA-105","WCS BM-21","Apache AH-64D","Redline UH-60","Cougar MRAP","British vehicles","KF41 Lynx","Can-Am X3","Barrett M82","KOMRAD-12","Desert Eagle","Scorpion EVO3","M17 pistol","SIG NGSW","OTAC Minimi","SVCh Chukavin","Makarov PMM","G17 & G18","Resurrect AK-12","ACM F-35B","Driftusy F-35B","Rally gear & cars"};
@@ -71,6 +75,9 @@ class OK_Packs
  void OK_Packs()
  {
   LoadWorkshop();
+  ReadChoices(TESTED,tested);
+  array<string> previous={};
+  canUndo=ReadChoices(UNDO,previous,true);
   GameProject.GetLoadedAddons(active);
   GameProject.GetAvailableAddons(available);
   if (!FileIO.FileExists(PATH))
@@ -78,16 +85,8 @@ class OK_Packs
    if (active.Contains(RALLY) && OwnsRally()) enabled.Insert(RALLY);
    return;
   }
-  FileHandle f=FileIO.OpenFile(PATH,FileMode.READ);
-  if (!f) return;
-  string id;
-  while (f.ReadLine(id)>=0)
-  {
-   id.TrimInPlace();
-   if (id==RALLY && !OwnsRally()) continue;
-   if (ids.Contains(id) && !enabled.Contains(id)) enabled.Insert(id);
-  }
-  f.Close();
+  ReadChoices(PATH,enabled);
+  if (enabled.Contains(RALLY) && !OwnsRally()) enabled.RemoveItem(RALLY);
  }
 
  bool Visible(int i)
@@ -115,6 +114,7 @@ class OK_Packs
   if (!Installed(i)) return "Missing";
   if (!enabled.Contains(id) && active.Contains(id) && i>=catalogCount) return "Loaded";
   if (!enabled.Contains(id)) return "OFF";
+  if (Held(i)) return "Held";
   if (!Visible(i)) return "Relaunch";
   return "ON";
  }
@@ -142,7 +142,7 @@ class OK_Packs
  {
   int count=0;
   foreach (int i,string id : ids)
-   if (enabled.Contains(id) && !Visible(i) && Installed(i)) count++;
+   if (enabled.Contains(id) && !Visible(i) && !Held(i) && Installed(i)) count++;
   return count;
  }
 
@@ -153,33 +153,99 @@ class OK_Packs
   return true;
  }
 
- void SetAll(OK_Kit kit,bool turnOn)
+ // Accept only known menu IDs. The snapshot has a count and an end marker
+ // so an empty old selection is distinct from a truncated file.
+ protected bool ReadChoices(string path,array<string> rows,bool snapshot=false)
+ {
+  if (!FileIO.FileExists(path)) return false;
+  FileHandle f=FileIO.OpenFile(path,FileMode.READ);
+  if (!f) return false;
+  string id;
+  bool ended=false;
+  while (f.ReadLine(id)>=0)
+  {
+   id.TrimInPlace();
+   if (snapshot && id=="END "+rows.Count().ToString()) {ended=true;break;}
+   if (ids.Contains(id) && !rows.Contains(id)) rows.Insert(id);
+   else if (snapshot) {f.Close();return false;}
+  }
+  f.Close();
+  return !snapshot || ended;
+ }
+
+ bool Conflict()
+ {
+  return enabled.Contains("60CC94C046837439") && enabled.Contains("6AE154B835197EE7");
+ }
+
+ bool Held(int i)
+ {
+  return i>=catalogCount && Conflict() && !tested.IsEmpty() && !tested.Contains(ids[i]) && enabled.Contains(ids[i]) && !Visible(i);
+ }
+
+ protected bool Same(array<string> first,array<string> second)
+ {
+  if (first.Count()!=second.Count()) return false;
+  foreach (string id : first)
+   if (!second.Contains(id)) return false;
+  return true;
+ }
+
+ protected bool Remember(OK_Kit kit)
+ {
+  // Don't replace a useful rollback with a known conflicting selection.
+  if (canUndo && Conflict()) return true;
+  FileHandle f=FileIO.OpenFile(UNDO,FileMode.WRITE);
+  if (f)
+  {
+   foreach (string id : enabled) f.WriteLine(id);
+   f.WriteLine("END "+enabled.Count().ToString());
+   f.Close();
+   array<string> check={};
+   if (ReadChoices(UNDO,check,true) && Same(enabled,check)) return true;
+  }
+  kit.Notice("Could not back up mods. Selection unchanged.");
+  return false;
+ }
+
+ void Undo(OK_Kit kit)
+ {
+  if (!kit.Local()) return;
+  array<string> previous={};
+  if (!ReadChoices(UNDO,previous,true)) {kit.Notice("No previous selection saved");return;}
+  if (previous.Contains(RALLY) && !OwnsRally()) previous.RemoveItem(RALLY);
+  if (Same(enabled,previous)) {kit.Notice("Previous selection already active");return;}
+  if (Save(kit,previous)) kit.Notice(string.Format("Restored %1 mods. Restart Arma.",previous.Count()));
+ }
+
+ void SetAll(OK_Kit kit,bool turnOn,bool testedOnly=false)
  {
   if (!kit.Local()) return;
   array<string> choices={};
-  int skipped=0;
   if (turnOn)
   {
-   // Keep the old one-click catalog. Scenarios, gameplay changes and
-   // other optional Workshop mods must be chosen individually.
+   if (testedOnly && tested.IsEmpty()) {kit.Notice("Tested list missing. Start with the launcher.");return;}
    foreach (int i,string id : ids)
    {
-    if (i>=catalogCount)
-    {
-     if (enabled.Contains(id)) choices.Insert(id);
-     continue;
-    }
+    if (testedOnly && !tested.Contains(id)) continue;
     if (Installed(i)) choices.Insert(id);
-    else skipped++;
    }
-   if (choices.IsEmpty()) {kit.Notice("No packs are available with their dependencies.");return;}
+   if (choices.IsEmpty()) {kit.Notice("No mods available with their dependencies");return;}
   }
-  if (!Save(kit,choices)) return;
-  if (turnOn && WarnScriptLimit(kit,choices)) return;
-  if (!turnOn) kit.Notice("All packs hidden. Quit Arma and reopen Omega Kit to unload optional mods.");
-  else if (kit.stock.packs.Pending()>0) kit.Notice("Saved. Quit Arma completely and reopen Omega Kit to load new packs.");
-  else if (skipped>0) kit.Notice(string.Format("%1 selected, %2 unavailable.",choices.Count(),skipped));
-  else kit.Notice("All selected packs are loaded.");
+  if (Same(enabled,choices))
+  {
+   kit.Notice(string.Format("%1 selected. No changes needed.",choices.Count()));
+   return;
+  }
+  if (!Remember(kit) || !Save(kit,choices)) return;
+  if (!turnOn) {kit.Notice("All mods off. Restart to unload them.");return;}
+  if (kit.stock.packs.Conflict())
+  {
+   kit.Notice(string.Format("%1 selected. Two Copy Paste mods conflict.",choices.Count()));
+   return;
+  }
+  if (WarnScriptLimit(kit,choices)) return;
+  kit.Notice(string.Format("%1 selected. %2 waiting for restart.",choices.Count(),kit.stock.packs.Pending()));
  }
 
  protected bool RestrictedClothing(IEntity player,ResourceName prefab)
@@ -244,6 +310,7 @@ class OK_Packs
   else choices.Insert(id);
   string name=names[i];
   if (!Save(kit,choices)) return;
+  if (kit.stock.packs.Conflict()) {kit.Notice("Copy Paste conflict. Use Tested set or undo.");return;}
   if (!was && (id=="595F2BF2F44836FB" || id=="6522EAB7461F248C") && WarnScriptLimit(kit,choices)) return;
   if (kit.stock.packs.Visible(i) && i>=catalogCount) kit.Notice(name+"    /    Loaded in Arma");
   else if (kit.stock.packs.Visible(i)) kit.Notice(name+"    /    Visible in the catalog");

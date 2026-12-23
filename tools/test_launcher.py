@@ -21,9 +21,9 @@ BRIDGE = "72EF9596CA7BD829"
 MATTOCK = "5B3ED33ADA805340"
 
 
-def run(home, mode, root=ROOT):
+def run(home, mode, root=ROOT, *, try_all=False):
     result = subprocess.run(
-        [os.environ["COMSPEC"], "/d", "/c", "call", "Play Omega Kit.cmd", "--check", str(mode)],
+        [os.environ["COMSPEC"], "/d", "/c", "call", "Play Omega Kit.cmd", "--check", str(mode), *(["all"] if try_all else [])],
         cwd=root, env=dict(os.environ, USERPROFILE=str(home)),
         capture_output=True, text=True, timeout=45, check=True,
     )
@@ -131,6 +131,21 @@ def test(home):
     assert old == (choices.read_bytes(), manifest.read_bytes())
     manifest.unlink()
     assert run(home, 1) == {KIT, RIS}
+
+    # Two Workshop projects share a mount name. Filter only the selected
+    # rows, keep the original choices, and let the user try all explicitly.
+    copy, duplicate = "60CC94C046837439", "6AE154B835197EE7"
+    for key in (copy, duplicate):
+        install(key)
+    manifest.write_text(f"{copy}|Copy||GM\n{duplicate}|Copy 2||GM\n", encoding="ascii")
+    choices.write_text(f"{RIS}\n{copy}\n{duplicate}\n", encoding="ascii")
+    original = choices.read_bytes()
+    assert run(home, 1) == {KIT, RIS, copy}
+    assert run(home, 1, try_all=True) == {KIT, RIS, copy, duplicate}
+    assert run(home, 4) == {KIT}
+    assert choices.read_bytes() == original
+    choices.write_text(f"{duplicate}\n", encoding="ascii")
+    assert run(home, 1) == {KIT, duplicate}
 
 
 if __name__ == "__main__":

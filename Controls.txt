@@ -1,4 +1,4 @@
-OMEGA KIT 3.32    /    Arma Reforger for Windows
+OMEGA KIT 3.33    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -378,6 +378,9 @@ F8 > Orders > GPT squad. Pick GPT friendly or GPT opponent. Disable
 Invisible to AI for an opponent. Two riflemen deploy when the first
 valid decision arrives. Check Command link to see what they are doing.
 Stop and dismiss squad removes them and stops future requests.
+GPT starts off in every mission. Quitting, switching or finishing a
+scenario cancels the order. The link expires if mission updates stop
+for five seconds. A request already sent may still count toward usage.
 
 The optional helper uses the signed-in Windows Codex app and your Codex
 allowance. Every 20 seconds it can send eight numbers about the squad,
@@ -502,12 +505,14 @@ The gunner can still track a soldier beyond firing range.
 MODS
 
 Open F8 and click Mods. Use the arrows or scroll on the right panel.
-Enable catalog selects available packs on pages 1 to 3.
-Select the additional Workshop mods on page 4 onward individually.
-Settings, maps and scenarios can load without a green item count.
-Disable all clears all optional packs. The base kit stays on.
-Click a name to switch just that pack on or off. The selected count is
-saved for next time. The visible count shows what you can browse now.
+Enable all selects installed mods and their requirements across all
+pages. Disable all clears them. Undo bulk restores the previous choices.
+Tested set selects the Everon preset. Some mods have no item count.
+Game Master Copy Paste and GM Copy Paste conflict. When both are
+selected the launcher defaults to T for the tested subset. Held mods
+stay selected but do not load. A tries all and may prevent startup.
+Use 4 to recover and change your selection. Keep only one Copy Paste.
+Click a name to toggle a mod. Ready shows what is loaded now.
 If a pack says Relaunch, quit Arma and open Omega Kit again. Restarting
 the mission keeps the same loaded packs. Click a green count to
 browse just that pack. Search within it or use Clear for all entries.

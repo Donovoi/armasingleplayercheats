@@ -213,7 +213,9 @@ Switch back to **Off** to remove that category of kit-created traffic. Mission-o
 
 ### GPT squad
 
-Choose **F8 → Orders → GPT squad** in a solo scenario. Pick **GPT friendly** to bring in two riflemen from your faction or **GPT opponent** for a hostile pair. Turn **Invisible to AI** off for an opponent. The first valid reply deploys the group. Watch **Command link** for the current order. **Stop and dismiss squad** removes the pair and ends requests. Changing sides replaces the previous group.
+GPT starts **off** in every scenario. Choose **F8 → Orders → GPT squad** during a solo mission. Pick **GPT friendly** to bring in two riflemen from your faction or **GPT opponent** for a hostile pair. Turn **Invisible to AI** off for an opponent. The first valid reply deploys the group. Watch **Command link** for the current order. **Stop and dismiss squad** removes the pair and ends requests. Changing sides replaces the previous group.
+
+Quitting to the menu, changing scenarios, finishing a round or dismissing the squad cancels the pending order. The helper checks that Arma is running and the mission is still active. If mission updates stop, the link expires after five seconds. Closing Arma ends the helper. A request already sent can still count toward usage.
 
 This optional feature uses the signed-in Codex desktop app on Windows and consumes Codex usage. The launcher starts a local helper using the Codex Python runtime or the Windows Python 3 launcher. The helper waits for a new squad request and exits with the game. A decision can be requested every 20 seconds while the squad is enabled. Eight numbers describe the side, group size, distances to the player and nearest threat, whether the player is in a vehicle or visible, new injuries and the previous order. The helper sends those numbers and a fixed prompt to Codex. It captures no screenshots or microphone input.
 
@@ -296,14 +298,16 @@ These are gameplay settings. A clear shot can still miss. Standard guns on other
 
 The [Workshop list](Workshop/OmegaWorkshop.txt) contains IDs, names, required add-ons and sources. [Item references](Workshop/OmegaWorkshopItems.txt) point to prefab resources inside installed packs. The launcher seeds these files in the kit profile on first use. No third-party mod files are distributed. Game modes, scenery and settings packs can be ready without a green item count. Try changes separately before combining gameplay mods.
 
-Arma can mount Rally data in Combat Ops even when you do not own the expansion. **DLC** on the Rally row means it is unavailable. With all 35 Workshop packs and no Rally licence, expect 4,748 entries before custom additions. The kit checks permissions before issuing or placing content. It leaves existing saves and Arma's ownership checks alone. If an older save already contains restricted gear, press **Esc**, stand on foot and open **F8 → Mods → page 3 → Drop restricted Rally gear from bag**. This places loose, restricted Rally clothing from the equipped backpack in Vicinity. Worn items, other containers and clothing with contents stay put. Take off restricted items manually and empty their pockets first. You can also swap backpacks on foot and take back only the items you need.
+Arma can mount Rally data in Combat Ops even when you do not own the expansion. **DLC** on the Rally row means it is unavailable. With the original 35 packs and no Rally licence, expect 4,748 entries before custom additions. The kit checks permissions before issuing or placing content. It leaves existing saves and Arma's ownership checks alone. If an older save already contains restricted gear, press **Esc**, stand on foot and open **F8 → Mods → page 3 → Drop restricted Rally gear from bag**. This places loose, restricted Rally clothing from the equipped backpack in Vicinity. Worn items, other containers and clothing with contents stay put. Take off restricted items manually and empty their pockets first. You can also swap backpacks on foot and take back only the items you need.
 
 Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles. Try **SIG NGSW** for the M7 and M250, **Redline UH-60** for helicopter variants or **WCS T-72** for tanks. The selection draws on the in-game Workshop popularity list and individual weapon and vehicle searches. It includes older packs that still load in the tested combination.
 
 1. Open **F8 → Mods**. Use the arrows or scroll over the right panel to change pages.
-2. Click **Enable catalog** to select the installed original packs with their dependencies. Rally requires ownership. Additional Workshop mods start on page four. Choose these individually, as some replace gameplay rules, change visuals or add scenarios. **Disable all** clears both sets. The base kit stays on.
-3. Check the selected and ready counts. Selected packs are saved for the next launch. Visible packs are ready to browse now. Exit Reforger and start Omega Kit again to finish loading or unloading packs.
+2. **Enable all** selects every installed pack with its required dependencies across all pages. **Disable all** clears the selection. Rally requires ownership. **Undo bulk** restores the selection saved before the last bulk change. Repeating the same action preserves that backup.
+3. **Tested set** selects the [Everon preset](Workshop/OmegaTested333.txt). **Selected** means saved, **ready** means loaded this session, and **Held** marks selections outside the launcher's fallback. Quit Reforger completely and relaunch after changing mods.
 4. Click a green number to browse that pack. Search within it using terms like `marsoc team` or `rifleman summer`. Click **Clear** or a category to leave the pack filter.
+
+**Game Master Copy Paste** and **GM Copy Paste** both register as GMCopyPaste. With both selected, the launcher defaults to **T** after seven seconds. This loads only the tested subset of your choices and leaves the saved selection intact. **A** attempts the entire selection, which failed to start in testing. Other combinations can exceed Arma's script limit. To try a held mod, start with **Tested set**, toggle individual mods and relaunch. Keep just one Copy Paste mod selected. If startup fails, choose **4**, start a fresh scenario, then use **Mods → Undo bulk** or **Tested set**.
 
 A loaded pack’s entries can be hidden or shown immediately. The next launch applies changes to the loaded add-ons. A dependency may stay loaded while another pack needs it. Keep the same packs enabled when resuming a save that uses them. Make a separate save before changing your selection.
 
@@ -438,7 +442,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.32.zip
+python tools/build.py --zip Omega-Kit-3.33.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

@@ -104,7 +104,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.32",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.33",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -291,6 +291,8 @@ class OK_Panel
  static const int PACK_ENABLE_ALL=692;
  static const int PACK_DISABLE_ALL=693;
  static const int DROP_RALLY=694;
+ static const int PACK_TESTED=695;
+ static const int PACK_UNDO=696;
  static const int PACK_TOGGLE=700;
  static const int PACK_VIEW=800;
  protected int modPage;
@@ -323,7 +325,7 @@ class OK_Panel
   Choice(1,691,false,">",1332,54);
   int controls=ControlY(2);
   Tile(1078,controls,152,36,PACK_ENABLE_ALL,GREEN);
-  Line("Enable catalog",1078,controls,152,19,INK,true,false,true);
+  Line("Enable all",1078,controls,152,19,INK,true,false,true);
   Tile(1234,controls,152,36,PACK_DISABLE_ALL,ACCENT);
   Line("Disable all",1234,controls,152,19,INK,true,false,true);
   for (int i=start;i<end;i++)
@@ -359,18 +361,30 @@ class OK_Panel
   for (int j=0;j<packs.ids.Count();j++)
    if (packs.Visible(j)) loaded++;
   Line(string.Format("%1 of %2 selected    /    %3 ready",packs.enabled.Count(),packs.ids.Count(),loaded),1078,ControlY(15),308,18,PAPER,true);
-  if (workshop) Line("Select Workshop mods individually.",1078,ControlY(16)-3,308,18,PAPER);
-  else Line("Click a name to switch it on or off.",1078,ControlY(16)-3,308,18,PAPER);
+  Choice(16,PACK_TESTED,false,"Tested set",1078,152);
+  if (packs.canUndo) Choice(16,PACK_UNDO,false,"Undo bulk",1234,152);
+  else Line("Undo bulk",1234,ControlY(16),152,18,MUTED,true,false,true);
+  bool conflict=packs.Conflict();
   if (start<packs.catalogCount && end>=packs.catalogCount && !OK_Packs.OwnsRally())
    Choice(17,DROP_RALLY,false,"Drop restricted Rally gear from bag",1078,308);
-  else if (workshop) Line("Restart Arma after changes.",1078,ControlY(17)-6,308,18,GREEN);
-  else Line("Click a green count to browse.",1078,ControlY(17)-6,308,18,GREEN);
+  else if (conflict) Line("Copy Paste mods conflict.",1078,ControlY(17),308,18,ACCENT,true);
+  else Line("Click a name to toggle or count to browse.",1078,ControlY(17),308,16,PAPER);
   int pending=packs.Pending();
-  if (pending>0)
-   Line(pending.ToString()+" pending. Quit Arma. Reopen Omega Kit.",1078,ControlY(18)-9,308,17,ACCENT);
-  else if (loaded==packs.enabled.Count())
-   Line("No packs waiting to load.",1078,ControlY(18)-9,308,18,GREEN);
-  else Line("Check missing pack dependencies.",1078,ControlY(18)-9,308,18,ACCENT);
+  int held=0;
+  if (conflict)
+   for (int k=0;k<packs.ids.Count();k++)
+    if (packs.Held(k)) held++;
+  string state="No mods waiting to load.";
+  int color=GREEN;
+  if (held>0)
+  {
+   state=string.Format("%1 held   /   %2 to load on restart",held,pending);
+   color=ACCENT;
+  }
+  else if (pending>0) {state=pending.ToString()+" pending. Quit and restart Arma.";color=ACCENT;}
+  else if (loaded!=packs.enabled.Count()) {state="Check missing dependencies.";color=ACCENT;}
+  else if (!packs.enabled.Count()) state="All off. Restart to unload mods.";
+  Line(state,1078,ControlY(18),308,17,color);
  }
 
  protected bool groundPage;
@@ -500,6 +514,7 @@ class OK_Panel
   Choice(6,941,gpt.side==0,"GPT friendly",1078,152);
   Choice(6,942,gpt.side==1,"GPT opponent",1233,153);
   Choice(7,943,false,"Stop and dismiss squad",1078,308);
+  Line("Off after leaving this mission.",1078,ControlY(8),308,17,MUTED);
   Line("COMMAND LINK",1078,ControlY(9),308,18,GREEN,true);
   gptStatus=Line(gpt.status,1078,ControlY(10),308,18,PAPER,true);
   gptOrder=Line(gpt.OrderLabel(),1078,ControlY(11),308,18,PAPER);
@@ -898,7 +913,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.32     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.33     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -1165,6 +1180,8 @@ class OK_Panel
    Draw(kit);
    return;
   }
+  if (action==PACK_TESTED) {list.packs.SetAll(kit,true,true);return;}
+  if (action==PACK_UNDO) {list.packs.Undo(kit);return;}
   if (action==DROP_RALLY) {list.packs.DropRally(kit);return;}
   if (action==690) {ChangePage(kit,-1);return;}
   if (action==691) {ChangePage(kit,1);return;}

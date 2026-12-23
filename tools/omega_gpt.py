@@ -1,6 +1,6 @@
 """Optional solo squad companion. No screen capture or input automation.
 
-The launcher starts a local watcher. Only a fresh in-game request causes a
+The watcher requires a fresh request and a matching live mission before a
 model call, charged against the user's signed-in ChatGPT/Codex allowance.
 The prompt carries eight bounded gameplay numbers. A reply is one of five
 fixed action IDs or zero for unavailable. The game owns the AI and all orders.
@@ -18,6 +18,7 @@ import time
 
 REQUEST = "OmegaGPTRequest.txt"
 REPLY = "OmegaGPTReply.txt"
+LIVE = "OmegaGPTLive.txt"
 LIMIT = 2_147_483_647
 # Version, session, step, side, squad size, player and threat distances (metres),
 # player aboard, player in sight, newly injured members, previous action.
@@ -30,6 +31,7 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["action"
           "properties": {"action": {"type": "integer", "enum": list(ACTIONS)}}}
 INTERVAL = 20
 TIMEOUT = 32
+LIVE_TTL_NS = 5_000_000_000  # written once a second while an order is pending
 REQUEST_TTL_NS = 45_000_000_000  # match the game-side timeout
 PROMPT = (
     "Choose a high-level NPC squad order for this private Arma Reforger game. "
@@ -65,21 +67,41 @@ def parse_action(raw):
     return int(match[1]) if match else 0
 
 
-def fresh(path, start_ns):
+def read_fresh(path, start_ns, ttl_ns, limit):
     try:
         st = path.lstat()
         if not stat.S_ISREG(st.st_mode) or getattr(st, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             return None
         now = time.time_ns()
-        if st.st_size > 150 or not max(start_ns, now - REQUEST_TTL_NS) <= st.st_mtime_ns <= now:
+        if st.st_size > limit or not max(start_ns, now - ttl_ns) <= st.st_mtime_ns <= now:
             return None
         with path.open("rb") as stream:
-            return parse_request(stream.read(151))
+            raw = stream.read(limit + 1)
+            return raw if len(raw) == st.st_size else None
     except OSError:
         return None
 
 
-def write_reply(profile, request, action):
+def fresh(path, start_ns):
+    return parse_request(read_fresh(path, start_ns, REQUEST_TTL_NS, 150) or b"")
+
+
+def pending(profile, start_ns, request, live):
+    # Arma truncates the heartbeat before rewriting it. Give a partial write
+    # one short retry, rechecking both the game process and the exact order.
+    expected = f"1|{request[1]}".encode("ascii")
+    for attempt in range(2):
+        if not live() or fresh(profile / REQUEST, start_ns) != request:
+            return False
+        raw = read_fresh(profile / LIVE, start_ns, LIVE_TTL_NS, 14)
+        if raw in (expected + b"\n", expected + b"\r\n"):
+            return live()
+        if attempt == 0:
+            time.sleep(0.05)
+    return False
+
+
+def write_reply(profile, request, action, active=None):
     if type(action) is not int or action not in ACTIONS:
         action = 0
     data = f"1|{request[1]}|{request[2]}|{action}\n"
@@ -87,7 +109,8 @@ def write_reply(profile, request, action):
         tmp = Path(f.name)
         f.write(data.encode("ascii"))
     try:
-        os.replace(tmp, profile / REPLY)
+        if active is None or active():
+            os.replace(tmp, profile / REPLY)
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -147,13 +170,15 @@ def choose(obs, active):
             with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL, **options) as proc:
                 try:
+                    if not active():
+                        return 0
                     proc.stdin.write(prompt.encode("ascii"))
                     proc.stdin.close()
                     deadline = time.monotonic() + TIMEOUT
                     while proc.poll() is None:
                         if time.monotonic() >= deadline or not active():
                             return 0
-                        time.sleep(0.35)
+                        time.sleep(0.25)
                 finally:
                     if proc.poll() is None:
                         proc.kill()
@@ -171,26 +196,27 @@ def watch(profile, start_ns, live, decide=choose):
     seen = {}
     ready_at = 0
     while live():
-        if time.monotonic() >= ready_at:
-            request = fresh(path, start_ns)
-            if request and request[2] > seen.get(request[1], 0):
+        # Never queue a snapshot across the cooldown. A withdrawn request
+        # disappears immediately and the next decision sees only current data.
+        request = fresh(path, start_ns)
+        if request and request[2] > seen.get(request[1], 0) and time.monotonic() >= ready_at:
+            def active():
+                return pending(profile, start_ns, request, live)
+
+            if active():
                 seen[request[1]] = request[2]
                 ready_at = time.monotonic() + INTERVAL
-
-                def active():
-                    return live() and fresh(path, start_ns) == request
-
                 action = decide(request, active)
-                # A vanished or superseded file cancels any outstanding order.
                 for _ in range(3):
                     if not active():
                         break
                     try:
-                        write_reply(profile, request, action)
+                        write_reply(profile, request, action, active)
                         break
                     except OSError:  # Arma can briefly hold the file open.
                         time.sleep(0.1)
-        time.sleep(0.5)
+        if live():
+            time.sleep(0.25)
 
 
 def find_game():

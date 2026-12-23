@@ -335,6 +335,11 @@ for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').split
     assert key not in needs_line.split()
     workshop[key]=[]
 assert '689EDED542F881AF' in workshop
+preset=(root/'Workshop/OmegaTested333.txt').read_text(encoding='ascii').splitlines()
+assert len(preset)==len(set(preset)) and set(preset)<=set(ids_enabled[:-1]) | set(workshop)
+assert set(ids_enabled[:-1])<=set(preset)
+assert '60CC94C046837439' in preset and '6AE154B835197EE7' not in preset
+assert 'OmegaTested333.txt' in launcher and 'OmegaTested333.txt' in packs
 for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').splitlines():
     key,kind,category,name,prefab,image=row.split('|')
     assert key in workshop and name and category and 0<=int(kind)<=10
@@ -386,7 +391,7 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for doc in ('README.md','GUIDE.md','Controls.txt','TESTING.md'):
             archive.write(root/doc,release+'/'+doc)
-        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt'):
+        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaTested333.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
         archive.write(root/'tools/omega_gpt.py',release+'/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']
