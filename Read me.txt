@@ -1,4 +1,4 @@
-OMEGA KIT 3.31    /    Arma Reforger for Windows
+OMEGA KIT 3.32    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -385,6 +385,35 @@ distances, visibility, vehicle, injuries and last order. GPT chooses
 advance, hold, flank left or right, or fall back. Arma runs the soldiers.
 A failed response or 45-second timeout dismisses the group. Check your
 Codex sign-in and use the Omega Kit launcher to restart the helper.
+
+BUILDING
+
+F8 > Team has two independent switches. Both start off and save.
+Unlimited supplies lets you build with an empty provider and keeps
+the supplies in your base or truck available for other uses.
+Instant build finishes new blueprints automatically. Use the shovel
+once to finish an older blueprint. Normal costs apply unless you also
+turn on Unlimited supplies. Use the scenario's construction menu.
+Building areas, rank, prop limits and placement rules still apply.
+
+GROUND SUPPORT
+
+F8 > Orders > Ground support. Choose on map and click or press F9.
+F8 returns to the controls. You can also use Aim / F10 or the F6 pin.
+The mark is independent of air support.
+
+Armour    Cover me or Hold mark calls or redirects one crewed M1A1
+          or T-72A. Without the packs you get a LAV-25 or BTR-70.
+SAM       Deploy here or at mark for a simulated 2 km interceptor.
+          WCS adds a launcher operator. Otherwise a spotter directs it.
+Artillery 81 mm mortar fires 4 HE rounds at 75 m or farther.
+          82 mm barrage fires 9 HE rounds at 125 m or farther.
+          Smoke screen fires 3 rounds at 35 m or farther.
+
+The off-map battery fires at a fixed point. Watch for friendlies.
+Cease fire stops pending rounds. Shells in flight still land.
+Recall all ground support also removes the SAM and calls off armour.
+A vehicle with a passenger aboard stays in the world.
 
 AIR SUPPORT
 

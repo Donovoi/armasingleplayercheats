@@ -330,10 +330,10 @@ modded class OK_Panel
 
  protected int heldAction,repeatAt;
 
- override void ResetMouse(bool support=false)
+ override void ResetMouse(bool support=false,bool ground=false)
  {
   heldAction=0;
-  super.ResetMouse(support);
+  super.ResetMouse(support,ground);
  }
 
  override void Hit(OK_Kit kit,float x,float y,bool down,float wheel,bool right=false)

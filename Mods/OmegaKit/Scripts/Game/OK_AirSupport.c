@@ -270,16 +270,16 @@ class OK_AirSupport
  protected int remaining;
  protected BaseWorld zoneWorld;
  // The map only picks a mark. Orders are issued on the support page.
- bool picking,closingMap,cursorValid;
+ bool picking,closingMap,cursorValid,groundPick;
  vector cursor;
  protected bool clickReady,pressed,dragged;
  protected int startX,startY;
  protected float mapWait;
  protected ref OK_AirMark sightMark;
 
- void BeginMap(OK_Kit kit)
+ void BeginMap(OK_Kit kit,bool ground=false)
  {
-  if (!kit.Local() || request || picking) return;
+  if (!kit.Local() || (request && !ground) || picking) return;
   if (!SCR_MapEntity.GetMapInstance()) {kit.Notice("Map unavailable    /    Use aim or pin");return;}
   OK_AirMark previous=preview;
   sightMark=new OK_AirMark();
@@ -287,6 +287,7 @@ class OK_AirSupport
   kit.OpenMap();
   preview=previous;
   picking=kit.kitMap;
+  groundPick=picking && ground;
   closingMap=false;
   cursorValid=false;
   mapWait=1.5;
@@ -313,6 +314,7 @@ class OK_AirSupport
    kit.Show();
    sightMark=null;
    picking=false;
+   groundPick=false;
    closingMap=false;
    return;
   }
@@ -362,6 +364,11 @@ class OK_AirSupport
    preview.Set(cursor,null,"Map");
   }
   else return;
+  if (groundPick)
+  {
+   kit.orders.ground.mark=preview;
+   preview=null;
+  }
   BackToOrders(kit);
  }
 
@@ -373,6 +380,7 @@ class OK_AirSupport
   hostile.Recall();
   sightMark=null;
   picking=false;
+  groundPick=false;
   closingMap=false;
   preview=null;
   request=null;

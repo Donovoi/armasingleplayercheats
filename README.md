@@ -1,4 +1,4 @@
-# Omega Kit 3.31
+# Omega Kit 3.32
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -227,6 +227,27 @@ This optional feature uses the signed-in Codex desktop app on Windows and consum
 
 Codex can choose advance, hold, flank left or right, or fall back. Reforger controls pathfinding, aiming and firing. If a reply fails or the request times out after 45 seconds, the kit dismisses the squad. Restart from F8 after checking your Codex sign-in. No VM or additional Steam account is needed.
 
+### Building
+
+Open **F8 → Team**. Both switches start off and save independently.
+
+- **Unlimited supplies** lets you place structures without spending building supplies, even when the provider is empty. The physical stock at a base or in a truck stays available for other uses.
+- **Instant build** completes newly placed blueprints automatically. For an existing blueprint, use the shovel's build action once. With Unlimited supplies off you still pay the usual cost.
+
+Use the scenario's own construction menu in an eligible building zone. Rank, prop limits and placement rules still apply. These options cover Reforger's campaign building system. Add-ons with their own building scripts may behave differently.
+
+### Ground support
+
+Open **F8 → Orders → Ground support**. Select **Choose on map** and click a point or press **F9**. You can also use **Aim / F10** or the **F6 pin**. During map selection, **F8** returns to the controls. The ground mark is separate from air support.
+
+| Support | Orders |
+| --- | --- |
+| Armour | **Cover me** or **Hold mark** calls one crewed vehicle. Use the same controls to redirect it. US crews prefer the M1A1, FIA and USSR crews prefer the T-72A. Without those packs the crew uses the LAV-25 or BTR-70. Terrain and AI pathfinding affect arrival. |
+| SAM | **Deploy here** or **Deploy at mark** sets up one air-defence post with a 2 km radius. It uses a simulated interceptor against hostile crewed aircraft. WCS Armaments supplies a launcher operator. The fallback uses a spotter. |
+| Artillery | **81 mm mortar** fires four HE rounds from at least 75 m away. **82 mm barrage** fires nine from at least 125 m. **Smoke screen** fires three smoke rounds from at least 35 m. The off-map battery uses game shells at a fixed point. |
+
+Check the area for friendlies before firing. **Cease fire** stops pending rounds. Shells already in flight still land. **Recall all ground support** also withdraws the SAM post and armour. A vehicle carrying a passenger stays in the world.
+
 ### Air support
 
 Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. When no strike is pending, this opens the game map. Pan and zoom, then **click** or press **F9** to mark a fixed location. The green ring shows the 35 m HE exclusion distance, red the 250 m nuclear blast and amber the 400 m radiation zone. Marking a point opens the orders page. Choose a strike or **Cover mark** there. Use **Choose on map** to adjust the mark.
@@ -425,7 +446,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.31.zip
+python tools/build.py --zip Omega-Kit-3.32.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

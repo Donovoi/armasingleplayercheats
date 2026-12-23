@@ -208,6 +208,13 @@ for i,code in enumerate(ids_enabled):
     assert f'stock.packIndex={i};' in optional
     if needs[i]: assert f'if /I "%1"=="{code}" set "NEED={needs[i]}"' in launcher
 assert ids_enabled[-1]=='6566A2D70498DA6B'  # Rally content is supplied by the scenario.
+# Old profiles store 33 characters. New saves append two independent switches.
+assert 'line.Length()!=33 && line.Length()!=35' in allcode
+for field,slot in [('freeBuild',33),('fastBuild',34)]:
+    assert f'{field}=line.Length()>={slot+1} && line.Substring({slot},1)=="1"' in allcode
+    assert f'if ({field}) flags+=' in allcode
+assert allcode.count('void ResetMouse(bool support=false,bool ground=false)')==2
+assert 'super.ResetMouse(support,ground);' in allcode
 assert 'flags+=limit.ToString()' in allcode and 'if (line.Length()>=19)' in allcode
 assert 'if (line.Length()>=20) lockOn.toggleMode=line.Substring(19,1)' in allcode
 assert 'if (lockOn.toggleMode) flags+=' in allcode
@@ -242,11 +249,16 @@ if '--validate-game' in sys.argv:
     audio=re.findall(r'"\{([A-F0-9]{16})\}(Sounds/[^"]+\.(?:acp|wav))"',support)
     assert len(audio)==5
     effects.extend((guid,path) for guid,path in audio if path.startswith(('Sounds/RadioProtocol/','Sounds/CinematicScenes/')))
+    ground='\n'.join((src/name).read_text(encoding='utf-8') for name in ('OK_Artillery.c','OK_TankSupport.c','OK_AirDefense.c'))
+    ground_refs=re.findall(r'"\{([A-F0-9]{16})\}([^"]+)"',ground)
+    wcs_ground=[(guid,path) for guid,path in ground_refs if any(tag in path for tag in ('_AA_', 'Trail_IGLA.', '/WCS_'))]
+    assert len(wcs_ground)==5 and len(ground_refs)>=17
+    effects.extend(ref for ref in ground_refs if ref not in wcs_ground)
     for guid,path in set(effects):
         name=(path+'\0').encode()
         at=db.find(struct.pack('<I',len(name))+name)
         assert at>=0 and struct.unpack_from('<Q',db,at+4+len(name)+6)[0]==int(guid,16),path
-    print(f'{len(set(effects))} air support resources verified.')
+    print(f'{len(set(effects))} stock air and ground support resources verified.')
     expected=set(items+art+materials) | overlays | atlas_prefabs
     for match in re.finditer(rb'(?:Prefabs(?:Editable)?|UI/Textures/EditorPreviews|Common/Materials/Game)/[\x20-\x7e]+?\.(?:et|edds|gamemat)\x00',db):
         if struct.unpack_from('<I',db,match.start()-4)[0]!=len(match[0]): continue
@@ -278,6 +290,7 @@ if '--validate-packs' in sys.argv:
             expected.extend((f'{guid:016X}',path) for path,guid in barrett_ids.items() if path.endswith('.et'))
         if code=='629B2BA37EFFD577':
             expected.extend((f'{guid:016X}',path) for path,guid in sight_ids.items() if path.endswith('.et'))
+            expected.extend(wcs_ground)
         for guid,path in expected:
             # Some mod variants share a stock role preview.
             if path.endswith('.edds') and '{'+guid+'}'+path in art: continue
@@ -345,19 +358,19 @@ if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt'):
-            archive.write(root/'Workshop'/index, 'Omega Kit 3.31/Workshop/'+index)
-        archive.write(root/'tools/omega_gpt.py','Omega Kit 3.31/tools/omega_gpt.py')
+            archive.write(root/'Workshop'/index, 'Omega Kit 3.32/Workshop/'+index)
+        archive.write(root/'tools/omega_gpt.py','Omega Kit 3.32/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:
-            archive.write(asset,'Omega Kit 3.31/Earth/'+asset.name)
+            archive.write(asset,'Omega Kit 3.32/Earth/'+asset.name)
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(rescue.rglob('*')),*sorted(aircrew.rglob('*')),*sorted(atlas.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.31/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.32/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for f in (atlas/'Worlds/Atlas/.Data').iterdir():
             if f.suffix in ('.ttile','.edds'):
-                assert archive.read('Omega Kit 3.31/'+f.relative_to(root).as_posix())==f.read_bytes()
+                assert archive.read('Omega Kit 3.32/'+f.relative_to(root).as_posix())==f.read_bytes()
         for asset in assets:
-            assert archive.read('Omega Kit 3.31/Earth/'+asset.name)==asset.read_bytes()
+            assert archive.read('Omega Kit 3.32/Earth/'+asset.name)==asset.read_bytes()
         for addon in (mod,sight,campaign,barrett,flight,rescue,aircrew,atlas):
-            assert f'Omega Kit 3.31/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert f'Omega Kit 3.32/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

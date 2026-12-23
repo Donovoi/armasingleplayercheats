@@ -11,6 +11,10 @@ class OK_Panel
 
  void Clear()
  {
+  groundMark=null;
+  tankState=null;
+  samState=null;
+  fireState=null;
   airTarget=null;
   airStatus=null;
   airCrew=null;
@@ -84,12 +88,13 @@ class OK_Panel
  protected static const int HOT = 0xEE191D1C;
  protected static const int HOVER = 0xFF44321C;
 
- void ResetMouse(bool support=false)
+ void ResetMouse(bool support=false,bool ground=false)
  {
   dragging = false;
   mouseWasDown = true;
   rightWasDown=true;
-  airPage=support;
+  airPage=support && !ground;
+  groundPage=support && ground;
   gptPage=false;
   detailEntry=-1;
   bookPage=-1;
@@ -99,7 +104,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.31",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.32",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -268,6 +273,7 @@ class OK_Panel
   }
   Choice(10,66,false,"Reset all speeds",1078,308);
   kit.skill.ListSides(kit.player);
+  Line("Mission restores original AI skills.",1078,ControlY(11),308,16,MUTED);
   Line("AI COMBAT SKILL",1078,ControlY(12),308,19,GREEN,true);
   Choice(13,81,false,"<",1078,48);
   Line(kit.skill.Side(),1128,ControlY(13),208,21,PAPER,true,false,true);
@@ -276,8 +282,9 @@ class OK_Panel
   Line(kit.skill.Label(),1128,ControlY(14),208,20,ACCENT,true,false,true);
   Choice(14,84,false,"+",1338,48);
   Choice(15,85,false,"Reset all AI skills",1078,308);
-  Line("Select a faction, then its skill.",1078,ControlY(17),308,18,MUTED);
-  Line("Mission restores original skills.",1078,ControlY(18)-8,308,18,MUTED);
+  Line("CONSTRUCTION",1078,ControlY(16),308,18,GREEN,true);
+  Control(87,"Unlimited supplies","",kit.freeBuild,17);
+  Control(88,"Instant build","",kit.fastBuild,18);
  }
 
  static const int PACK_ROWS=12;
@@ -366,6 +373,42 @@ class OK_Panel
   else Line("Check missing pack dependencies.",1078,ControlY(18)-9,308,18,ACCENT);
  }
 
+ protected bool groundPage;
+ protected TextWidget groundMark,tankState,samState,fireState;
+
+ protected void GroundPage(OK_Kit kit)
+ {
+  OK_GroundSupport team=kit.orders.ground;
+  Choice(1,950,false,"<   Back to squad orders",1078,308);
+  Line("GROUND SUPPORT    /    MARK",1078,ControlY(2),308,19,GREEN,true);
+  groundMark=Line("",1078,ControlY(3),308,18,PAPER,true,false,false,36,1);
+  Choice(4,951,true,"Choose on map",1078,205);
+  Choice(4,965,false,"Clear",1286,100);
+  Choice(5,952,false,"Aim / F10",1078,152);
+  Choice(5,953,false,"F6 pin",1233,153);
+  Line("ARMOUR",1078,ControlY(6),72,17,GREEN,true);
+  tankState=Line("",1152,ControlY(6),234,16,PAPER,true,true,false,36,1);
+  Choice(7,954,false,"Cover me",1078,152);
+  Choice(7,955,false,"Hold mark",1233,153);
+  Choice(8,956,team.tank.Active(),"Recall armour",1078,308);
+  Line("SAM",1078,ControlY(9),48,17,GREEN,true);
+  samState=Line("",1128,ControlY(9),258,16,PAPER,true,true,false,36,1);
+  Choice(10,958,false,"Deploy here",1078,152);
+  Choice(10,957,false,"Deploy at mark",1233,153);
+  Choice(11,959,team.sam.Active(),"Recall air defence",1078,308);
+  Line("ARTILLERY",1078,ControlY(12),88,17,GREEN,true);
+  fireState=Line("",1168,ControlY(12),218,16,PAPER,true,true,false,36,1);
+  Choice(13,960,false,"81 mm mortar",1078,152);
+  Choice(13,961,false,"82 mm barrage",1233,153);
+  Choice(14,962,false,"Smoke screen",1078,152);
+  Choice(14,963,false,"Cease fire",1233,153);
+  Line("MINIMUM DISTANCE TO MARK",1078,ControlY(15),308,17,GREEN,true);
+  Line("81 mm   75 m     /     82 mm   125 m",1078,ControlY(16),308,17,PAPER);
+  Line("Smoke   35 m     /     Fixed impact area",1078,ControlY(17),308,17,PAPER);
+  Choice(18,964,false,"Recall all ground support",1078,308);
+  UpdateAir(kit);
+ }
+
  protected bool airPage;
  protected bool gptPage;
  protected TextWidget gptStatus,gptOrder;
@@ -414,6 +457,19 @@ class OK_Panel
 
  void UpdateAir(OK_Kit kit)
  {
+  if (groundPage && groundMark)
+  {
+   OK_GroundSupport ground=kit.orders.ground;
+   groundMark.SetText(ground.MarkLabel(kit));
+   if (tankState) tankState.SetText(ground.tank.Status());
+   if (samState) samState.SetText(ground.sam.Status());
+   if (fireState)
+   {
+    if (ground.guns.Active()) fireState.SetText(ground.guns.Status());
+    else fireState.SetText("Standby");
+   }
+   return;
+  }
   if (gptStatus) gptStatus.SetText(kit.orders.gpt.status);
   if (gptOrder) gptOrder.SetText(kit.orders.gpt.OrderLabel());
   if (!airPage && gunnerStatus) gunnerStatus.SetText(kit.orders.watch.Status());
@@ -456,6 +512,7 @@ class OK_Panel
 
  protected void OrdersPage(OK_Kit kit)
  {
+  if (groundPage) {GroundPage(kit);return;}
   if (gptPage) {GPTPage(kit);return;}
   if (airPage) {AirPage(kit);return;}
   OK_Orders ai=kit.orders;
@@ -474,7 +531,8 @@ class OK_Panel
   Choice(8,44,false,"Suppress aim",1078,152);
   Choice(8,45,false,"Cancel order",1233,153);
   Line("Aim before F8    /    Follow all 250 m",1078,ControlY(9),308,17,MUTED);
-  Choice(10,670,true,"Air support    /    Map + orders   >",1078,308);
+  Choice(10,670,true,"Air support   >",1078,152);
+  Choice(10,950,true,"Ground support   >",1233,153);
   Choice(11,682,kit.streets.people>0,"Civilians   "+kit.streets.Level(kit.streets.people),1078,152);
   Choice(11,683,kit.streets.traffic>0,"Traffic   "+kit.streets.Level(kit.streets.traffic),1233,153);
   Line("BOARD MY VEHICLE",1078,ControlY(12),308,18,GREEN,true);
@@ -840,7 +898,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.31     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.32     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -1035,11 +1093,28 @@ class OK_Panel
    return;
   }
   if (!click || action<=0) return;
+  if (action>=950 && action<=965)
+  {
+   if (kit.tab!=2 || !kit.Local()) return;
+   kit.messageTime=0;
+   if (action==950)
+   {
+    groundPage=!groundPage;
+    airPage=false;
+    gptPage=false;
+    kit.air.confirm=false;
+    if (!groundPage) kit.orders.Refresh(kit.player);
+   }
+   else if (groundPage) kit.orders.ground.Command(kit,action);
+   if (kit.open) Draw(kit);
+   return;
+  }
   if (action>=940 && action<=943)
   {
    if (kit.tab!=2 || !kit.Local()) return;
    if (action==940)
    {
+    groundPage=false;
     gptPage=!gptPage;
     airPage=false;
     if (!gptPage) kit.orders.Refresh(kit.player);
@@ -1054,6 +1129,7 @@ class OK_Panel
   if (action==681) {kit.air.BeginMap(kit);return;}
   if (action==670)
   {
+   groundPage=false;
    airPage=!airPage;
    kit.air.confirm=false;
    if (airPage) kit.air.Aim(kit);
@@ -1075,10 +1151,11 @@ class OK_Panel
   if (action==70) {kit.Close(); return;}
   if (action==76 && !list.matches.IsEmpty()) {kit.placement.Begin(kit,list.matches[list.selected],true);return;}
   if (action==74 || action==75) {kit.Spawn(action==74); return;}
-  if ((action>=636 && action<636+OK_HeadLock.RATE_COUNT) || OK_HeadLock.IsChoice(action) || (action>=81 && action<=86) || action<=29 || (action>=60 && action<=66) || (action>=90 && action<=99)) {kit.Command(action); return;}
+  if ((action>=636 && action<636+OK_HeadLock.RATE_COUNT) || OK_HeadLock.IsChoice(action) || (action>=81 && action<=88) || action<=29 || (action>=60 && action<=66) || (action>=90 && action<=99)) {kit.Command(action); return;}
   if ((action>=30 && action<=33) || action==46)
   {
    airPage=false;
+   groundPage=false;
    gptPage=false;
    kit.air.confirm=false;
    kit.tab=action-30;

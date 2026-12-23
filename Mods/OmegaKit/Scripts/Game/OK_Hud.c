@@ -114,12 +114,16 @@ class OK_Hud
   notice=Text(650,21,WHITE);
   airBackdrop=Rect(width/2-335,height-216,670,42,DARK);
   airNotice=Text(654,20,ORANGE);
+  armourPin=Text(120,18,GREEN);
+  samPin=Text(100,18,GREEN);
+  groundPin=Text(110,18,ORANGE);
+  impactPin=Text(110,18,RED);
   for (int i=0; i<MAX_LABELS; i++) labels.Insert(Text(120,19,RED));
  }
 
  protected CanvasWidget airMap;
  protected Widget airBackdrop;
- protected TextWidget airNotice;
+ protected TextWidget airNotice,armourPin,samPin,groundPin,impactPin;
  protected ref array<ref CanvasWidgetCommand> airLines={};
 
  protected void AirCircle(SCR_MapEntity mapUI,vector point,float radius,int color)
@@ -138,25 +142,56 @@ class OK_Hud
   airLines.Insert(circle);
  }
 
+ protected void SupportPin(SCR_MapEntity mapUI,TextWidget label,vector point,string title,int offset,int color)
+ {
+  if (point==vector.Zero) return;
+  vector pos=Project(point,mapUI);
+  if (InView(pos)) At(label,pos[0],pos[1]+offset,title,color);
+ }
+
  protected void AirOverlay(OK_Kit kit,SCR_MapEntity mapUI)
  {
   OK_AirSupport air=kit.air;
   if (airMap) airMap.SetVisible(false);
   airNotice.SetVisible(false);
   airBackdrop.SetVisible(false);
-  if (!air.picking && !air.request && air.zones.IsEmpty()) return;
+  OK_GroundSupport ground=kit.orders.ground;
+  armourPin.SetVisible(false);
+  samPin.SetVisible(false);
+  groundPin.SetVisible(false);
+  impactPin.SetVisible(false);
+  bool battery=ground.guns.Active();
+  bool showSam=mapUI && ground.sam.Active() && ground.sam.Position()!=vector.Zero;
+  if (mapUI)
+  {
+   if (ground.mark && ground.mark.Refresh()) SupportPin(mapUI,groundPin,ground.mark.point,"+ MARK",-16,ORANGE);
+   if (ground.tank.Active()) SupportPin(mapUI,armourPin,ground.tank.Position(),"ARMOUR",31,GREEN);
+   if (showSam) SupportPin(mapUI,samPin,ground.sam.Position(),"SAM",-40,GREEN);
+   if (battery) SupportPin(mapUI,impactPin,ground.firePoint,"IMPACT",16,RED);
+  }
+  if (!air.picking && !air.request && air.zones.IsEmpty() && !battery && !showSam) return;
   string caption=air.Status(kit.player);
   int color=ORANGE;
   if (caption.IndexOf("RADIATION")==0 || air.request) color=RED;
+  if (battery && caption.IsEmpty()) caption=ground.guns.Status();
   if (air.picking)
   {
    caption="AIR SUPPORT    /    Outside map";
    if (air.cursorValid)
     caption=string.Format("AIR SUPPORT     E %1   N %2     /     HE 35 m    NUC 250 m    Fallout 400 m",Math.Round(air.cursor[0]),Math.Round(air.cursor[2]));
+   if (air.groundPick)
+   {
+    caption="GROUND SUPPORT    /    Outside map";
+    if (air.cursorValid)
+     caption=string.Format("GROUND    E %1   N %2     /     %3 m from you",Math.Round(air.cursor[0]),Math.Round(air.cursor[2]),Math.Round(vector.DistanceXZ(kit.player.GetOrigin(),air.cursor)));
+   }
    color=WHITE;
   }
-  airBackdrop.SetVisible(true);
-  At(airNotice,width/2,height-195,caption,color);
+  if (!caption.IsEmpty())
+  {
+   airBackdrop.SetVisible(true);
+   At(airNotice,width/2,height-195,caption,color);
+  }
   if (!mapUI) return;
   if (!airMap)
   {
@@ -166,7 +201,16 @@ class OK_Hud
   }
   airMap.SetVisible(true);
   airLines.Clear();
-  if (air.picking && air.cursorValid)
+  if (showSam) AirCircle(mapUI,ground.sam.Position(),OK_AirDefense.RANGE,GREEN);
+  if (battery) AirCircle(mapUI,ground.firePoint,24,ORANGE);
+  if (air.picking && air.cursorValid && air.groundPick)
+  {
+   AirCircle(mapUI,air.cursor,6,ORANGE);
+   AirCircle(mapUI,kit.player.GetOrigin(),35,GREEN);
+   AirCircle(mapUI,kit.player.GetOrigin(),75,ORANGE);
+   AirCircle(mapUI,kit.player.GetOrigin(),125,RED);
+  }
+  else if (air.picking && air.cursorValid)
   {
    AirCircle(mapUI,air.cursor,35,GREEN);
    AirCircle(mapUI,air.cursor,OK_Fallout.BLAST,RED);
@@ -511,7 +555,7 @@ class OK_Hud
   bool showRadius=kit.launcherNote.IsEmpty() && !mapUI && kit.headLock && kit.lockOn.crosshair && kit.lockOn.showRing && kit.lockOn.radiusPercent>0 && !kit.player.IsInVehicle();
   bool flying=!mapUI && !kit.open && kit.flight.Update(kit.player,dt);
   bool showRapid=!mapUI && !flying && kit.lockOn.rapidFire && kit.lockOn.showCount>0;
-  bool support=kit.air.request || !kit.air.zones.IsEmpty();
+  bool support=kit.air.request || !kit.air.zones.IsEmpty() || kit.orders.ground.guns.Active();
   if (kit.open || (!support && !showRapid && !flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();

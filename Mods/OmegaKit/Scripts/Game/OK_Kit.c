@@ -56,6 +56,7 @@ class OK_Kit
  bool god = true;
  bool ammo = true;
  bool stamina;
+ bool freeBuild,fastBuild;
  bool infinite, ghost, enemies, guide;
  bool headLock;
  ref OK_Placeable nativePlacement=new OK_Placeable();
@@ -103,7 +104,7 @@ class OK_Kit
   f.ReadLine(line);
   f.Close();
   line.TrimInPlace();
-  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27 && line.Length()!=28 && line.Length()!=30 && line.Length()!=31 && line.Length()!=32 && line.Length()!=33) return;
+  if (line.Length()!=3 && (line.Length()<9 || line.Length()>12) && line.Length()!=15 && line.Length()!=19 && line.Length()!=20 && line.Length()!=26 && line.Length()!=27 && line.Length()!=28 && line.Length()!=30 && line.Length()!=31 && line.Length()!=32 && line.Length()!=33 && line.Length()!=35) return;
   god = line.Substring(0,1) == "1";
   ammo = line.Substring(1,1) == "1";
   stamina = line.Substring(2,1) == "1";
@@ -143,6 +144,8 @@ class OK_Kit
    if (size>=0 && size<=50 && size%2==0 && size.ToString(2)==line.Substring(24,2))
     lockOn.radiusPercent=size;
   }
+  freeBuild=line.Length()>=34 && line.Substring(33,1)=="1";
+  fastBuild=line.Length()>=35 && line.Substring(34,1)=="1";
   if (line.Length()>=33) orders.watch.enabled=line.Substring(32,1)!="0";
   if (line.Length()>=32)
   {
@@ -205,6 +208,8 @@ class OK_Kit
   if (field.hideFollowers) flags+="1"; else flags+="0";
   flags+=lockOn.rateIndex.ToString();
   if (orders.watch.enabled) flags+="1"; else flags+="0";
+  if (freeBuild) flags+="1"; else flags+="0";
+  if (fastBuild) flags+="1"; else flags+="0";
   FileHandle f = FileIO.OpenFile(SETTINGS, FileMode.WRITE);
   if (!f) return;
   f.WriteLine(flags);
@@ -269,7 +274,7 @@ class OK_Kit
   hud.Hide();
   open = true;
   keys.Reset();
-  panel.ResetMouse(air.picking);
+  panel.ResetMouse(air.picking,air.groundPick);
   welcome = 0;
   messageTime = 0;
   panel.Draw(this);
@@ -594,6 +599,8 @@ class OK_Kit
     break;
    case 6: infinite = !infinite; field.ClearSupply(); break;
    case 7: ghost = !ghost; field.Cloak(this,0,true); break;
+   case 87: freeBuild=!freeBuild; break;
+   case 88: fastBuild=!fastBuild; break;
    case 86: field.hideFollowers=!field.hideFollowers; field.Cloak(this,0,true); break;
    case 8: enemies = !enemies; break;
    case 9: guide = !guide; break;
