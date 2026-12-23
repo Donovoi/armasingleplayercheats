@@ -148,6 +148,17 @@ def test(home):
     choices.write_text(f"{duplicate}\n", encoding="ascii")
     assert run(home, 1) == {KIT, duplicate}
 
+    # A profile created before 3.35 may still have both retired mods installed.
+    retired = ("6B2AD6725E657A37", "A392BDBB82E3211F")
+    for key in retired:
+        install(key)
+    manifest.write_text("".join(f"{key}|Old title||Misc\n" for key in retired)
+                        + f"{other}|Needs retired mod|{retired[1]}|Misc\n", encoding="ascii")
+    choices.write_text("\n".join([RIS, other, *retired]) + "\n", encoding="ascii")
+    original = choices.read_bytes()
+    assert run(home, 1) == run(home, 1, try_all=True) == {KIT, RIS}
+    assert choices.read_bytes() == original
+
 
 def test_presets(home):
     """Exercise real membership and dependency lists with empty local stand-ins."""
@@ -156,7 +167,7 @@ def test_presets(home):
     choices.parent.mkdir(parents=True)
     workshop = ROOT / "Workshop"
     shutil.copyfile(workshop / "OmegaWorkshop.txt", choices.with_name("OmegaWorkshop.txt"))
-    rows = [row.split("|") for row in (workshop / "OmegaSets334.txt").read_text().splitlines()]
+    rows = [row.split("|") for row in (workshop / "OmegaSets335.txt").read_text().splitlines()]
     catalog = {row[0] for row in rows}
     keys = set(catalog)
     for row in (workshop / "OmegaWorkshop.txt").read_text().splitlines():

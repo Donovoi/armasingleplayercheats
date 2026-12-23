@@ -6,7 +6,7 @@ class OK_Packs
  static const string WORKSHOP="$profile:OmegaWorkshop.txt";
  static const string DARC="689EDED542F881AF";
  static const string AIR_CREW="72EF9596CA7BD829";
- static const string SETS="$profile:OmegaSets334.txt";
+ static const string SETS="$profile:OmegaSets335.txt";
  static const string SECOND_COPY="6AE154B835197EE7";
  static const string BOMBER="6BB5803AA1E87B9F";
  static const string UNDO="$profile:OmegaKitModsBeforeBulk.txt";
@@ -38,8 +38,15 @@ class OK_Packs
   return dlc && dlc.CanUseResource(user,prefab,true);
  }
 
+ // Older profiles can still list the WIP helicopter and the crashing damage handler.
+ protected bool Retired(string id)
+ {
+  return id=="6B2AD6725E657A37" || id=="A392BDBB82E3211F";
+ }
+
  protected bool WorkshopID(string id)
  {
+  if (Retired(id)) return false;
   if (id.Length()!=16 || id.StartsWith("72EF9596CA7BD8") || id==RALLY) return false;
   string digits="0123456789ABCDEF";
   for (int i=0;i<16;i++)
@@ -214,10 +221,13 @@ class OK_Packs
   if (!f) return false;
   string id;
   bool ended=false;
+  int skipped=0;
   while (f.ReadLine(id)>=0)
   {
    id.TrimInPlace();
-   if (snapshot && id=="END "+rows.Count().ToString()) {ended=true;break;}
+   int seen=rows.Count()+skipped;
+   if (snapshot && id=="END "+seen.ToString()) {ended=true;break;}
+   if (snapshot && Retired(id)) {skipped++;continue;}
    if (ids.Contains(id) && !rows.Contains(id)) rows.Insert(id);
    else if (snapshot) {f.Close();return false;}
   }

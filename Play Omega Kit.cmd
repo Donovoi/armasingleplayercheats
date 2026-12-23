@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.34 - Arma Reforger
+title Omega Kit 3.35 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -11,7 +11,7 @@ set "EXTRA="
 set "CHECK="
 set "RECOVERY="
 set "USE_TESTED="
-set "TESTED=%~dp0Workshop\OmegaSets334.txt"
+set "TESTED=%~dp0Workshop\OmegaSets335.txt"
 if /I "%~1"=="--check" (
   set "CHECK=1"
   if "%~2"=="2" set "PATROL=1"
@@ -94,7 +94,7 @@ if not defined CHECK if not exist "%WORKSHOP%" if exist "%~dp0Workshop\OmegaWork
 rem The packaged preset is versioned separately from the user's saved choices.
 if not defined CHECK if exist "%TESTED%" (
   if not exist "%SAVES%\profile\" mkdir "%SAVES%\profile"
-  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets334.txt" >nul
+  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets335.txt" >nul
 )
 if defined RECOVERY goto mounted
 if exist "%CHOICES%" if exist "%TESTED%" if /I not "%~3"=="all" call :conflicts
@@ -243,7 +243,7 @@ for /f "tokens=1,2 delims==" %%A in ('powershell.exe -NoLogo -NoProfile -NonInte
   " if (![IO.Directory]::Exists($root)) {continue};" ^
   " foreach ($dir in Get-ChildItem -LiteralPath $root -Directory) {" ^
   "  if ($dir.Name -cnotmatch '_([A-F0-9]{16})$' -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {continue};" ^
-  "  $id=$Matches[1]; if ($installed.ContainsKey($id)) {$installed[$id]=$false; continue}; $installed[$id]=$false;" ^
+  "  $id=$Matches[1]; if ($id -in '6B2AD6725E657A37','A392BDBB82E3211F') {continue}; if ($installed.ContainsKey($id)) {$installed[$id]=$false; continue}; $installed[$id]=$false;" ^
   "  try {" ^
   "   $projects=@(Get-ChildItem -LiteralPath $dir.FullName -File -Force -Filter '*.gproj');" ^
   "   if ($projects.Count -ne 1 -or $projects[0].Extension -ne '.gproj' -or $projects[0].Length -gt 1048576) {continue};" ^

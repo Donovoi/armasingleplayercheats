@@ -326,10 +326,14 @@ if '--validate-packs' in sys.argv:
             assert pos>=0 and struct.unpack_from('<Q',db,pos+4+len(token)+6)[0]==int(guid,16),path
         print(f'{addon.name}: {len(expected)} references verified.')
 # The optional lists contain Workshop IDs and resource references only.
+retired = {'6B2AD6725E657A37', 'A392BDBB82E3211F'}
+assert all(key in launcher and key in packs for key in retired)
 workshop={}
 for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
     key,label,needs_line,source=row.split('|')
     assert key not in workshop and key not in ids_enabled and label and source
+    assert not re.search(r'(?<![a-z0-9])(?:work[ _-]*in[ _-]*progress|w[. _-]*i[. _-]*p)(?![a-z0-9])', label, re.I), label
+    assert retired.isdisjoint([key, *needs_line.split()]), row
     for value in [key,*needs_line.split()]:
         assert re.fullmatch('[A-F0-9]{16}',value) and not value.startswith('72EF9596CA7BD8')
     assert key not in needs_line.split()
@@ -339,7 +343,7 @@ assert '689EDED542F881AF' in workshop
 catalog = set(ids_enabled[:-1]) | set(workshop)
 sets = {code: set() for code in 'MRBVC'}
 space_core, listed = set(), set()
-for row in (root/'Workshop/OmegaSets334.txt').read_text(encoding='ascii').splitlines():
+for row in (root/'Workshop/OmegaSets335.txt').read_text(encoding='ascii').splitlines():
     key, flags, dependency = row.split('|')
     assert key in catalog and key not in listed and dependency in ('-', 'WCS'), row
     assert flags == (''.join(code for code in sets if code in flags) or '-'), row
@@ -364,7 +368,7 @@ for code, selected in sets.items():
         key, _, deps, _ = row.split('|')
         if key in selected:
             assert (set(deps.split()) & catalog) <= selected, (code, key, deps)
-assert 'OmegaSets334.txt' in launcher and 'OmegaSets334.txt' in packs
+assert 'OmegaSets335.txt' in launcher and 'OmegaSets335.txt' in packs
 print('Verified presets', {code:len(ids) for code,ids in sets.items()})
 for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').splitlines():
     key,kind,category,name,prefab,image=row.split('|')
@@ -417,7 +421,7 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for doc in ('README.md','GUIDE.md','Controls.txt','TESTING.md'):
             archive.write(root/doc,release+'/'+doc)
-        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets334.txt'):
+        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets335.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
         archive.write(root/'tools/omega_gpt.py',release+'/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']

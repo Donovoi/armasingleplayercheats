@@ -309,10 +309,10 @@ Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles.
 
 | Preset | Tested count | Choose it for |
 | --- | ---: | --- |
-| Max | 148 | Largest tested mix, including WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
-| Creatures | 145 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
-| B-2 bomber | 140 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
-| Redline | 134 | All 107 Classic mods plus 27 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
+| Max | 146 | Largest tested mix, including WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
+| Creatures | 143 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
+| B-2 bomber | 138 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
+| Redline | 132 | All 107 Classic mods plus 25 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
 | Classic | 107 | The previous Everon preset, without the new gameplay changes |
 
 All four expanded presets include **Disable Building**, **Third Person Vehicle Only**, **Clumsy Characters**, extra damage and camera shake. Disable those rows if you want normal building, third person on foot or standard movement and effects. Loading a scenario pack makes it available in Scenarios. It does not run every mission at once.
@@ -452,7 +452,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.34.zip
+python tools/build.py --zip Omega-Kit-3.35.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

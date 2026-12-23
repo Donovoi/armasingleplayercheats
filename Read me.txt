@@ -1,4 +1,4 @@
-Omega Kit 3.34
+Omega Kit 3.35
 
 Single-player tools for Arma Reforger on Windows. Use the normal Steam launcher for multiplayer.
 
@@ -10,7 +10,9 @@ Start
 
 Mods
 
-- F8 → Mods → Presets offers Max (148), Creatures (145), B-2 bomber (140), Redline (134) and Classic (107) on the tested installation. Redline keeps all of Classic. Max includes Disable Building, tripping and camera shake.
+USASOC Lethality is disabled after a crash on hit. MI-26 W.I.P has been removed from the catalog.
+
+- F8 → Mods → Presets offers Max (146), Creatures (143), B-2 bomber (138), Redline (132) and Classic (107) on the tested installation. Redline keeps all of Classic. Max includes Disable Building, tripping and camera shake.
 - Enable all saves every eligible mod. On a conflict the launcher defaults to T for the Max subset. Held mods stay selected. Undo bulk restores your earlier selection.
 - Fully quit Arma and relaunch after changes. Use launcher option 4 to recover if startup fails.
 

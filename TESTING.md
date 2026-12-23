@@ -61,11 +61,19 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
-## 3.34 mod presets
+## 3.35 firing and mod selection
+
+The Steam 1.9.0.42 Conflict Arland crash log identified `ULET_Down` at `ULET_Lethality.c:77`. USASOC Lethality 1.0.0 calls the character damage manager from this delayed hit handler. The log also warns of a variable name conflict. It does not establish which interaction caused the access violation.
+
+The launcher and F8 exclude USASOC Lethality and MI-26 W.I.P, including from older profiles. The [current presets](Workshop/OmegaSets335.txt) contain 146 Max, 143 Creatures, 138 B-2 bomber, 132 Redline and 107 Classic choices. The launcher tests cover all five, old selections, explicit load-all and a mod depending on an excluded ID.
+
+In a fresh offline Conflict Arland session the diagnostic build loaded the B-2 selection with 138 enabled and zero pending. With rapid fire and direct assist enabled, seven M855 projectile events were recorded. Three successive opposing riflemen each went from full health to dead before the fallback damage check. The session exited normally. Undo restored the one valid mod from a three-entry test snapshot containing both excluded IDs. This run used a US rifleman and a disposable save. The original weapon and optic were not confirmed. One earlier diagnostic launch stalled at world preload before player control.
+
+## 3.34 mod presets (historical)
 
 Used disposable profiles on Windows Steam 1.9.0.42. Each expanded set passed a catalog lookup and a Combat Ops Everon run through player control, F8 and a short live interval. Max reported 148 ready, Creatures 145, B-2 bomber 140 and Redline 134, each with zero pending. Classic retains the previous 107. These checks cover loading and selection. They do not exercise every mission, equipment item or interaction.
 
-The [membership table](Workshop/OmegaSets334.txt) lists each mod ID, its sets (M Max, R Redline, B bomber, V Creatures, C Classic) and whether it loads WCS SpaceCore. Max adds 45 previously held choices and omits four Classic vehicles. All eight omissions were investigated.
+The [3.34 membership table](https://github.com/Donovoi/armasingleplayercheats/blob/1f8266717692aec311199d998c3c010d603414f2/Workshop/OmegaSets334.txt) lists each mod ID, its sets (M Max, R Redline, B bomber, V Creatures, C Classic) and whether it loads WCS SpaceCore. Max adds 45 previously held choices and omits four Classic vehicles. All eight omissions were investigated.
 
 | Omitted from Max | Observed result |
 | --- | --- |

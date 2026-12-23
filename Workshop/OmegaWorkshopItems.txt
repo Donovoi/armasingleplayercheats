@@ -646,7 +646,6 @@ CEF6B32B8A898973|0|Radios & navigation|BWC Compass MkIII|{319973445F5F2571}Prefa
 596AD9853A205238|9|Structures|FlagPole 02 V1 PL|{7CE98ECEF5450839}PrefabsEditable/Auto/Structures/Military/Flags/E_FlagPole_02_V1_PL.et|-
 596AD9853A205238|9|Structures|Sign CommandPost wzPL 01|{3B7AE6E8765A7E8D}PrefabsEditable/Auto/Structures/Signs/Military/E_Sign_CommandPost_wzPL_01.et|-
 596AD9853A205238|9|Structures|SignFlag wzPL 01|{31A916F102D2E79A}PrefabsEditable/Auto/Structures/Signs/Military/E_SignFlag_wzPL_01.et|{424C6C7C8E6E95F2}UI/Textures/EditorPreviews/Auto/Structures/Sign/Military/E_SignFlag_wzPL_01.edds
-6B2AD6725E657A37|2|Helicopters|MI-26|{A6C2600000170001}Prefabs/Vehicles/Helicopters/MC26/MI-26.et|-
 6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 1|{6BEA5A1012230106}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_1.et|-
 6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 2|{6BEA5A1012230107}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_2.et|-
 6BAA2C5E771C2001|4|People|ANZAC Character CIV CottonShirt 3|{6BEA5A1012230108}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_CottonShirt_3.et|-
