@@ -13,7 +13,11 @@ class OK_Panel
  {
   airTarget=null;
   airStatus=null;
+  airCrew=null;
+  patrolStatus=null;
   gunnerStatus=null;
+  gptStatus=null;
+  gptOrder=null;
   tip=null;
   batchText=null;
   hoverCard=-1;
@@ -86,6 +90,7 @@ class OK_Panel
   mouseWasDown = true;
   rightWasDown=true;
   airPage=support;
+  gptPage=false;
   detailEntry=-1;
   bookPage=-1;
   CancelClick();
@@ -94,7 +99,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.30",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.31",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -300,14 +305,18 @@ class OK_Panel
  {
   OK_Stock stock=kit.stock;
   OK_Packs packs=stock.packs;
+  modPage=Math.Clamp(modPage,0,ModPages(packs)-1);
   int start=modPage*PACK_ROWS;
   int end=Math.Min(start+PACK_ROWS,packs.names.Count());
+  bool workshop=start>=packs.catalogCount;
+  string section="MODS";
+  if (workshop) section="WORKSHOP";
   Choice(1,690,false,"<",1078,54);
-  Line(string.Format("MODS   %1 / %2",modPage+1,ModPages(packs)),1136,ControlY(1),192,20,GREEN,true,false,true);
+  Line(string.Format("%1   %2 / %3",section,modPage+1,ModPages(packs)),1136,ControlY(1),192,19,GREEN,true,false,true);
   Choice(1,691,false,">",1332,54);
   int controls=ControlY(2);
   Tile(1078,controls,152,36,PACK_ENABLE_ALL,GREEN);
-  Line("Enable all",1078,controls,152,19,INK,true,false,true);
+  Line("Enable catalog",1078,controls,152,19,INK,true,false,true);
   Tile(1234,controls,152,36,PACK_DISABLE_ALL,ACCENT);
   Line("Disable all",1234,controls,152,19,INK,true,false,true);
   for (int i=start;i<end;i++)
@@ -318,37 +327,49 @@ class OK_Panel
    bool live=packs.Visible(i);
    if (live) tint=GREEN;
    else if (packs.enabled.Contains(packs.ids[i])) tint=ACCENT;
-   Tile(1078,y,220,36,PACK_TOGGLE+i,TILE);
-   Line(packs.names[i],1086,y,202,19,PAPER,true);
+   // Actions identify a row on this page. Global indices would overlap
+   // the browse and item detail actions once there are 100+ mods.
+   int slot=i-start;
+   Tile(1078,y,220,36,PACK_TOGGLE+slot,TILE);
+   if (i>=packs.catalogCount)
+   {
+    Line(packs.names[i],1086,y,202,17,PAPER,true,false,false,20,1);
+    Line(packs.sources[i],1086,y+19,202,14,MUTED,false,false,false,16,1);
+   }
+   else Line(packs.names[i],1086,y,202,19,PAPER,true,false,false,36,1);
    if (live && stock.packCounts[i]>0)
    {
-    Tile(1301,y,85,36,PACK_VIEW+i,HOT);
+    Tile(1301,y,85,36,PACK_VIEW+slot,HOT);
     Line(stock.packCounts[i].ToString()+"  >",1301,y,85,18,GREEN,true,false,true);
    }
    else
    {
-    Tile(1301,y,85,36,PACK_TOGGLE+i,TILE);
+    Tile(1301,y,85,36,PACK_TOGGLE+slot,TILE);
     Line(packs.State(i),1301,y,85,17,tint,true,false,true);
    }
   }
-  int visible=0;
-  foreach (int count : stock.packCounts)
-   if (count>0) visible++;
-  Line(string.Format("%1 of %2 selected    /    %3 visible",packs.enabled.Count(),packs.ids.Count(),visible),1078,ControlY(15),308,18,PAPER,true);
-  Line("Click a name to switch it on or off.",1078,ControlY(16)-3,308,18,PAPER);
-  if (end==packs.names.Count() && !OK_Packs.OwnsRally())
+  int loaded=0;
+  for (int j=0;j<packs.ids.Count();j++)
+   if (packs.Visible(j)) loaded++;
+  Line(string.Format("%1 of %2 selected    /    %3 ready",packs.enabled.Count(),packs.ids.Count(),loaded),1078,ControlY(15),308,18,PAPER,true);
+  if (workshop) Line("Select Workshop mods individually.",1078,ControlY(16)-3,308,18,PAPER);
+  else Line("Click a name to switch it on or off.",1078,ControlY(16)-3,308,18,PAPER);
+  if (start<packs.catalogCount && end>=packs.catalogCount && !OK_Packs.OwnsRally())
    Choice(17,DROP_RALLY,false,"Drop restricted Rally gear from bag",1078,308);
+  else if (workshop) Line("Restart Arma after changes.",1078,ControlY(17)-6,308,18,GREEN);
   else Line("Click a green count to browse.",1078,ControlY(17)-6,308,18,GREEN);
   int pending=packs.Pending();
   if (pending>0)
    Line(pending.ToString()+" pending. Quit Arma. Reopen Omega Kit.",1078,ControlY(18)-9,308,17,ACCENT);
-  else if (visible==packs.enabled.Count())
+  else if (loaded==packs.enabled.Count())
    Line("No packs waiting to load.",1078,ControlY(18)-9,308,18,GREEN);
   else Line("Check missing pack dependencies.",1078,ControlY(18)-9,308,18,ACCENT);
  }
 
  protected bool airPage;
- protected TextWidget airTarget,airStatus,gunnerStatus;
+ protected bool gptPage;
+ protected TextWidget gptStatus,gptOrder;
+ protected TextWidget airTarget,airStatus,airCrew,patrolStatus,gunnerStatus;
 
  protected void AirPage(OK_Kit kit)
  {
@@ -375,16 +396,17 @@ class OK_Panel
    Choice(7,676,false,"HE strike",1078,152);
    Choice(7,677,false,"Nuclear...",1233,153);
    Choice(8,678,air.request!=null,"Abort strike",1078,308);
-   Line("ATTACK HELICOPTER",1078,ControlY(9),308,19,GREEN,true);
+   airCrew=Line("",1078,ControlY(9),308,18,GREEN,true);
    Choice(10,673,false,"Cover mark",1078,152);
    Choice(10,674,false,"Cover me",1233,153);
    Choice(11,675,false,"Recall helicopter",1078,308);
-   string call="On standby";
-   if (air.helo.craft) call=air.helo.name+"    /    On station";
-   Line(call,1078,ControlY(12),308,18,PAPER,true);
-   Line("RADIATION    /    "+air.zones.Count().ToString()+" active",1078,ControlY(13),308,19,GREEN,true);
-   Choice(14,679,false,"Clear radiation",1078,308);
-   Line("F9   View strike and radiation zones",1078,ControlY(15),308,17,MUTED);
+   Line("AIR PATROLS    /    Mark or current area",1078,ControlY(12),308,18,GREEN,true);
+   Choice(13,684,air.friendly.craft!=null,"Friendly   "+State(air.friendly.craft!=null),1078,152);
+   Choice(13,685,air.hostile.craft!=null,"Hostile   "+State(air.hostile.craft!=null),1233,153);
+   patrolStatus=Line("",1078,ControlY(14),308,17,PAPER,true);
+   Choice(15,686,false,"Recall both patrols",1078,308);
+   Choice(16,679,false,"Clear radiation    /    "+air.zones.Count().ToString()+" active",1078,308);
+   Line("F9   View strike and radiation zones",1078,ControlY(18),308,17,MUTED);
   }
   airStatus=Line("",1078,ControlY(17),308,19,ACCENT,true);
   UpdateAir(kit);
@@ -392,6 +414,8 @@ class OK_Panel
 
  void UpdateAir(OK_Kit kit)
  {
+  if (gptStatus) gptStatus.SetText(kit.orders.gpt.status);
+  if (gptOrder) gptOrder.SetText(kit.orders.gpt.OrderLabel());
   if (!airPage && gunnerStatus) gunnerStatus.SetText(kit.orders.watch.Status());
   if (!airPage || !airTarget || !airStatus) return;
   OK_AirSupport air=kit.air;
@@ -403,11 +427,36 @@ class OK_Panel
    mark=string.Format("%1    /    %2 m    /    %3, %4",air.preview.label,Math.Round(vector.Distance(pos,kit.player.GetOrigin())),Math.Round(pos[0]),Math.Round(pos[2]));
   }
   airTarget.SetText(mark);
+  if (airCrew) airCrew.SetText("GUNSHIP    /    "+air.helo.Status());
+  if (patrolStatus && air.helo.Available())
+   patrolStatus.SetText(air.friendly.Status()+"      |      "+air.hostile.Status());
   airStatus.SetText(air.Status(kit.player));
+ }
+
+ protected void GPTPage(OK_Kit kit)
+ {
+  OK_GPT gpt=kit.orders.gpt;
+  Choice(1,940,false,"<   Back to squad orders",1078,308);
+  Line("GPT SQUAD    /    SOLO",1078,ControlY(2),308,19,GREEN,true);
+  Line("Choose a side to request two riflemen.",1078,ControlY(3),308,17,PAPER);
+  Line("Sends numeric squad stats to Codex",1078,ControlY(4),308,17,ACCENT,true);
+  Line("and uses your Codex quota.",1078,ControlY(5),308,17,ACCENT,true);
+  Choice(6,941,gpt.side==0,"GPT friendly",1078,152);
+  Choice(6,942,gpt.side==1,"GPT opponent",1233,153);
+  Choice(7,943,false,"Stop and dismiss squad",1078,308);
+  Line("COMMAND LINK",1078,ControlY(9),308,18,GREEN,true);
+  gptStatus=Line(gpt.status,1078,ControlY(10),308,18,PAPER,true);
+  gptOrder=Line(gpt.OrderLabel(),1078,ControlY(11),308,18,PAPER);
+  Line("GPT chooses a new order about",1078,ControlY(13),308,17,MUTED);
+  Line("every 20 seconds. Arma controls",1078,ControlY(14),308,17,MUTED);
+  Line("movement and combat.",1078,ControlY(15),308,17,MUTED);
+  Line("Opponent needs Invisible to AI off.",1078,ControlY(17),308,17,MUTED);
+  Line("Requires the Omega Kit launcher.",1078,ControlY(18),308,17,MUTED);
  }
 
  protected void OrdersPage(OK_Kit kit)
  {
+  if (gptPage) {GPTPage(kit);return;}
   if (airPage) {AirPage(kit);return;}
   OK_Orders ai=kit.orders;
   Line("FRIENDLY AI     /     "+ai.nearby.Count().ToString(),1078,ControlY(1),308,18,GREEN,true);
@@ -439,6 +488,7 @@ class OK_Panel
   }
   Control(49,"Vehicle gunner assist","",ai.watch.enabled,16);
   gunnerStatus=Line(ai.watch.Status(),1078,ControlY(17),308,17,MUTED);
+  Choice(18,940,ai.gpt.side>=0,"GPT squad   /   Friendly or enemy   >",1078,308);
  }
 
  protected void Picture(OK_Stock list, int entry, int x, int y,int scale=1)
@@ -790,7 +840,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.30     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.31     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -985,6 +1035,21 @@ class OK_Panel
    return;
   }
   if (!click || action<=0) return;
+  if (action>=940 && action<=943)
+  {
+   if (kit.tab!=2 || !kit.Local()) return;
+   if (action==940)
+   {
+    gptPage=!gptPage;
+    airPage=false;
+    if (!gptPage) kit.orders.Refresh(kit.player);
+   }
+   else if (action==943) kit.orders.gpt.Stop();
+   else kit.orders.gpt.Start(kit,action-941);
+   kit.messageTime=0;
+   Draw(kit);
+   return;
+  }
   if (action==682 || action==683) {kit.streets.Change(kit,action==683);return;}
   if (action==681) {kit.air.BeginMap(kit);return;}
   if (action==670)
@@ -997,7 +1062,7 @@ class OK_Panel
    Draw(kit);
    return;
   }
-  if (action>=671 && action<=680) {kit.air.Command(kit,action);return;}
+  if ((action>=671 && action<=680) || (action>=684 && action<=686)) {kit.air.Command(kit,action);return;}
   if (action==FILL_BAG) {kit.batch.Begin(kit);return;}
   if (action==FILL_CANCEL && kit.batch.Active()) {kit.batch.Finish(kit,"Stopped");return;}
   if (action>=SORT_BUTTON && action<=SORT_BUTTON+OK_Stock.PACK_ORDER)
@@ -1014,6 +1079,7 @@ class OK_Panel
   if ((action>=30 && action<=33) || action==46)
   {
    airPage=false;
+   gptPage=false;
    kit.air.confirm=false;
    kit.tab=action-30;
    if (action==46) kit.tab=4;
@@ -1030,10 +1096,10 @@ class OK_Panel
    list.packs.SetAll(kit,action==PACK_ENABLE_ALL);
    return;
   }
-  if (action>=PACK_TOGGLE && action<PACK_VIEW) {list.packs.Toggle(kit,action-PACK_TOGGLE);return;}
-  if (action>=PACK_VIEW)
+  if (action>=PACK_TOGGLE && action<PACK_TOGGLE+PACK_ROWS) {list.packs.Toggle(kit,modPage*PACK_ROWS+action-PACK_TOGGLE);return;}
+  if (action>=PACK_VIEW && action<PACK_VIEW+PACK_ROWS)
   {
-   list.packFilter=action-PACK_VIEW;
+   list.packFilter=modPage*PACK_ROWS+action-PACK_VIEW;
    list.query="";
    list.group=0;
    list.Filter();

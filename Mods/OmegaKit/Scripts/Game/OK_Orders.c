@@ -2,6 +2,7 @@
 class OK_Orders
 {
  ref OK_GunnerWatch watch=new OK_GunnerWatch();
+ ref OK_GPT gpt=new OK_GPT();
  SCR_ChimeraCharacter selected;
  ref array<SCR_ChimeraCharacter> nearby={};
  ref array<BaseCompartmentSlot> seats={};
@@ -17,7 +18,7 @@ class OK_Orders
 
  protected bool Friendly(ChimeraCharacter player,SCR_ChimeraCharacter ch)
  {
-  if (!ch || ch==player || !ch.GetAIControlComponent() || !ch.GetCharacterController()) return false;
+  if (!ch || ch==player || gpt.Owns(ch) || !ch.GetAIControlComponent() || !ch.GetCharacterController()) return false;
   if (ch.GetCharacterController().GetLifeState()!=ECharacterLifeState.ALIVE) return false;
   SCR_ChimeraCharacter me=SCR_ChimeraCharacter.Cast(player);
   if (!me || !me.GetFaction() || ch.GetFaction()!=me.GetFaction()) return false;
@@ -168,6 +169,7 @@ class OK_Orders
 
  void Clear()
  {
+  gpt.Stop();
   watch.Clear();
   gatherTime=0;
   gathered.Clear();
@@ -289,6 +291,7 @@ class OK_Orders
  // Only pick up late groups near the original call, once per group.
  void Update(OK_Kit kit,float dt)
  {
+  gpt.Update(kit,dt);
   watch.Update(Ride(kit.player),kit.player,dt);
   if (gatherTime<=0) return;
   gatherTime-=dt;

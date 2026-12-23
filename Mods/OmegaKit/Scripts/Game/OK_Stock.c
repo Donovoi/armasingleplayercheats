@@ -107,6 +107,8 @@ class OK_Stock
   OK_WorldCatalog.Load(this);
   OK_Additional.Load(this);
   OK_PackCatalog.Load(this,packs);
+  LoadWorkshopItems();
+  source="";
   packIndex=-1;
   LoadExtra();
   counts.Resize(tabs.Count());
@@ -120,6 +122,44 @@ class OK_Stock
    if (entry >= 0) featured.Insert(entry);
   }
   Filter();
+ }
+
+ // Local references only. A hidden or unmounted pack cannot contribute items.
+ protected void LoadWorkshopItems()
+ {
+  string path="$profile:OmegaWorkshopItems.txt";
+  if (!FileIO.FileExists(path)) return;
+  FileHandle file=FileIO.OpenFile(path,FileMode.READ);
+  if (!file) return;
+  string row;
+  int previous=-1;
+  while (file.ReadLine(row)>=0)
+  {
+   row.TrimInPlace();
+   array<string> fields={};
+   row.Split("|",fields,false);
+   if (fields.Count()!=6 || fields[3].IsEmpty()) continue;
+   int index=packs.ids.Find(fields[0]);
+   if (index<packs.catalogCount || !packs.Visible(index)) continue;
+   int category=fields[1].ToInt();
+   if (category<0 || category>10 || fields[2].IsEmpty()) continue;
+   string item=fields[4];
+   if (!item.StartsWith("{") || item.IndexOf("}")!=17 || !item.EndsWith(".et") || item.Contains("..") || item.Contains(":")) continue;
+   ResourceName prefab=item;
+   if (items.Contains(prefab) || !OK_Packs.Permitted(null,prefab)) continue;
+   if (index!=previous || sectionName!=fields[2] || kind!=category)
+   {
+    previous=index;
+    packIndex=index;
+    source=packs.names[index];
+    Section(fields[2],category);
+   }
+   string art=fields[5];
+   if (art.StartsWith("{") && art.IndexOf("}")==17 && art.EndsWith(".edds") && !art.Contains("..") && !art.Contains(":"))
+    Add(fields[3],prefab,art);
+   else Add(fields[3],prefab);
+  }
+  file.Close();
  }
 
  // Optional additional inventory prefabs from other installed local content.

@@ -58,183 +58,29 @@ class OK_AirMark
  }
 }
 
-// The helicopter is a single, kit-owned support actor. It uses a scripted
-// orbit and native tracer rounds, without adding an AI group to the mission.
+// The optional OmegaAirCrew addon implements these orders with DarcChopper.
+// Keep the base kit and its map/strike controls usable without Workshop mods.
 class OK_Gunship
 {
  Vehicle craft;
- string name;
- protected ref OK_AirMark mark;
- protected float angle,cooldown,scan;
- protected int burst,passes;
- protected SCR_ChimeraCharacter enemy;
- protected vector centre;
+ string name,problem;
+ int crewCount;
 
- protected bool Occupied()
+ bool Available() {return false;}
+ bool Deploy(OK_Kit kit,OK_AirMark area,int role=0)
  {
-  if (!craft) return false;
-  SCR_BaseCompartmentManagerComponent seats=SCR_BaseCompartmentManagerComponent.Cast(craft.FindComponent(SCR_BaseCompartmentManagerComponent));
-  return seats && seats.GetOccupantCount()>0;
+  problem="Enable DarcChopper in Mods and relaunch";
+  return false;
  }
+ void Recall() {}
+ void Update(OK_Kit kit,float dt) {}
 
- void Recall(bool remove=true)
+ string Status()
  {
-  if (craft && !craft.IsDeleted())
-  {
-   if (craft.GetPhysics()) craft.GetPhysics().EnableGravity(true);
-   if (remove && !Occupied()) SCR_EntityHelper.DeleteEntityAndChildren(craft);
-  }
-  craft=null;
-  enemy=null;
-  mark=null;
-  name="";
- }
-
- bool Deploy(OK_Kit kit,OK_AirMark area)
- {
-  if (craft && Occupied()) {Recall(false);return false;}
-  mark=area;
-  centre=kit.player.GetOrigin();
-  if (mark) centre=mark.point;
-  enemy=null;
-  passes=0;
-  burst=0;
-  cooldown=1;
-  scan=0;
-  if (craft) return true;
-  angle=0;
-  int id=kit.stock.labels.Find("AH-64D Apache");
-  if (id<0) id=kit.stock.labels.Find("UH1H armed gunship HE");
-  if (id<0) return false;
-  Resource prefab=Resource.Load(kit.stock.items[id]);
-  if (!prefab || !prefab.IsValid()) return false;
-  EntitySpawnParams params=new EntitySpawnParams();
-  params.TransformMode=ETransformMode.WORLD;
-  params.Transform[3]=Orbit();
-  IEntity fresh=GetGame().SpawnEntityPrefab(prefab,kit.player.GetWorld(),params);
-  craft=Vehicle.Cast(fresh);
-  if (!craft || !craft.GetPhysics())
-  {
-   if (fresh) SCR_EntityHelper.DeleteEntityAndChildren(fresh);
-   craft=null;
-   return false;
-  }
-  name=kit.stock.labels[id];
-  SCR_ChimeraCharacter pilot=SCR_ChimeraCharacter.Cast(kit.player);
-  FactionAffiliationComponent faction=FactionAffiliationComponent.Cast(craft.FindComponent(FactionAffiliationComponent));
-  if (pilot && faction) faction.SetAffiliatedFaction(pilot.GetFaction());
-  OK_Support.StockVehicle(craft);
-  HelicopterControllerComponent engine=HelicopterControllerComponent.Cast(craft.FindComponent(HelicopterControllerComponent));
-  if (engine) engine.ForceStartEngine();
-  craft.GetPhysics().EnableGravity(false);
-  return true;
- }
-
- protected vector Orbit()
- {
-  vector pos=centre+Vector(Math.Cos(angle)*115,0,Math.Sin(angle)*115);
-  vector ahead=centre+Vector(Math.Cos(angle+0.45)*115,0,Math.Sin(angle+0.45)*115);
-  BaseWorld world=GetGame().GetWorld();
-  pos[1]=Math.Max(centre[1],Math.Max(world.GetSurfaceY(pos[0],pos[2]),world.GetSurfaceY(ahead[0],ahead[2])))+95;
-  return pos;
- }
-
- protected bool Hostile(SCR_ChimeraCharacter unit,Faction side)
- {
-  if (!unit || unit.IsDeleted() || !side || !unit.GetFaction() || !side.IsFactionEnemy(unit.GetFaction())) return false;
-  return unit.GetCharacterController() && unit.GetCharacterController().GetLifeState()==ECharacterLifeState.ALIVE && vector.DistanceSq(unit.GetOrigin(),centre)<22500;
- }
-
- protected bool ClearShot(vector start,vector end,IEntity subject)
- {
-  TraceParam ray=new TraceParam();
-  ray.Start=start;
-  ray.End=end;
-  ray.Exclude=craft;
-  ray.Flags=TraceFlags.WORLD | TraceFlags.ENTS;
-  ray.LayerMask=EPhysicsLayerPresets.Projectile;
-  float t=GetGame().GetWorld().TraceMove(ray,null);
-  if (t>=1) return true;
-  if (subject && ray.TraceEnt && (ray.TraceEnt==subject || ray.TraceEnt.GetRootParent()==subject)) return true;
-  return !subject && vector.Distance(start,end)*(1-t)<0.75;
- }
-
- protected void Engage(OK_Kit kit,float dt)
- {
-  cooldown-=dt;
-  scan-=dt;
-  if (cooldown>0) return;
-  SCR_ChimeraCharacter me=SCR_ChimeraCharacter.Cast(kit.player);
-  if (!me || !me.GetFaction()) return;
-  Faction side=me.GetFaction();
-  vector start=craft.GetOrigin()-vector.Up*3;
-  if (vector.DistanceSq(start,centre)>135000) return;
-  vector point;
-  IEntity victim;
-  // A marked prop or patch of ground receives two short passes.
-  // Afterwards, keep covering the area against hostile infantry.
-  if (mark && passes<2 && !ChimeraCharacter.Cast(mark.subject))
-  {
-   point=mark.point;
-   victim=mark.subject;
-  }
-  else
-  {
-   if (scan<=0)
-   {
-    scan=0.55;
-    enemy=null;
-    float best=22500;
-    foreach (SCR_ChimeraCharacter unit : OK_Support.soldiers)
-    {
-     if (!Hostile(unit,side)) continue;
-     float d=vector.DistanceSq(unit.GetOrigin(),centre);
-     if (d>=best || !ClearShot(start,unit.EyePosition()-vector.Up*0.24,unit)) continue;
-     best=d;
-     enemy=unit;
-    }
-   }
-   if (!Hostile(enemy,side)) return;
-   victim=enemy;
-   point=enemy.EyePosition()-vector.Up*0.24;
-  }
-  if (vector.Distance(point,me.GetOrigin())<6 || !ClearShot(start,point,victim)) {cooldown=0.25;return;}
-  cooldown=0.105;
-  if (!OK_AirSupport.Launch(me,craft,start,point,false)) {cooldown=1;return;}
-  if (++burst>=7) {burst=0;passes++;cooldown=1.15;}
- }
-
- void Update(OK_Kit kit,float dt)
- {
-  if (!craft) {if (!name.IsEmpty()) Recall(false);return;}
-  Physics body=craft.GetPhysics();
-  DamageManagerComponent dm=DamageManagerComponent.Cast(craft.FindComponent(DamageManagerComponent));
-  if (!body || craft.IsDeleted() || Occupied() || (dm && dm.IsDestroyed()))
-  {
-   Recall(false);
-   kit.Notice("Gunship off station");
-   return;
-  }
-  if (mark && !mark.Refresh()) mark.Set(centre,null,"Last position");
-  if (mark) centre=mark.point;
-  else centre=kit.player.GetOrigin();
-  angle+=0.21*dt;
-  vector goal=Orbit();
-  vector pos=craft.GetOrigin();
-  vector speed=(goal-pos)*2;
-  if (speed.Length()>65) speed=speed.Normalized()*65;
-  vector forward=centre-pos;
-  forward[1]=0;
-  if (forward.LengthSq()>1)
-  {
-   vector pose[4];
-   Math3D.DirectionAndUpMatrix(forward.Normalized(),vector.Up,pose);
-   pose[3]=pos;
-   craft.SetWorldTransform(pose);
-  }
-  body.SetAngularVelocity(vector.Zero);
-  body.SetVelocity(speed);
-  Engage(kit,dt);
+  if (!Available()) return "Enable DarcChopper in Mods";
+  if (!craft) return "Standby";
+  if (crewCount==0) return name+"  /  Boarding";
+  return name+"  /  "+crewCount.ToString()+" crew";
  }
 }
 
@@ -415,6 +261,8 @@ class OK_AirSupport
 {
  ref OK_StrikeAudio sound=new OK_StrikeAudio();
  ref OK_Gunship helo=new OK_Gunship();
+ ref OK_Gunship friendly=new OK_Gunship();
+ ref OK_Gunship hostile=new OK_Gunship();
  ref array<ref OK_Fallout> zones={};
  ref OK_AirMark preview,request;
  bool confirm,nuclear;
@@ -521,6 +369,8 @@ class OK_AirSupport
  {
   sound.Stop();
   helo.Recall();
+  friendly.Recall();
+  hostile.Recall();
   sightMark=null;
   picking=false;
   closingMap=false;
@@ -537,11 +387,10 @@ class OK_AirSupport
   if (!preview.Acquire(kit)) preview=null;
  }
 
- static bool Launch(ChimeraCharacter me,IEntity source,vector from,vector to,bool explosive)
+ protected bool ReleaseShell(ChimeraCharacter me,vector from,vector to)
  {
-  if (!me || !source || RplSession.Mode()!=RplMode.None || Replication.IsRunning()) return false;
-  ResourceName ammo="{9CCBDD2ACB73FFA9}Prefabs/Weapons/Ammo/Ammo_762x51_Tracer_M62.et";
-  if (explosive) ammo="{38BAE094333E31BF}Prefabs/Weapons/Ammo/Ammo_Shell_81mm_HE_M821.et";
+  if (!me || RplSession.Mode()!=RplMode.None || Replication.IsRunning()) return false;
+  ResourceName ammo="{38BAE094333E31BF}Prefabs/Weapons/Ammo/Ammo_Shell_81mm_HE_M821.et";
   Resource prefab=Resource.Load(ammo);
   if (!prefab || !prefab.IsValid()) return false;
   EntitySpawnParams params=new EntitySpawnParams();
@@ -555,7 +404,7 @@ class OK_AirSupport
   if (!fresh) return false;
   ProjectileMoveComponent move=ProjectileMoveComponent.Cast(fresh.FindComponent(ProjectileMoveComponent));
   if (!move) {SCR_EntityHelper.DeleteEntityAndChildren(fresh);return false;}
-  move.Launch(forward,vector.Zero,1,fresh,me,source,null,null);
+  move.Launch(forward,vector.Zero,1,fresh,me,me,null,null);
   return true;
  }
 
@@ -564,7 +413,7 @@ class OK_AirSupport
   if (!mark || !mark.Refresh()) return false;
   if (!special && vector.Distance(mark.point,kit.player.GetOrigin())<35) return false;
   if (!mark.subject) return true;
-  if (mark.subject==kit.player || mark.subject==helo.craft || mark.subject==kit.field.VehicleOf(kit.player)) return false;
+  if (mark.subject==kit.player || mark.subject==helo.craft || mark.subject==friendly.craft || mark.subject==kit.field.VehicleOf(kit.player)) return false;
   SCR_ChimeraCharacter me=SCR_ChimeraCharacter.Cast(kit.player);
   if (!me || !me.GetFaction()) return false;
   FactionAffiliationComponent affiliation=FactionAffiliationComponent.Cast(mark.subject.FindComponent(FactionAffiliationComponent));
@@ -595,6 +444,24 @@ class OK_AirSupport
   return string.Format("Fallout    /    %1 m away    /    %2 s",Math.Round(best-OK_Fallout.RANGE),Math.Ceil(nearest.remaining));
  }
 
+ // Patrols hold the designated area. Only the close support flight follows.
+ protected void Patrol(OK_Kit kit,OK_Gunship unit,int role)
+ {
+  string side="Friendly";
+  if (role==2) side="Hostile";
+  if (unit.craft)
+  {
+   unit.Recall();
+   kit.Notice(side+" patrol recalled");
+  }
+  else
+  {
+   if (preview && !preview.Refresh()) {kit.Notice("Mark expired    /    Choose another area");return;}
+   if (unit.Deploy(kit,preview,role)) kit.Notice(side+" patrol    /    "+unit.name);
+   else kit.Notice(unit.problem);
+  }
+ }
+
  void Command(OK_Kit kit,int action)
  {
   if (!kit.Local()) return;
@@ -621,11 +488,22 @@ class OK_AirSupport
      area=preview;
     }
     if (helo.Deploy(kit,area)) kit.Notice(helo.name+"    /    In support");
-    else kit.Notice("Gunship unavailable");
+    else kit.Notice(helo.problem);
     return;
    case 675:
     helo.Recall();
     kit.Notice("Gunship recalled");
+    return;
+   case 684:
+    Patrol(kit,friendly,1);
+    return;
+   case 685:
+    Patrol(kit,hostile,2);
+    return;
+   case 686:
+    friendly.Recall();
+    hostile.Recall();
+    kit.Notice("Patrols recalled");
     return;
    case 678:
     if (!request) return;
@@ -678,6 +556,8 @@ class OK_AirSupport
   if (!kit.Local()) return;
   UpdateZones(dt);
   if (helo.craft || !helo.name.IsEmpty()) helo.Update(kit,dt);
+  if (friendly.craft || !friendly.name.IsEmpty()) friendly.Update(kit,dt);
+  if (hostile.craft || !hostile.name.IsEmpty()) hostile.Update(kit,dt);
   if (!request) {sound.Update(dt,null,0);return;}
   countdown-=dt;
   if (!Valid(kit,request,nuclear))
@@ -698,7 +578,7 @@ class OK_AirSupport
    zone.Begin(point,kit.player);
   }
   vector start=point+Vector(6,80,0);
-  bool released=Launch(kit.player,kit.player,start,point,true);
+  bool released=ReleaseShell(kit.player,start,point);
   remaining--;
   countdown=0.28;
   if (remaining>0 && released) return;

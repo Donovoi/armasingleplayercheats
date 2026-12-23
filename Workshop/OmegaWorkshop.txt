@@ -1,0 +1,70 @@
+689EDED542F881AF|AI helicopter crew|631EE12D448D7FCC|Air support
+5994AD5A9F33BE57|Game Master FX||ceo_of_bacon
+59EAA899751805DF|Stun Grenade||ceo_of_bacon
+5AB890B71D748750|M4 Block II and URG-I|5AB301290317994A 5ABD0CB57F7E9EB1|ceo_of_bacon
+5AF6E0F075D79473|M249 Scope Rails||ceo_of_bacon
+5C8AD2767D87626B|Disable Friendly Fire||ceo_of_bacon
+5C9AD9EF76F6B5EA|ZU-23||ceo_of_bacon
+5CE334EA7649C7CC|Game Master Safe Zones||ceo_of_bacon
+5D7344E9777E8883|Beach Ball||ceo_of_bacon
+5DBAB91070DB7992|Blunderbuss||ceo_of_bacon
+5EE2A316699473D1|Third Person Vehicle Only||ceo_of_bacon
+5EE2A8E344EB84B6|Disable Building||ceo_of_bacon
+5EF5347644A2C501|Bacon Weather||ceo_of_bacon
+5F034A1344E6AC40|Clumsy Characters||ceo_of_bacon
+5F2944B7474F043F|Disable Game Master Budgets||ceo_of_bacon
+606B100247F5C709|Bacon Loadout Editor||ceo_of_bacon
+6088A3044B7ECBFD|Keep Gun When Uncon||ceo_of_bacon
+60C365D04BF06456|Bacon Photo Props||ceo_of_bacon
+60CC94C046837439|Game Master Copy Paste||ceo_of_bacon
+60DCBC196B6C9667|More Damage||ceo_of_bacon
+61C94A1E4456B722|Frying Pan||ceo_of_bacon
+61D9339A48223430|Claymore Bayonet||ceo_of_bacon
+622120A5448725E3|Bacon Zombies||ceo_of_bacon
+622CD3A9533E4430|ar_flatgrass||ceo_of_bacon
+628B48364AFD286C|GM Editable Intel||ceo_of_bacon
+630CF0464C5F6E0B|Big Range Antenna||ceo_of_bacon
+645AAE6848D75398|Everything Arsenal||ceo_of_bacon
+650B063847949121|AggressiveGarbageSystem||ceo_of_bacon
+65DC97E85035D7BE|Bacon Camera Shake||ceo_of_bacon
+68A8AA174952D233|Rubber Duckie Prop||ceo_of_bacon
+6A9E83CE4B5A2F7D|Persist Editor Attributes||ceo_of_bacon
+5B2E2C68B6C88874|Dark Raider Vehicle Pack|5AAF6D5352E5FCAB 5B02128D896F7DE8 5C721177A220B42F 629B2BA37EFFD577 5E389BB9F58B79A6|TheSpaceStrider
+5C424C45BB14BC8A|3rd Ranger Vehicle Pack|5AAF6D5352E5FCAB 5B02128D896F7DE8 5C721177A220B42F 629B2BA37EFFD577 5E389BB9F58B79A6|TheSpaceStrider
+5C822ED58257DD56|1st Ranger Vehicle Pack|5AAF6D5352E5FCAB 5B02128D896F7DE8 629B2BA37EFFD577 5E389BB9F58B79A6|TheSpaceStrider
+632C2B734029A75B|WinterVehicles|6088438E8ED8BB2A|TheSpaceStrider
+5614E482BF83E310|Sample Mod - New Car||Vehicles
+59674C21AA886D57|BetterMuzzleFlashes||Effects
+5A78300A9F2D7A65|HMAS Adelaide||Props
+5B1CD0C293D38C98|ZBK||Structures
+4011137F1A614505|Arma Scandinavian Objects||Props
+6CB9E48D34A01F78|Interactive House Lights||Structures
+59B70A5A19E9B51E|Vergys Custom Clothing||Characters
+5614E48126E3ADF2|Sample Mod - New Faction||Misc
+5966D11A1A257FC3|CS Forces||Characters
+5C9758250C8C56F1|Bon Action Animations||Systems
+5614E48144F30A55|Sample Mod - New Character||Characters
+597491A7AFEE471B|dog_Gear||Characters
+6B141E9C877B49AF|SHS Sins of the clan||Animals
+6B1AA460DFAFAD75|FELIXISCOCOLL AND OSAMEWSM||Animals
+6AF327EB985FEEA3|Ghost K9||Animals
+6ADE79109FB6A010|Ghost Captura||Animals
+D4A3CE0F93CC0D91|Everon Expanded by kex||Compositions
+627C289A75AFE852|Vietnam Jungle Asset Pack||Vegetation
+6AEB2761B0E507BD|MMHs Realistic Trees||Vegetation
+6AE154B835197EE7|GM Copy Paste||Vegetation
+5614E48153A5B50D|Sample Mod - New Prop||Props
+5141B9BD41DA43A2|FORTIX Patches||Props
+6F2120FA90702C01|Lootable First Aid Cabinets||Props
+6F2120FA90701C01|Interactive Washing Machine||Props
+CEF6B32B8A898973|BUSHWAR Mk III Compass||Props
+596AD9853A205238|Wz 123 Pantera||Compositions
+6B2AD6725E657A37|MI-26 W.I.P||Compositions
+6B2A1964F5D6BA82|PavsProps&Comps||Compositions
+5614E482B37103E5|Sample Mod - Modded Script||Misc
+5964E0B3BB7410CE|Game Master Enhanced||Systems
+59BA048FA618471A|Shrapnel 2.1||Effects
+6B2B342DB8554D2A|Helicopter Shake by Awenzj||Effects
+6B2B359EF04B2B41|Color Filter by Awenzj||Effects
+5965550F24A0C152|Where Am I||Misc
+5978F798A5FB3F78|BetterAmmo|59BA048FA618471A 1337C0DE5DABBEEF BADC0DEDABBEDA5E 595F2BF2F44836FB|Misc

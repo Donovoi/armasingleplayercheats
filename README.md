@@ -1,4 +1,4 @@
-# Omega Kit 3.30
+# Omega Kit 3.31
 
 An offline Arma Reforger add-on for Operation Omega and other single-player scenarios on Windows. The first page contains a mix of weapons, vehicles, equipment, crates, infantry and teams. The catalog uses your installed game's resources.
 
@@ -215,6 +215,14 @@ These are local limits. The kit gradually adds civilian AI and assigns destinati
 
 Switch back to **Off** to remove that category of kit-created traffic. Mission-owned civilians and cars stay in place. Cars occupied by a passenger outside the traffic system are left behind.
 
+### GPT squad
+
+Choose **F8 → Orders → GPT squad** in a solo scenario. Pick **GPT friendly** to bring in two riflemen from your faction or **GPT opponent** for a hostile pair. Turn **Invisible to AI** off for an opponent. The first valid reply deploys the group. Watch **Command link** for the current order. **Stop and dismiss squad** removes the pair and ends requests. Changing sides replaces the previous group.
+
+This optional feature uses the signed-in Codex desktop app on Windows and consumes Codex usage. The launcher starts a local helper using the Codex Python runtime or the Windows Python 3 launcher. The helper waits for a new squad request and exits with the game. A decision can be requested every 20 seconds while the squad is enabled. Eight numbers describe the side, group size, distances to the player and nearest threat, whether the player is in a vehicle or visible, new injuries and the previous order. The helper sends those numbers and a fixed prompt to Codex. It captures no screenshots or microphone input.
+
+Codex can choose advance, hold, flank left or right, or fall back. Reforger controls pathfinding, aiming and firing. If a reply fails or the request times out after 45 seconds, the kit dismisses the squad. Restart from F8 after checking your Codex sign-in. No VM or additional Steam account is needed.
+
 ### Air support
 
 Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. When no strike is pending, this opens the game map. Pan and zoom, then **click** or press **F9** to mark a fixed location. The green ring shows the 35 m HE exclusion distance, red the 250 m nuclear blast and amber the 400 m radiation zone. Marking a point opens the orders page. Choose a strike or **Cover mark** there. Use **Choose on map** to adjust the mark.
@@ -224,7 +232,8 @@ While picking, **F6** selects the saved pin, **F7** selects the pre-map aim poin
 The radio acknowledges an order or cancellation. One aircraft pass plays on final approach. The kit uses the installed Driftusy jet audio, then tries ACM's standalone sample or the base game's turbine sound if needed. The flyby is an audio effect.
 
 - **HE strike** sends three explosive rounds from overhead after three seconds. The release point follows a moving mark. The rounds can hit cover. A friendly mark or a mark within 35 m is refused. **Abort strike** cancels pending releases.
-- **Cover mark** calls an attack helicopter to orbit the selected area. **Cover me** follows you. The kit uses an AH-64D Apache when available and an armed UH-1H otherwise. A scripted pilot fires bursts at visible hostile infantry within 150 m of the centre. A marked object or patch of ground receives two bursts first. Retasking directs the same aircraft. **Recall helicopter** removes the empty support aircraft.
+- **Cover mark** sends an armed AI helicopter to the selected area. **Cover me** lets the same helicopter follow you. **Recall helicopter** dismisses that flight. Patrols are independent. Turn **Friendly** or **Hostile** on to fly over the mark or the current area. Turn one off or use **Recall both patrols**.
+- Select **AI helicopter crew** under **F8 → Mods**, then relaunch. This requires [DarcChopper](https://reforger.armaplatform.com/workshop/689EDED542F881AF) and [DarcCore](https://reforger.armaplatform.com/workshop/631EE12D448D7FCC). The launcher adds OmegaAirCrew automatically. US units use armed UH-1Hs. FIA and USSR units use armed Mi-8s. The scenario must define a matching friendly or hostile faction. Allow a few seconds for pilots and gunners to board. DarcChopper controls flight, and the crew and vehicle weapons engage contacts. Visibility, geometry, ammo and faction relations affect firing.
 - **Nuclear** requires a second click to confirm. You have eight seconds to abort. **F9** shows a red 250 m blast circle and an amber 400 m radiation zone. The blast can destroy damageable units, vehicles and mission objects on any side. Indestructible scenery can remain. Radiation damages unprotected characters every two seconds for ten minutes of game time. God mode and faction protection still apply. Up to three zones can be active. **Clear radiation** ends all active zones. Zones are local to this session.
 
 These are fictional effects for offline scenarios. A strike can fail a mission. Save before testing it near objectives.
@@ -268,13 +277,15 @@ These are gameplay settings. A clear shot can still miss. Standard guns on other
 
 ### Mods
 
+The [Workshop list](Workshop/OmegaWorkshop.txt) contains IDs, names, required add-ons and sources. [Item references](Workshop/OmegaWorkshopItems.txt) point to prefab resources inside installed packs. The launcher seeds these files in the kit profile on first use. No third-party mod files are distributed. Game modes, scenery and settings packs can be ready without a green item count. Try changes separately before combining gameplay mods.
+
 Arma can mount Rally data in Combat Ops even when you do not own the expansion. **DLC** on the Rally row means it is unavailable. With all 35 Workshop packs and no Rally licence, expect 4,748 entries before custom additions. The kit checks permissions before issuing or placing content. It leaves existing saves and Arma's ownership checks alone. If an older save already contains restricted gear, press **Esc**, stand on foot and open **F8 → Mods → page 3 → Drop restricted Rally gear from bag**. This places loose, restricted Rally clothing from the equipped backpack in Vicinity. Worn items, other containers and clothing with contents stay put. Take off restricted items manually and empty their pockets first. You can also swap backpacks on foot and take back only the items you need.
 
 Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles. Try **SIG NGSW** for the M7 and M250, **Redline UH-60** for helicopter variants or **WCS T-72** for tanks. The selection draws on the in-game Workshop popularity list and individual weapon and vehicle searches. It includes older packs that still load in the tested combination.
 
 1. Open **F8 → Mods**. Use the arrows or scroll over the right panel to change pages.
-2. Click **Enable all** to select every installed pack across all pages. Packs with missing dependencies or an unowned Rally DLC are skipped. **Disable all** clears all optional selections, including Rally. The base kit stays on. You can still click a single pack name to change your selection.
-3. Check the selected and visible counts. Selected packs are saved for the next launch. Visible packs are ready to browse now. Exit Reforger and start Omega Kit again to finish loading or unloading packs.
+2. Click **Enable catalog** to select the installed original packs with their dependencies. Rally requires ownership. Additional Workshop mods start on page four. Choose these individually, as some replace gameplay rules, change visuals or add scenarios. **Disable all** clears both sets. The base kit stays on.
+3. Check the selected and ready counts. Selected packs are saved for the next launch. Visible packs are ready to browse now. Exit Reforger and start Omega Kit again to finish loading or unloading packs.
 4. Click a green number to browse that pack. Search within it using terms like `marsoc team` or `rifleman summer`. Click **Clear** or a category to leave the pack filter.
 
 A loaded pack’s entries can be hidden or shown immediately. The next launch applies changes to the loaded add-ons. A dependency may stay loaded while another pack needs it. Keep the same packs enabled when resuming a save that uses them. Make a separate save before changing your selection.
@@ -410,7 +421,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.30.zip
+python tools/build.py --zip Omega-Kit-3.31.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

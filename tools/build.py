@@ -70,6 +70,8 @@ flight_ids.update({'Prefabs/F35':0x33E1B865D947DF85,
 flight_ids.update({'Missions':0x34CC4294D4DEBEAD,
                    'Missions/OmegaSkywatch.conf':0x72EF9596CA7BD820})
 build_index(flight,flight_ids)
+aircrew=root/'Mods/OmegaAirCrew'
+build_index(aircrew,{k:ids[k] for k in ('','Scripts','Scripts/Game')})
 rescue=root/'Mods/OmegaRescue'
 build_index(rescue,{k:ids[k] for k in ('','Scripts','Scripts/Game')})
 atlas=root/'Mods/OmegaAtlas'
@@ -283,6 +285,35 @@ if '--validate-packs' in sys.argv:
             pos=db.find(struct.pack('<I',len(token))+token)
             assert pos>=0 and struct.unpack_from('<Q',db,pos+4+len(token)+6)[0]==int(guid,16),path
         print(f'{addon.name}: {len(expected)} references verified.')
+# The optional lists contain Workshop IDs and resource references only.
+workshop={}
+for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
+    key,label,needs_line,source=row.split('|')
+    assert key not in workshop and key not in ids_enabled and label and source
+    for value in [key,*needs_line.split()]:
+        assert re.fullmatch('[A-F0-9]{16}',value) and not value.startswith('72EF9596CA7BD8')
+    assert key not in needs_line.split()
+    workshop[key]=[]
+assert '689EDED542F881AF' in workshop
+for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').splitlines():
+    key,kind,category,name,prefab,image=row.split('|')
+    assert key in workshop and name and category and 0<=int(kind)<=10
+    for resource,ext in ((prefab,'.et'),(image,'.edds')):
+        if resource=='-' and ext=='.edds': continue
+        assert re.match(r'^\{[A-F0-9]{16}\}',resource) and resource.endswith(ext)
+        assert not any(x in resource for x in ('..',':',chr(92)))
+        workshop[key].append(resource)
+if '--validate-packs' in sys.argv:
+    for key,resources in workshop.items():
+        match=list(folder.glob('*_'+key))
+        assert len(match)==1, key
+        if not resources: continue
+        db=(match[0]/'resourceDatabase.rdb').read_bytes()
+        for resource in resources:
+            token=resource[18:].encode()+b'\0'
+            pos=db.find(struct.pack('<I',len(token))+token)
+            assert pos>=0 and struct.unpack_from('<Q',db,pos+10+len(token))[0]==int(resource[1:17],16),resource
+print(f'{len(workshop)} Workshop choices and {sum(map(len,workshop.values()))} optional references.')
 conf=(mod/'Configs/System/chimeraInputCommon.conf').read_text()
 bindings=set(re.findall(r'Action (OK_\w+) \{',conf))
 mouse_actions=set(re.findall(r'GetActionTriggered\("(OK_Mouse\d+)"\)',allcode))
@@ -313,17 +344,20 @@ print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes 
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
+        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt'):
+            archive.write(root/'Workshop'/index, 'Omega Kit 3.31/Workshop/'+index)
+        archive.write(root/'tools/omega_gpt.py','Omega Kit 3.31/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:
-            archive.write(asset,'Omega Kit 3.30/Earth/'+asset.name)
-        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(rescue.rglob('*')),*sorted(atlas.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.30/'+f.relative_to(root).as_posix())
+            archive.write(asset,'Omega Kit 3.31/Earth/'+asset.name)
+        for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(rescue.rglob('*')),*sorted(aircrew.rglob('*')),*sorted(atlas.rglob('*'))]:
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.31/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for f in (atlas/'Worlds/Atlas/.Data').iterdir():
             if f.suffix in ('.ttile','.edds'):
-                assert archive.read('Omega Kit 3.30/'+f.relative_to(root).as_posix())==f.read_bytes()
+                assert archive.read('Omega Kit 3.31/'+f.relative_to(root).as_posix())==f.read_bytes()
         for asset in assets:
-            assert archive.read('Omega Kit 3.30/Earth/'+asset.name)==asset.read_bytes()
-        for addon in (mod,sight,campaign,barrett,flight,rescue,atlas):
-            assert f'Omega Kit 3.30/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert archive.read('Omega Kit 3.31/Earth/'+asset.name)==asset.read_bytes()
+        for addon in (mod,sight,campaign,barrett,flight,rescue,aircrew,atlas):
+            assert f'Omega Kit 3.31/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

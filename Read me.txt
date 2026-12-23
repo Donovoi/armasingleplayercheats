@@ -1,4 +1,4 @@
-OMEGA KIT 3.30    /    Arma Reforger for Windows
+OMEGA KIT 3.31    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -368,6 +368,20 @@ off. Routes need nearby roads, AI navigation and free space. Atlas
 has no road network. Cars can queue or stall. Off removes the kit's
 population and leaves mission vehicles and cars carrying others alone.
 
+GPT SQUAD
+
+F8 > Orders > GPT squad. Pick GPT friendly or GPT opponent. Disable
+Invisible to AI for an opponent. Two riflemen deploy when the first
+valid decision arrives. Check Command link to see what they are doing.
+Stop and dismiss squad removes them and stops future requests.
+
+The optional helper uses the signed-in Windows Codex app and your Codex
+allowance. Every 20 seconds it can send eight numbers about the squad,
+distances, visibility, vehicle, injuries and last order. GPT chooses
+advance, hold, flank left or right, or fall back. Arma runs the soldiers.
+A failed response or 45-second timeout dismisses the group. Check your
+Codex sign-in and use the Omega Kit launcher to restart the helper.
+
 AIR SUPPORT
 
 F8 > Orders > Air support opens the map. In the F-35B open Item menu
@@ -384,7 +398,12 @@ radio reply and one flyby. Save before testing near mission objectives.
                      least 35 m away. Abort cancels pending rounds.
   Cover mark         Send the attack helicopter to the marked area.
   Cover me           Bring the same gunship with you. Recall to dismiss.
-                     Uses an AH-64D if loaded, otherwise an armed UH-1H.
+  Friendly / Hostile Start or recall separate patrols over the mark or
+                     your current area. Recall both patrols clears both.
+                     Enable AI helicopter crew in Mods and relaunch.
+                     This requires DarcChopper 689EDED542F881AF and
+                     DarcCore 631EE12D448D7FCC. US crews fly the UH-1H.
+                     FIA and USSR crews fly Mi-8s. Allow time to board.
   Nuclear            Confirm, then allow 8 seconds. Abort before impact.
                      F9 shows the 250 m blast and 400 m radiation zone.
                      All sides are at risk. God mode still applies.
@@ -450,7 +469,9 @@ The gunner can still track a soldier beyond firing range.
 MODS
 
 Open F8 and click Mods. Use the arrows or scroll on the right panel.
-Enable all selects every pack on all pages that has its dependencies.
+Enable catalog selects available packs on pages 1 to 3.
+Select the additional Workshop mods on page 4 onward individually.
+Settings, maps and scenarios can load without a green item count.
 Disable all clears all optional packs. The base kit stays on.
 Click a name to switch just that pack on or off. The selected count is
 saved for next time. The visible count shows what you can browse now.
@@ -519,7 +540,7 @@ characters can spawn. Omega Sight also loads automatically if a selected
 pack needs WCS Armaments. Some variants share a preview picture.
 
 Rally vehicles and gear require both ownership and loaded game data.
-The DLC label means the kit skipped Rally, including for Enable all.
+The DLC label means the kit skipped Rally, including for Enable catalog.
 If a previous save has restricted gear, press Esc to close the prompt.
 On foot use F8 > Mods > page 3 > Drop restricted Rally gear from bag.
 This moves loose restricted Rally clothing to Vicinity. It skips worn

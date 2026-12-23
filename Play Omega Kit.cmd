@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.30 - Arma Reforger
+title Omega Kit 3.31 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -68,12 +68,32 @@ set "ACMFLIGHT="
 set "DRIFTUSY="
 if exist "%PACKS%\" set "MODS=%MODS%,%PACKS%"
 set "CHOICES=%SAVES%\profile\OmegaKitMods.txt"
+set "BASE_SELECTION="
+set "PRESENT=OMEGA_%RANDOM%_%RANDOM%"
+set "OPTIONAL="
 rem Mount the saved selection even when starting a flight. It stays mounted across scenario switches.
 if exist "%CHOICES%" (
   for %%G in (5ABD0CB57F7E9EB1 5AB301290317994A 5CA125536EE7430A 5B3ED33ADA805340 629B2BA37EFFD577 5C721177A220B42F 5B02128D896F7DE8 5D1880C4AD410C14 595F2BF2F44836FB 5D6ABA88F8781C1C 5CF0C3158AB2337E 5B383D4CB27E0D54 5E0AB16BEB16D6A4 5E524E4FEECCA92B 684CE0507D2F8AD2 6A3E76326382FB6A 5CCCC1DFB9C93581 59D64ADD6FC59CBF 5D5A20A8AE33C21E 5C961A93A16EB866 97DD041C5E2A28FB 7CA4A3C1D0F5E201 5AC2954C784671B3 5CA8F34E77DD532C 5AD299F4421F1D6A 5AD6FDAC65418DEA 5CA6BA2F63DE1174 6AFAEDC5936FE7CC 6B1E036CD7AB7C7E 82F0497073CE6269 6B22F4D9CE3EEEDA 6B1F5DC5CE5831C1 6A94CB0D4DB8E511 6A213917891BFA8E 6F35B2C0C0F35B01) do (
-    findstr /L /X /C:"%%G" "%CHOICES%" >nul && call :enable %%G
+    set "OMEGA_BASE_%%G=1"
+    findstr /L /X /C:"%%G" "%CHOICES%" >nul && call :queue %%G
   )
 )
+set "WORKSHOP=%SAVES%\profile\OmegaWorkshop.txt"
+rem Seed portable reference lists once. Never replace a curated local list.
+if not defined CHECK if not exist "%WORKSHOP%" if exist "%~dp0Workshop\OmegaWorkshop.txt" (
+  if not exist "%SAVES%\profile\" mkdir "%SAVES%\profile"
+  if not exist "%SAVES%\profile\OmegaWorkshopItems.txt" copy /B "%~dp0Workshop\OmegaWorkshopItems.txt" "%SAVES%\profile\OmegaWorkshopItems.txt" >nul
+  copy /B "%~dp0Workshop\OmegaWorkshop.txt" "%WORKSHOP%" >nul
+)
+if defined BASE_SELECTION goto scan
+if defined PATROL goto scan
+if not exist "%WORKSHOP%" goto mounted
+if not exist "%CHOICES%" goto mounted
+:scan
+call :workshop
+for %%G in (%BASE_SELECTION%) do call :enable %%G
+if defined OPTIONAL set "LOAD=%LOAD%,%OPTIONAL%"
+:mounted
 if defined PATROL (
   if not defined ACMFLIGHT call :enable 6A213917891BFA8E
   if not defined ACMFLIGHT (
@@ -103,8 +123,20 @@ if defined PATROL if not defined ATLAS echo Loading Skywatch. Choose Fly route o
 if not defined PATROL echo Choose a solo scenario. Press F8 for the kit and F9 for the map.
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD% %EXTRA%
 if errorlevel 1 goto problem
+rem The watcher is idle until the solo player opts in under F8, Orders.
+set "GPTSCRIPT=%~dp0tools\omega_gpt.py"
+if not exist "%GPTSCRIPT%" exit /b 0
+set "GPTPY=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\pythonw.exe"
+if exist "%GPTPY%" (
+  start "" "%GPTPY%" -I "%GPTSCRIPT%" --profile "%SAVES%\profile" --watch
+) else (
+  for %%R in (pyw.exe) do if not "%%~$PATH:R"=="" start "" "%%~$PATH:R" -3 -I "%GPTSCRIPT%" --profile "%SAVES%\profile" --watch
+)
 exit /b 0
 :: Only known IDs reach the command line. Reforger mounts their dependencies.
+:queue
+set "BASE_SELECTION=%BASE_SELECTION% %1"
+exit /b 0
 :enable
 set "NEED="
 set "MISSING="
@@ -152,8 +184,53 @@ set "LOAD=%LOAD%,%1"
 for %%D in (%1 %NEED%) do if /I "%%D"=="629B2BA37EFFD577" set "SIGHT=1"
 exit /b 0
 :check
-for /d %%P in ("%PACKS%\*_%1" "%SAVES%\addons\*_%1") do if exist "%%~fP\*.gproj" if exist "%%~fP\resourceDatabase.rdb" exit /b 0
+if defined %PRESENT%_%1 exit /b 0
 set "MISSING=%1"
+exit /b 0
+rem Read data in PowerShell. No label, folder name or raw manifest field
+rem is ever interpreted by cmd. Only selected hexadecimal IDs can be emitted.
+:workshop
+set "BRIDGE=%~dp0Mods\OmegaAirCrew"
+set "CAMPAIGN_PATH=%~dp0Mods\OmegaCampaign"
+for /f "tokens=1,2 delims==" %%A in ('powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
+  "$ErrorActionPreference='Stop'; $installed=@{}; $selected=@{}; $extra=@(); $sight=$false;" ^
+  "foreach ($root in $env:PACKS,(Join-Path $env:SAVES 'addons')) {" ^
+  " if (![IO.Directory]::Exists($root)) {continue};" ^
+  " foreach ($dir in Get-ChildItem -LiteralPath $root -Directory) {" ^
+  "  if ($dir.Name -cnotmatch '_([A-F0-9]{16})$' -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {continue};" ^
+  "  $id=$Matches[1]; if ($installed.ContainsKey($id)) {$installed[$id]=$false; continue}; $installed[$id]=$false;" ^
+  "  try {" ^
+  "   $projects=@(Get-ChildItem -LiteralPath $dir.FullName -File -Force -Filter '*.gproj');" ^
+  "   if ($projects.Count -ne 1 -or $projects[0].Extension -ne '.gproj' -or $projects[0].Length -gt 1048576) {continue};" ^
+  "   $db=Get-Item -LiteralPath (Join-Path $dir.FullName 'resourceDatabase.rdb') -Force;" ^
+  "   if ($db.PSIsContainer -or ($db.Attributes -band [IO.FileAttributes]::ReparsePoint) -or ($projects[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) {continue};" ^
+  "   $guids=[regex]::Matches([IO.File]::ReadAllText($projects[0].FullName),'(?m)^[ \t]*GUID[ \t]+\x22([A-Fa-f0-9]{16})\x22[ \t]*\r?$');" ^
+  "   $installed[$id]=$guids.Count -eq 1 -and $guids[0].Groups[1].Value -eq $id" ^
+  "  } catch {continue}" ^
+  " }" ^
+  "}; foreach ($id in $installed.Keys) {if ($installed[$id]) {'INSTALLED='+$id}};" ^
+  "if (![IO.File]::Exists($env:CHOICES) -or ![IO.File]::Exists($env:WORKSHOP)) {exit};" ^
+  "foreach ($id in [IO.File]::ReadLines($env:CHOICES)) {if ($id -cmatch '^[A-F0-9]{16}$') {$selected[$id]=$true}};" ^
+  "foreach ($row in [IO.File]::ReadLines($env:WORKSHOP)) {" ^
+  " $f=$row.Split([char]124); if ($f.Count -ne 4 -or !$f[1] -or !$f[3]) {continue}; $id=$f[0];" ^
+  " if ($id -cnotmatch '^[A-F0-9]{16}$' -or $id.StartsWith('72EF9596CA7BD8') -or $id -eq '6566A2D70498DA6B') {continue};" ^
+  " if (!$selected[$id] -or !$installed[$id] -or $extra.Contains($id) -or [Environment]::GetEnvironmentVariable('OMEGA_BASE_'+$id)) {continue};" ^
+  " $deps=$f[2].Split([char[]]' ',[StringSplitOptions]::RemoveEmptyEntries); $ready=$true;" ^
+  " foreach ($dep in $deps) {if ($dep -cnotmatch '^[A-F0-9]{16}$' -or $dep -eq $id -or !$installed[$dep]) {$ready=$false}};" ^
+  " if (!$ready) {continue};" ^
+  " if ($deps -contains '595F2BF2F44836FB') {if (![IO.File]::Exists((Join-Path $env:CAMPAIGN_PATH 'resourceDatabase.rdb'))) {continue}; 'RHS=1'};" ^
+  " if ($deps -contains '5AC2954C784671B3') {'M82=1'};" ^
+  " if ($id -eq '689EDED542F881AF') {" ^
+  "  if (!$installed['631EE12D448D7FCC'] -or ![IO.File]::Exists((Join-Path $env:BRIDGE 'addon.gproj')) -or ![IO.File]::Exists((Join-Path $env:BRIDGE 'resourceDatabase.rdb'))) {continue};" ^
+  "  if (!$extra.Contains('631EE12D448D7FCC')) {$extra+='631EE12D448D7FCC'}; $extra+=$id; $extra+='72EF9596CA7BD829'" ^
+  " } else {$extra+=$id}; if ($deps -contains '629B2BA37EFFD577') {$sight=$true}" ^
+  "}; if ($sight) {'SIGHT=1'}; if ($extra.Count) {'EXTRA='+($extra -join ',')}"') do (
+  if "%%A"=="INSTALLED" set "%PRESENT%_%%B=1"
+  if "%%A"=="SIGHT" set "SIGHT=1"
+  if "%%A"=="RHS" set "CAMPAIGN=1"
+  if "%%A"=="M82" set "BARRETT=1"
+  if "%%A"=="EXTRA" set "OPTIONAL=%%B"
+)
 exit /b 0
 :problem
 if not defined CHECK pause

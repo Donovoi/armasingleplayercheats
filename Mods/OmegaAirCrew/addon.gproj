@@ -1,0 +1,13 @@
+GameProject {
+ ID "OmegaAirCrew"
+ GUID "72EF9596CA7BD829"
+ TITLE "Omega Kit - DarcChopper air support"
+ Dependencies {
+  "689EDED542F881AF"
+  "72EF9596CA7BD813"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+ }
+}
