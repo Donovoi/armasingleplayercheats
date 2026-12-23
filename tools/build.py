@@ -1,6 +1,6 @@
 """Build the small local resource index and verify cross-references. Python 3.10+."""
 from pathlib import Path
-import re, struct, zipfile, sys
+import re, struct, zipfile, sys, shutil, subprocess
 root=Path(__file__).resolve().parents[1]
 mod=root/'Mods/OmegaKit'
 src=mod/'Scripts/Game'
@@ -173,6 +173,33 @@ ids_enabled=re.findall(r'"([A-F0-9]{16})"',packs.split('ids={')[1].split('}')[0]
 assert len(ids_enabled)==len(set(ids_enabled))==optional.count('if (packs.Visible(')
 assert all(f'if (packs.Visible({i})) Pack{i}(stock);' in optional for i in range(len(ids_enabled)))
 launcher=(root/'Play Omega Kit.cmd').read_text()
+# Keep the GitHub quick start and the plain-text Windows copy in sync.
+readme=(root/'README.md').read_text(encoding='utf-8')
+release=re.search(r'^title (Omega Kit [0-9.]+) - ',launcher,re.M).group(1)
+if readme.splitlines()[0]!='# '+release:
+    raise SystemExit('Match the README heading to the launcher version.')
+for link in re.findall(r'\]\(([^)#]+)',readme):
+    if '://' not in link and not (root/link).is_file():
+        raise SystemExit('Broken README link: '+link)
+plain=re.sub(r'^#+ ', '', readme, flags=re.M).replace('**','').replace(chr(96),'')
+plain=re.sub(r'\[([^]]+)\]\(([^)]+)\)',r'\1 (\2)',plain).replace('→','>').replace('·','/')
+text_file=root/'Read me.txt'
+if '--check' in sys.argv:
+    if not text_file.exists() or text_file.read_text(encoding='utf-8')!=plain:
+        raise SystemExit('Run python tools/build.py to refresh Read me.txt.')
+    # Check the pending change, or the latest commit in a clean checkout.
+    if (root/'.git').exists() and shutil.which('git'):
+        def git(*args):
+            return subprocess.check_output(['git',*args],cwd=root).splitlines()
+        changed=git('diff','--name-only','HEAD')+git('ls-files','--others','--exclude-standard')
+        if not changed:
+            changed=git('diff-tree','--root','--no-commit-id','--name-only','-r','HEAD')
+        if changed and b'README.md' not in changed:
+            raise SystemExit('Update README.md with this change, then run python tools/build.py.')
+else:
+    text_file.write_text(plain,encoding='utf-8',newline='\r\n')
+if len(readme.split())>300:
+    print('Consider moving details out of the quick start and into GUIDE.md.')
 assert '72EF9596CA7BD816' in launcher and '629B2BA37EFFD577' in (sight/'addon.gproj').read_text()
 assert '72EF9596CA7BD816' in allcode
 assert '72EF9596CA7BD817' in launcher and '595F2BF2F44836FB' in (campaign/'addon.gproj').read_text()
@@ -357,20 +384,22 @@ print(f'{len(items)} unique entries, {len(bindings)} bindings, {len(rdb)} bytes 
 if '--zip' in sys.argv:
     dest=Path(sys.argv[sys.argv.index('--zip')+1])
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
+        for doc in ('README.md','GUIDE.md','Controls.txt','TESTING.md'):
+            archive.write(root/doc,release+'/'+doc)
         for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt'):
-            archive.write(root/'Workshop'/index, 'Omega Kit 3.32/Workshop/'+index)
-        archive.write(root/'tools/omega_gpt.py','Omega Kit 3.32/tools/omega_gpt.py')
+            archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
+        archive.write(root/'tools/omega_gpt.py',release+'/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:
-            archive.write(asset,'Omega Kit 3.32/Earth/'+asset.name)
+            archive.write(asset,release+'/Earth/'+asset.name)
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(rescue.rglob('*')),*sorted(aircrew.rglob('*')),*sorted(atlas.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,'Omega Kit 3.32/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,release+'/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         for f in (atlas/'Worlds/Atlas/.Data').iterdir():
             if f.suffix in ('.ttile','.edds'):
-                assert archive.read('Omega Kit 3.32/'+f.relative_to(root).as_posix())==f.read_bytes()
+                assert archive.read(release+'/'+f.relative_to(root).as_posix())==f.read_bytes()
         for asset in assets:
-            assert archive.read('Omega Kit 3.32/Earth/'+asset.name)==asset.read_bytes()
+            assert archive.read(release+'/Earth/'+asset.name)==asset.read_bytes()
         for addon in (mod,sight,campaign,barrett,flight,rescue,aircrew,atlas):
-            assert f'Omega Kit 3.32/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()
+            assert release+f'/Mods/{addon.name}/resourceDatabase.rdb' in archive.namelist()

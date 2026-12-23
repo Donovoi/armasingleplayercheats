@@ -1,0 +1,766 @@
+OMEGA KIT 3.32    /    Arma Reforger for Windows
+Operation Omega and other offline solo scenarios
+
+START PLAYING
+
+1. Exit Reforger when you finish your current session. Extract the entire
+   folder if you downloaded a ZIP. Keep Mods beside Play Omega Kit.cmd.
+2. Double-click Play Omega Kit.cmd. It starts Steam if needed. If your
+   library is elsewhere, set GAME near the top of the launcher.
+3. Press 3 for Atlas, 2 for Skywatch or 1 for the Arma menu.
+   Choices 1 to 3 load the optional mods you selected in F8.
+   Press 4 to recover from a startup error. Only Omega Kit loads.
+   Open a fresh solo scenario and turn off the last pack in F8 > Mods.
+   Quit and relaunch normally before opening a modded save.
+   If Bacon Robots hits the script limit, try turning off RHS Status Quo.
+   For Combat Ops Everon, press 1 and open it from Scenarios.
+   After seven seconds the launcher selects 1 automatically.
+   For the campaign, choose 1 and open Campaign > Operation Omega.
+   Wait until you control your soldier. Open the kit with F8 or Insert.
+   Laptop keyboards may need Fn. The mission keeps running.
+
+The first launch enables god mode, ammo refill, detection and objectives.
+Previous settings from Omega Kit are read automatically. Use the same
+launcher for each session. Your regular Steam profile remains separate.
+
+ATLAS    /    EARTH FLIGHT RANGE
+
+Press 3 in the launcher. The game loads the ACM F-35B in a new Arma
+world. You need the same three Workshop add-ons as Skywatch below.
+Keep the .Data folder inside Mods/OmegaAtlas/Worlds/Atlas.
+
+Choose Start speed run for an assisted takeoff, climb to 2,100 m and
+acceleration to 4,520 mph. The run temporarily extends short draw
+distances. Wait for engine startup. Use F5 to cancel
+during the departure. During the run, Z brakes or Left Ctrl throttles
+back. Allow time to slow down and wait for Manual flight.
+
+Choose Fly manually for the flight controls. F9 opens the world chart.
+Close it with F8. Outside a speed run, press F9 over the map to circle
+a position. Right-click or press F11 to look down at the terrain.
+
+This is a scaled, flat 65.536 by 32.768 km terrain with a Pacific base.
+The speed run wraps across the edges for repeated passes. Distances
+use game metres. At top speed the full width takes about 32 seconds.
+Natural Earth and Mapzen credits are in Earth/SOURCES.txt.
+
+HELMET CAMERA    /    RIGHT MOUSE OR F11
+
+White + follows your mouse. The larger amber cross shows the physical
+camera direction. CAMERA shows separation in degrees and estimated time
+to line up. LIMIT means the camera cannot turn that far. OFF SCREEN
+puts its cross at the edge. The crosses do not predict weapon impact.
+
+During an orbit F10 releases a lock without rotating the view with the
+aircraft. F8 restores your view and zoom on closing. Delete clears the
+lock and looks forward at 1x.
+
+SKYWATCH    /    EVERON AIR PATROL
+
+Press 2 in the launcher. This solo mission needs ACM F-35B, ACM Flight
+CORE and ACM Strike Package. It leaves your usual mod selection intact.
+
+Choose Fly route to start the engine and take off from Saint-Philippe.
+The jet will survey the headland, quay, clinic and missing helicopter
+before returning over the airfield. Allow time for the engine to start.
+F5 or steering takes over. Use F8 > Skywatch / Briefing to resume.
+
+F9 shows the route. F8 closes the map. A second F9 sets a custom orbit.
+In the briefing, choose Look at site for a stabilized 16x helmet view.
+Release any F10 lock first. Zoom with the wheel, move the mouse to pan
+and press F11 or right-click to exit. Orbit this site keeps you nearby.
+Use F8 > Item menu from the pilot controls to add more scenery.
+
+Stay within 1,200 m for 12 seconds per site, 25 to 1,600 m above ground.
+Keeping the site in sight in the helmet doubles the scan rate and earns
+a visual after a second. The 600 m default orbit works well. Finish by
+flying within 950 m of the apron. No landing required. Open the briefing
+for your results, replay from the air, or keep flying.
+
+BROWSING AND SPAWNING
+
+Click Name, Type, Calibre or Pack above the pictures. Click the active
+option again to reverse the order. Default restores the original order.
+Your choice carries across categories and searches in this session.
+Type groups weapons by gun class and people by role. Calibre sorts
+weapons and ammunition by size. Items without a size come last.
+
+Hover or select a card to see its name and summary at the bottom of F8.
+Right-click for details and ammunition.
+Use the arrows or wheel to change ammo and click Add this ammo.
+Acronyms opens the glossary. Esc or right-click returns to your search.
+Double-click a card to do the same thing as Enter.
+
+On foot, use Enter or double-click to equip a backpack. Swap pack leaves
+your old bag and all its contents in Vicinity. Take what you need before
+walking away. Tab drops a separate pack nearby.
+
+Equip a backpack and enable Team > Bottomless pack. Select Weapons,
+Attachments or another category. For all portable items, select All.
+The button between Previous and Next includes every page. Search or
+browse a pack to narrow it down. Click once to start and use Stop to end
+early. The kit adds one of each item missing from the backpack. It skips
+unavailable items and never drops the extras nearby. Large batches can
+slow Arma and increase save size. Opening inventory pauses the batch.
+
+Search F35 or select Aircraft to find the ACM and Driftusy fighters.
+Right-click a jet for the Flight instruments switch. The upper left
+display shows map heading, ground speed in knots, vertical speed in
+feet per minute and altitude over terrain and sea level.
+
+F8 VEHICLE SUPPLIES
+  Automatic and overhead placement fill the vehicle's fuel tanks, fitted
+  magazines, spares and compatible rocket pods. A brief follow-up catches
+  late attachments. Empty hardpoints stay empty. Some Workshop vehicles
+  may use custom supply systems.
+
+ACM F-35B LIGHTNING II
+  Stand beside the canopy and press F on Get in as pilot. The seat must
+  be free. Cockpit switches and the display require the pilot seat.
+  F8 in the pilot seat opens the flight controls. Choose Item menu for
+  the usual kit. Close and reopen F8 to return to the cockpit.
+  Boarding closes the hatch and canopy and powers the displays. Start
+  aircraft runs the startup sequence. Wait for the APU countdown and
+  RUNNING. Toggle the helmet HUD and screens separately.
+  Use Taxi mode when stationary on level ground with the engine running.
+  Close F8 and use W or S. Stop and disable taxi mode before flight.
+  Release the wheel brake. Hold Left Shift to increase thrust or Left
+  Ctrl to decrease it. Release to keep the current setting. You can also
+  hold Thrust + or - in F8, or click Idle to go straight to zero.
+  To start a speed run, fly above 100 ft AGL at 69 kt or faster. Switch
+  off autopilot, taxi mode and the brakes. Choose Nozzle 0. In F8 click
+  Start X-15 at the bottom right. The button sets full thrust or explains
+  what is blocking the run. Look for BOOST in the upper left. With X-15
+  enabled, holding Left Shift to 100% also starts the run. Use Z to
+  recover, then wait for Manual flight.
+  Hold Z with the menu closed to extend the airbrake. Release Z to
+  retract it. For hands-free braking, click Airbrake in F8. It stays
+  on until you click it again, even if you press and release Z.
+  On the runway, release forward input and hold Space to brake. With
+  gear down, Park & exit brakes, waits for low speed, stops the engine
+  and opens the canopy before moving you to clear ground beside the jet.
+  For an emergency exit in flight, hold End for about 0.7 seconds
+  or click F8 > Eject and confirm within 3 seconds. A normal airborne
+  jump also triggers the seat. Keep both ACM F-35B and Driftusy F-35B
+  enabled in F8 > Mods and relaunch after changing packs.
+  The seat uses the installed Driftusy parachute. No backpack is needed.
+  Once the chute opens, steer with the helicopter keys. Defaults are
+  W/S forward and back, A/D sideways, Q/E turn, Shift for slower
+  descent and Ctrl for faster descent. Aim for open ground. Release
+  the controls to descend normally. Wait for automatic dismount.
+  Using Release seat while airborne can put you back in free fall.
+  Tap V to cycle loaded stations or choose a loaded row in F8. Close F8.
+  Hold left click for the cannon. Click once per missile or bomb. Wait
+  for the bay to open if needed. F10 keeps your selected weapon.
+  Change loadouts while stopped. Air Patrol carries missiles, Strike
+  carries bombs and Clean leaves the gun.
+  Choose Open PCD in F8 for a live panoramic cockpit display. Allow about
+  seven seconds for startup. Pick a tab, then use its controls below.
+  Right-click or press F11 to enter or exit the helmet as the pilot.
+  Scroll to zoom from 1x to 64x. Hold right mouse and scroll to adjust
+  sensitivity. Release after scrolling to stay in the helmet.
+  Tap N in the cockpit or F11 to toggle pilot night vision. It stays
+  on when switching between the two views. No inventory item is needed.
+  Page Up or Page Down cycles Normal, White Hot, Black Hot, Green NV,
+  Low Light and IR Contrast. F8 > Vision cycles them too. N toggles the
+  last enhanced view. ACM, WCS and RHS goggles stay off while piloting.
+  Use N again on foot if you want your goggles back on.
+  Left Ctrl + N is ACM's nozzle control.
+  Thermal gives a clear visor view with flight instruments. Switch to
+  Normal, Green NV or Low Light to see the physical cockpit again.
+  To observe a distant area, circle it with F5 and the F9 map, hold
+  the F11 cross on the terrain or lock a point with F10. Allow a few
+  seconds for patrols. The scenario still decides who spawns there.
+  After an airborne exit the kit checks for a fall through the terrain.
+  Recovery moves you back to the surface. You still need protection
+  to survive a high fall without a parachute.
+  Fly with W/S for pitch, A/D for roll and Q/E for yaw. Hold Left Alt
+  to steer with the mouse while keeping a locked mark in view.
+  As pilot, press F5 without an F10 lock to start recon, or choose
+  F8 > Circle here. You can do this while parked. Allow time for the
+  engine to start. Keep the space overhead clear for a vertical climb.
+  Watch for STARTING, CLIMB and then RECON.
+  The default circle is 600 m at 120 kt and 1,000 ft above the ground.
+  Faster or higher jets keep their speed or height. Over water the jet
+  looks for nearby land within 3 km. Otherwise it circles where you are.
+  To pick an area before departure or in flight, open F9 or choose
+  F8 > Map orbit. Move the orange circle to the new area and press F9
+  to confirm. F8 cancels. Green shows the current recon circle.
+  Your return pin is separate. This map control only applies as pilot.
+  During recon use F11 or right-click to look around. F10 marks and
+  releases contacts without moving the circle. Choose Follow F10 in
+  F8 to orbit the mark, or Circle here to resume fixed-area recon.
+  With autopilot off, F10 then F5 starts a tracked orbit directly.
+  If that track ends in flight the jet continues straight until a
+  new lock. Hold heading in F8 keeps you on the current course.
+  Use the middle column in F8 to change flight settings, even during
+  startup. NOW is measured and SET is requested. Click or hold - or +
+  or scroll on a row for radius (25 m), speed (5 kt) or height (100 ft).
+  Choose Clockwise or Anticlockwise to reverse. Allow room for the turn.
+  Close F8 to resume your helmet zoom. Press F5 or steer for manual
+  control. Changing thrust or braking during speed hold also cancels
+  autopilot. Be ready to add thrust after an automatic departure.
+  AGL / Terrain follows land and water. MSL / Sea level holds a fixed
+  altitude. Recon and ground departures default to AGL unless you chose
+  the mode yourself. In flight a switch captures your current height.
+  The minimum selectable clearance is 100 ft. In MSL, lowering the
+  setting checks only the ground below you.
+  AGL also works in heading hold. It checks up to seven seconds
+  ahead, climbs early and descends gradually. NOW can rise above SET.
+  Allow extra height for sharp ridges, turns and high speeds. Trees,
+  buildings and other objects are outside the terrain scan.
+  Switching sensor modes keeps your zoom and F10 tracking.
+  Third-person chase view uses normal colours.
+  At 8x or higher, DETAIL brings the camera closer to the surface
+  under the centre cross. Tap F10 to lock or release. Free look
+  keeps the same detail. Objects at the edges can shift as you pan.
+  Zoom out below 8x or switch off Zoom detail in F8 to return to
+  the aircraft viewpoint. For a sharper picture start with 100%
+  render scale and increase texture detail and filtering.
+  In F8 use the - and + buttons beside F11 mouse speed. The range is
+  0.25x to 16x, starting at 4x. Zoom precision scales mouse movement
+  with magnification. Turn it off for constant turning speed. Both
+  settings are saved in this profile.
+  Select GUN. In F11 the cannon follows the centre of the view. Hold
+  left click to fire. Tap F10 on a person, vehicle, object or the ground
+  to lock both the camera and gun. Scroll to zoom in and out while the
+  mark stays centred. Leaving F11 keeps the gun locked. Tap F10 again
+  to release the mark and pan freely. Delete releases it and resets zoom.
+  For bombs, choose Strike while stopped. Select a bomb with V or F8.
+  Use F11, put the reticle on your target and press F10. Wait for TRACK
+  or SENSOR LOCK and for the bay to open if needed. Left-click once.
+  The bomb follows the marked point or moving contact even if you
+  release F10 after the drop. Missiles use the same controls.
+  PREDICT and GPS HOLD keep the last track and orbit when sight is lost.
+  REACQUIRING brings the camera back to the same contact. Wait for TRACK
+  or SENSOR LOCK before firing. F10 releases the mark at any time.
+  F8 > F10 bombs, F10 missiles and Infinite stores start on when you
+  board. Toggle the links separately to use normal ACM behaviour.
+  The helmet controls apply only to the ACM F-35B in single player.
+
+For the BARS objective, equip the mission M112 from your inventory.
+Or press F8, search for M112, right-click DemoBlock M112 and choose
+Equip or refresh carried M112. Stand close and aim at a flat section
+of the cabinet. If the block is red, move away from dials or raised
+parts. Use the game's place control when the hint says Ready.
+Speed boosts and aiming aids pause while the item is in your hands.
+Drop nearby only moves the item to the ground.
+
+Scroll with the wheel or drag the orange scrollbar. Previous and Next
+move the selection one page. Type a name to search the entire catalog.
+Spaces work. Every word must match and the order is up to you.
+Try M151, bandage, BTR70, team fire US, or M-16 4x20.
+Click Clear to reset the search. Click any field control to use it.
+
+  Letters and digits  Search across all categories. Space separates words.
+  Backspace / Delete  Remove one letter / clear the search
+  Left / Right        Switch categories
+  Up / Down           Select the previous / next entry
+  Page Up / Down      Move the selection nine entries
+  Enter               Add gear to your bag or place a world object
+  Tab                 Drop gear in front of you or place a world object
+  Esc / Insert / F8   Close the kit
+
+If gear cannot fit, the kit looks for a clear spot nearby. Auto place
+starts ahead and searches outward. The result shows grid coordinates.
+Some crates are scenery. Units keep their original faction.
+
+OVERHEAD VIEW
+
+Select an entry and click Overhead view. The game keeps running.
+  WASD or arrows      Pan across the terrain
+  Wheel or PgUp/Dn    Change altitude
+  Mouse               Choose a point. Green shows the proposed spot.
+  Q / E               Rotate the orange facing arrow
+  Left click / Enter  Place and return to the catalog
+  Right click / Esc   Cancel and return to the catalog
+
+The search checks approximate size, water, slope, obstacles and nearby
+vehicles. Large and irregular objects may need more clearance. Check the
+circle before placing. It can move away from the cursor if space is tight.
+The game supplies all pictures. Related variants and some crates share a representative preview.
+
+FIELD CONTROLS
+
+  F1   Toggle damage protection for your soldier
+  F2   Refill magazines, RPG and GL reserves and the WCS Javelin
+  F3   Toggle unlimited stamina
+  F4   Fully heal and recover if stuck far below terrain
+  F5   Give yourself a spare matching the loaded magazine
+
+Infinite items replaces used supplies when there is room. Items dropped
+or transferred in inventory stay removed when you close it. The RPG-7
+gets a matching round in its empty slot when possible. Other launchers
+can require space for a reload. Spent single-use launchers are dropped.
+When supplies are enabled, look in your inventory for a fresh launcher.
+The WCS Javelin has its own refill support.
+
+TEAM
+
+  My vehicle         Protect the vehicle you occupy, including a passenger
+                     seat. Changing vehicles moves protection to your ride.
+  Faction god mode   Protect your soldier, soldiers in your faction and
+                     vehicles on your side, including parked vehicles with
+                     a matching default faction. Occupation may change sides.
+  Faction ammo       Include your faction in magazine and launcher supply.
+                     This includes you, mounted magazines and compatible
+                     rocket pods.
+  Bottomless pack    Equip a backpack. Its contents stop using weight and
+                     space while enabled. The pack itself keeps its weight.
+                     Single-item transfers use normal fit checks. Slot and
+                     attachment rules still apply.
+                     Lighten the load before switching back or removing it.
+  Walk speed keys    On foot, lower your weapon and tap + or - on the
+                     number row or keypad. Check the notice on screen.
+                     These keys pause during weapon use, in menus, in
+                     vehicles and while using sights or gadgets.
+  Movement speed     Use minus and plus beside Me, My faction or Enemies.
+                     Choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x.
+                     Reset all speeds returns everyone to Normal.
+                     Boosts cover stairs. All boosted speeds use the fast
+                     ladder animation when climbing or descending.
+                     Boosts extend movement on foot. Obstacles, uneven
+                     ground and low frame rates can limit actual speed.
+                     Save first. At 16x you may skip a mission trigger.
+
+  AI combat skill    Use the arrows to choose a faction. Minus and plus
+                     select Mission, Beginner, Rookie, Regular, Veteran,
+                     Expert or Maximum. Mission restores original values.
+                     Reset all AI skills removes every saved override.
+
+Protection and ammo switches overlap. Turn off both the personal and
+faction switches for ordinary damage or ammunition use. Scripted damage,
+required mission deaths and faction changes may affect campaign progress.
+
+AIM
+
+Open F8 and select Aim. The three switches work independently on foot.
+  No recoil           Remove kick and aim turn on supported weapons.
+  No weapon sway      Steady a raised weapon. Slight motion can remain.
+  No bullet spread    Remove random dispersion. Normal rounds still drop.
+
+The switches start off. Custom weapons may lack the required components.
+The kit launcher adds Omega Sight when WCS Armaments is enabled.
+Equip the FGM148, aim and hold Left Ctrl with the default WCS bindings.
+Wait for TARGET LOCKED before firing. The portable launcher uses a
+full-screen 2D sight. Picture-in-picture and electronic vision modes
+are unavailable. The reticle is static. Use the kit status for lock
+and the game's HUD for attack mode. Aim lock pauses for the launcher.
+Turn on Ammo (F2) or Faction ammo for automatic Javelin refills.
+After firing, keep the sight up. Release Left Ctrl, point at the next
+vehicle and hold Left Ctrl again. Fire when TARGET LOCKED appears.
+Turn both ammo settings off for a single-use launcher.
+Without Omega Sight, avoid picking up the portable Javelin.
+
+In Crosshair mode, adjust the circle with minus and plus. The radius
+ranges from 2% to 50% of the shorter side of your screen. Default is 10%.
+Full screen removes the limit. Show radius only controls the drawing.
+Nearest to me ignores the circle and can turn you towards a target behind you.
+
+CIVILIANS AND TRAFFIC
+
+In F8 > Orders click Civilians or Traffic to cycle Off, Light, Busy,
+Peak and back to Off. Try Busy pedestrians and Peak traffic near a
+town junction. Allow time for everyone to arrive.
+
+                   Light     Busy     Peak
+  Pedestrians          6       12       18
+  Cars with drivers    4        8       12
+
+These are local limits. Peak can cost frame rate. Both options start
+off. Routes need nearby roads, AI navigation and free space. Atlas
+has no road network. Cars can queue or stall. Off removes the kit's
+population and leaves mission vehicles and cars carrying others alone.
+
+GPT SQUAD
+
+F8 > Orders > GPT squad. Pick GPT friendly or GPT opponent. Disable
+Invisible to AI for an opponent. Two riflemen deploy when the first
+valid decision arrives. Check Command link to see what they are doing.
+Stop and dismiss squad removes them and stops future requests.
+
+The optional helper uses the signed-in Windows Codex app and your Codex
+allowance. Every 20 seconds it can send eight numbers about the squad,
+distances, visibility, vehicle, injuries and last order. GPT chooses
+advance, hold, flank left or right, or fall back. Arma runs the soldiers.
+A failed response or 45-second timeout dismisses the group. Check your
+Codex sign-in and use the Omega Kit launcher to restart the helper.
+
+BUILDING
+
+F8 > Team has two independent switches. Both start off and save.
+Unlimited supplies lets you build with an empty provider and keeps
+the supplies in your base or truck available for other uses.
+Instant build finishes new blueprints automatically. Use the shovel
+once to finish an older blueprint. Normal costs apply unless you also
+turn on Unlimited supplies. Use the scenario's construction menu.
+Building areas, rank, prop limits and placement rules still apply.
+
+GROUND SUPPORT
+
+F8 > Orders > Ground support. Choose on map and click or press F9.
+F8 returns to the controls. You can also use Aim / F10 or the F6 pin.
+The mark is independent of air support.
+
+Armour    Cover me or Hold mark calls or redirects one crewed M1A1
+          or T-72A. Without the packs you get a LAV-25 or BTR-70.
+SAM       Deploy here or at mark for a simulated 2 km interceptor.
+          WCS adds a launcher operator. Otherwise a spotter directs it.
+Artillery 81 mm mortar fires 4 HE rounds at 75 m or farther.
+          82 mm barrage fires 9 HE rounds at 125 m or farther.
+          Smoke screen fires 3 rounds at 35 m or farther.
+
+The off-map battery fires at a fixed point. Watch for friendlies.
+Cease fire stops pending rounds. Shells in flight still land.
+Recall all ground support also removes the SAM and calls off armour.
+A vehicle with a passenger aboard stays in the world.
+
+AIR SUPPORT
+
+F8 > Orders > Air support opens the map. In the F-35B open Item menu
+first. Click a location or press F9. Green shows HE clearance, red the
+nuclear blast and amber the radiation area. Review the coordinates and
+choose a strike or Cover mark. Choose on map lets you pick again.
+While marking, F6 selects your saved pin, F7 the prior aim or F10 lock
+and F8 the controls. Picking a mark never fires or teleports you.
+To track a person or vehicle, aim before opening F8 and use Aim / F10.
+Pending strikes go straight to Orders so you can abort. Listen for the
+radio reply and one flyby. Save before testing near mission objectives.
+
+  HE strike          Three explosive rounds after 3 seconds. Stay at
+                     least 35 m away. Abort cancels pending rounds.
+  Cover mark         Send the attack helicopter to the marked area.
+  Cover me           Bring the same gunship with you. Recall to dismiss.
+  Friendly / Hostile Start or recall separate patrols over the mark or
+                     your current area. Recall both patrols clears both.
+                     Enable AI helicopter crew in Mods and relaunch.
+                     This requires DarcChopper 689EDED542F881AF and
+                     DarcCore 631EE12D448D7FCC. US crews fly the UH-1H.
+                     FIA and USSR crews fly Mi-8s. Allow time to board.
+  Nuclear            Confirm, then allow 8 seconds. Abort before impact.
+                     F9 shows the 250 m blast and 400 m radiation zone.
+                     All sides are at risk. God mode still applies.
+  Clear radiation    End all zones early. Otherwise each lasts 10 minutes.
+
+On regular speed runs the globe starts at the scenario's weather
+coordinates. The closer chart has a moving route and a 10 km grid.
+Atlas uses your actual position on its scaled terrain.
+
+AI ORDERS
+
+When placing a team, wait for Deploying to change to the soldier
+count. Every placement requests a separate team. If necessary the kit
+raises the local scenario's active AI limit as your soldiers arrive.
+Large numbers of AI can slow the game. The limit resets on world load.
+
+Aim at terrain or a target before opening F8. Pick Orders. The arrows
+cycle through friendly soldiers within 250 m. Refresh updates the list.
+
+Follow all calls each friendly group with a soldier within 250 m.
+The kit checks for late arrivals for 18 seconds. They must still be
+within 250 m of you and the original call. A new order ends the check.
+Stop following cancels the kit's follow orders, including those now
+out of range. Other orders stay in place.
+
+Follow group, Move to aim, Defend here, Attack aim and Suppress aim apply to
+the selected soldier's group. Defend uses the soldier's current position.
+Cancel order removes the kit's order. The AI chooses how to execute orders.
+Combat, available weapons, pathfinding and scripts can take priority.
+
+To board, enter your vehicle first. Choose a nearby soldier on foot and
+use the seat arrows to choose an open driver, copilot, gunner or passenger
+position where available. Board selected soldier places that soldier in
+the seat. Repeat for more crew. The kit skips occupied and reserved seats.
+
+Vehicle gunner assist starts on under F8 > Orders. Every friendly AI
+gunner in your vehicle with a standard armed turret gets a separate scan.
+The menu shows the number of gunners and the longest current scan.
+
+  Open sights and door guns             800 m
+  JLTV OGPK open turret               1,250 m
+  Magnified day sights                1,500 m
+  Recognised remote or thermal guns   2,500 m
+
+Rain and fog reduce these estimates. Darkness halves the first three.
+The gunner needs a visible, armed enemy in the turret's arc. Red HUD
+markers can include enemies the turret cannot see. Short bursts need
+a loaded gun, a clear shot and Fire at will. Both the scan range and
+the following assisted firing limits apply.
+
+  Standard guns                         800 m
+  JLTV OGPK M134                      1,250 m
+  JLTV CROWS / CROWS II M240 or M134  1,500 m
+  JLTV CROWS II M230LF only           1,500 m
+  Heavy machine guns such as M2HB     1,800 m
+
+Javelin and AIM92 variants use the M240 for assisted fire. Arma controls
+their cannons and launchers. The standalone M230LF needs its standard
+belt, at least 100 m of range and no known friendly or neutral character
+within 40 m of the target. Hold fire and Return fire suspend assistance.
+The gunner can still track a soldier beyond firing range.
+
+MODS
+
+Open F8 and click Mods. Use the arrows or scroll on the right panel.
+Enable catalog selects available packs on pages 1 to 3.
+Select the additional Workshop mods on page 4 onward individually.
+Settings, maps and scenarios can load without a green item count.
+Disable all clears all optional packs. The base kit stays on.
+Click a name to switch just that pack on or off. The selected count is
+saved for next time. The visible count shows what you can browse now.
+If a pack says Relaunch, quit Arma and open Omega Kit again. Restarting
+the mission keeps the same loaded packs. Click a green count to
+browse just that pack. Search within it or use Clear for all entries.
+Try RHS Status Quo and search for marsoc team or rifleman summer.
+New packs start off. Turning a pack off hides its entries immediately.
+Restart to unload its code. A dependency can remain loaded if another
+pack needs it. Keep a separate save before changing packs.
+
+The kit contains references to the authors' work. Install missing packs
+and their dependencies from the Workshop in the kit profile. These are
+the selectable Workshop packs and their IDs.
+
+  RIS Laser Attachments                 5ABD0CB57F7E9EB1
+  Bacon Suppressors                     5AB301290317994A
+  M110 DMR                              5CA125536EE7430A
+  Task Force Mattock Weapons            5B3ED33ADA805340
+  WCS_Armaments                         629B2BA37EFFD577
+  WCS_JLTV                              5C721177A220B42F
+  WCS_Stryker                           5B02128D896F7DE8
+  WCS_M1A1                              5D1880C4AD410C14
+  RHS - Status Quo                      595F2BF2F44836FB
+  TF Mattock BLUFOR OPFOR               5D6ABA88F8781C1C
+  Task Force Mattock Uniforms           5CF0C3158AB2337E
+  WCS_BMP-3                             5B383D4CB27E0D54
+  WCS_T-72                              5E0AB16BEB16D6A4
+  WCS_BMP-1                             5E524E4FEECCA92B
+  WCS_KBA-105                           684CE0507D2F8AD2
+  WCS_BM-21                             6A3E76326382FB6A
+  AH-64D Apache                         5CCCC1DFB9C93581
+  Project Redline - UH-60               59D64ADD6FC59CBF
+  Cougar MRAP                           5D5A20A8AE33C21E
+  British Armed Forces Vehicles         5C961A93A16EB866
+  KF41 Lynx                             97DD041C5E2A28FB
+  ACM Can-Am Maverick X3 MAX            7CA4A3C1D0F5E201
+  Barrett M82                           5AC2954C784671B3
+  KOMRAD-12 Shotgun                     5CA8F34E77DD532C
+  Desert Eagle                          5AD299F4421F1D6A
+  CZ Scorpion EVO3 SMG                  5AD6FDAC65418DEA
+  M17 Pistol                            5CA6BA2F63DE1174
+  SIG Next-Gen-Weapons Pack             6AFAEDC5936FE7CC
+  OTAC - Minimi Pack                    6B1E036CD7AB7C7E
+  SVCh Chukavin                         82F0497073CE6269
+  Makarov PMM                           6B22F4D9CE3EEEDA
+  Plains G17 & G18                      6B1F5DC5CE5831C1
+  RESURRECT AK-12 ASSAULT RIFLE         6A94CB0D4DB8E511
+  ACM F-35B by ACM_Achilles             6A213917891BFA8E
+  Driftusy F-35 by Driftusy             6F35B2C0C0F35B01
+
+ACM F-35B requires ACM Strike Package and ACM Flight CORE.
+Omega Barrett adds weapon controls for both Barrett M82 versions.
+Player boosts pause while aiming down sights and resume afterward.
+
+RHS PATROL-IR helmet thermal
+  N lowers or raises the monocular. Wait for the image to settle.
+  Left Shift + wheel adjusts brightness from the current image.
+  Left Shift + middle-click returns to automatic exposure.
+  Raising the device or opening inventory also restores auto.
+  For conventional night vision, search for NVG PVS31 WP.
+
+RHS needs both Content Packs. Omega Campaign loads automatically with
+RHS. It disables the extra RHS infantry thermal overlay so story
+characters can spawn. Omega Sight also loads automatically if a selected
+pack needs WCS Armaments. Some variants share a preview picture.
+
+Rally vehicles and gear require both ownership and loaded game data.
+The DLC label means the kit skipped Rally, including for Enable catalog.
+If a previous save has restricted gear, press Esc to close the prompt.
+On foot use F8 > Mods > page 3 > Drop restricted Rally gear from bag.
+This moves loose restricted Rally clothing to Vicinity. It skips worn
+items, clothing with contents and items outside the equipped backpack.
+The launcher checks the kit profile and this separate pack folder.
+
+  Documents\My Games\ArmaReforger-OmegaKit-Packs\addons
+
+If an update breaks a Workshop pack, exit Reforger and clear the contents
+of profile\OmegaKitMods.txt in the kit profile. Relaunch with the kit.
+The original downloads stay on disk.
+
+TRAVEL
+
+  F6   Save your current position, replacing your last pin
+  F7   Return to that pin on the same mission map
+  F9   Open the map. Point at your destination and press F9 again.
+  F8   Close a map opened from the kit
+  Home Recenter the map on your soldier at the current zoom level
+
+Travel on foot. The landing search can adjust a destination slightly or
+reject blocked spots. Stay inside the mission area. Water, scripted
+boundaries and mission triggers still apply. Save before experimenting.
+Teleporting past a trigger can interrupt a mission. If a scene needs you
+to take damage or be spotted, switch off protection or concealment first.
+
+HUD AND AI
+
+The map centres on you. Look for the green + and the amber return pin.
+When you pan away, a green indicator shows which way to look. Press Home
+to centre the map again. Toggle the other overlays from the F8 menu.
+
+  Invisible to AI   On the Player page, mask yourself and your current
+                    vehicle from enemy targeting. AI may still see you
+                    as a non-hostile contact. Your character stays visible.
+  Hide followers    On by default under Team. With Invisible to AI on,
+                    this also covers your side's soldiers under Follow
+                    group or Follow all and the vehicles they occupy.
+                    Stop following ends their cover. Turn Hide followers
+                    off to keep just yourself and your vehicle covered.
+
+                    Existing shots, other allies and scripted alarms can
+                    still alert enemies. Without a neutral faction, the
+                    kit may disguise you as the other side. Allies can
+                    react to that disguise. Turn off Invisible to AI
+                    before a mission step that requires detection.
+  Enemy markers     Shows nearby hostile AI on screen and on the map.
+                    Tracks up to 24 of the closest soldiers within 650 m.
+  Aim point         Open F8 and choose Aim. Select Head (default), Body,
+                    Arm, Hand, Leg or Foot. Body targets the chest.
+                    Crosshair chooses the side closest to the reticle.
+                    Nearest to me chooses the side closer to you.
+                    This choice is saved for the guide and lock.
+  Aim guide         Amber brackets mark the selected body part.
+                    The + marks the predicted aim point. With Head and
+                    Aim lock active beyond 150 m, aim down the sights.
+                    Watch for the + to change from amber to green as
+                    the barrel lines up. Green cannot guarantee a hit.
+                    In other modes green means near screen centre.
+                    Range, estimated flight time and available wind speed
+                    appear below. The guide works with Aim lock off.
+
+                    Outside DIRECT, both use travel time and drop,
+                    sight zero, your movement, enemy movement
+                    and estimated wind drift. At long range the lock
+                    also estimates the slope and smooths head movement.
+                    Allow a moment to settle after a change of direction.
+                    Sudden turns, uneven frame timing, cover, sway
+                    or custom rounds can still cause a miss.
+                    NO LEAD means no prediction. The + disappears.
+  Direct            Replaces M82 assist and keeps that setting.
+                    Enable Aim lock. Pick Head, Body, Arm, Hand, Leg
+                    or Foot. Look for DIRECT while locked. Green means
+                    the barrel is aligned. Fire or enable Auto fire.
+                    Works on foot with standard guns and compatible
+                    Workshop guns. A clear hit on the selected part
+                    bypasses worn gear, bullet travel, wind and drop.
+                    Cover and other characters can still block a shot.
+                    Switch off Direct to use normal ballistics.
+  Glass and mesh    Aim guide, Aim lock, Direct and Auto fire recognize
+                    window glass and chain-link mesh automatically.
+                    Aim through the pane or mesh, clear of the frame.
+                    Posts, walls and other soldiers can block the lock.
+                    With Direct off, normal bullet collisions apply.
+                    Modded surfaces tagged as solid can block detection.
+  Rapid fire        Off by default. Choose 20, 40 (default), 80
+                    or 1000 rounds per second in Aim. Hold fire.
+                    1000 can lower FPS. The kit limits each frame
+                    to 80 extra rounds at this setting.
+                    After your first shot the kit fires extra rounds
+                    between normal shots. Auto fire can use it too.
+                    RAPID +N ROUNDS counts the extra rounds. Sounds
+                    and animations follow the normal firing cycle.
+                    Each extra shot consumes ammo. F2 enables refills.
+                    Release fire or stop the lock to end that stream.
+                    A shot already requested can finish. Frame rate
+                    and alignment can limit the actual speed.
+
+                    Launchers, mounted weapons and custom firing
+                    scripts may lack the required firearm components.
+                    Rapid fire needs a magazine and a reusable round.
+  Auto fire         Off by default. Turn it on beside Aim lock and
+                    enable both. Raise a firearm. The assigned aim
+                    button fires when aligned and clear. AUTO appears
+                    on the HUD. Hold mode stops on release. In Toggle
+                    mode, tap again to stop. The lock can keep firing
+                    at new targets until you stop it. Launchers and
+                    underbarrel grenades are excluded. A burst can finish.
+                    Release the F8 close click before firing manually.
+  Aim lock          In F8, pick Aim. Turn on Aim lock.
+                    Toggle    Tap once to lock. Tap again to release.
+                    Hold      Release the button to stop locking.
+                    Existing profiles keep Hold until you change it.
+                    New profiles start with Toggle selected.
+
+                    Click Assign, release the click, then press the button
+                    you want. Esc cancels. Left click also fires.
+                    The front thumb button normally sends Forward. If
+                    remapped, set it to Forward in Logi Options+ for the
+                    game. Assignment listens for five mouse buttons.
+
+                    Mouse 4   Back thumb button
+                    Mouse 5   Forward thumb button (default)
+                    RMB       Right mouse button
+                    MMB       Middle mouse button (wheel click)
+
+                    Crosshair (default) picks the visible aim point
+                    closest to the centre of your screen. It ignores
+                    enemies behind you and off screen. If no target is
+                    in view, you keep control of your aim.
+
+                    Nearest to me picks the enemy closest to your soldier,
+                    even if that means turning around.
+
+                    Close F8 to play. Both modes require a conscious
+                    hostile within 650 m and a clear view of that part.
+                    The lock uses the same + as the guide and follows
+                    that part directly if no prediction is available.
+                    If the target is lost, tracking looks for another
+                    until you turn it off. You control firing.
+
+                    Menus, map, free look, vehicles and cutscenes cancel
+                    the lock. Engage it again to resume tracking.
+
+                    Mouse 4 and Mouse 5 leave right-click free for aiming.
+                    If your mouse software remaps the side buttons, use
+                    its standard Back and Forward functions. MMB can also
+                    trigger the game's melee action. Aim lock starts off.
+                    The kit saves the button, mode and Hold/Toggle choice.
+                    The old Back default moves to Forward on upgrade.
+  Detection bar     Estimates nearby AI awareness from their perception
+                    records. SPOTTED requires a recent hostile sighting.
+                    CLOAKING means AI is releasing a previous target.
+                    HIDDEN / CLOAK confirms your disguise is active.
+                    CLOAK LIMITED means it could not be fully verified.
+                    CLOAK / EXPOSED warns of a new hostile contact.
+                    Mission scripts can trigger separate alarms.
+  Objective guide   Shows the assigned task or an active visible task.
+                    Follow the turn, distance and compass heading. During
+                    scripted segments there may be no waypoint yet.
+                    During Sabotage exfiltration, move beyond the 800 m
+                    circle and clear the nearby bases. The kit suggests a
+                    direction out. Choose a clear path around obstacles.
+
+SAVES AND NORMAL PLAY
+
+The launcher uses a separate local game profile.
+
+  Documents\My Games\ArmaReforger-OmegaKit
+
+AI settings are in profile\OmegaKitAI.txt.
+Settings are in profile\OmegaKit.txt. Your return position is in
+profile\OmegaKitPin.txt. It works on the world where it was saved.
+Use a normal Steam launch for multiplayer. The kit has no online mode.
+
+OPTIONAL EXTRA INVENTORY ITEMS
+
+For extra gear already available in your local game, put one full prefab
+resource name per line in profile\OmegaKitItems.txt. Existing entries are
+skipped. New items appear in My items on restart. For example, the base
+game M16A2 uses the following resource name.
+
+  {3E413771E1834D2F}Prefabs/Weapons/Rifles/M16/Rifle_M16A2.et
+
+Use only valid inventory items. A reference cannot download or enable a
+mod. To restore the standard list, remove the extra items file and restart.
+
+Tested against Windows Steam build 1.9.0.42. No Workbench installation or
+changes to Steam launch options are required. If a game update causes a
+script error, launch normally through Steam until the add-on is updated.

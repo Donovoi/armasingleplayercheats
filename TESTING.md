@@ -61,6 +61,19 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.32 construction and ground support
+
+Use a separate local profile. Start with both construction switches off.
+
+1. In Conflict Arland, place a sandbag blueprint. Toggle each switch under F8 → Team and reopen the kit. Check that they save independently. A 3.31 profile should retain its earlier settings.
+2. Compare the same five-supply charge with Unlimited supplies off, on and off again. The isolated 44-add-on run recorded 15,595 → 15,590 → 15,590 → 15,585. A zero-supply check failed, passed and failed again. These checks invoked the game's provider and manager directly.
+3. With Instant build enabled, place a second blueprint. The new one completed automatically. The original stayed unfinished. Separately test finishing the original with a shovel.
+4. In Orders → Ground support, set an aim mark, open the map and return with F8. Check that Clear removes the mark. Verify that changing the mark during a barrage leaves its impact point fixed.
+5. On Everon, the M1A1 and T-72A crews fired at hostile infantry. The LAV-25 accepted a movement order and stayed when recalled with a passenger aboard. Long route completion was not measured.
+6. With WCS Armaments enabled and disabled, the SAM intercepted a hostile Mi-8 at 633 m and left a friendly Mi-8 at full health. Both mortars damaged vehicles. Three smoke rounds produced a visible screen.
+
+The tank and first HE diagnostics reached their time limits after recording hits or ammunition use. The spotter fallback logged an unidentified world-tools leak at shutdown. The test did not check audio.
+
 ## 3.30 JLTV firing checks
 
 1. Start a separate solo Game Master Everon session with WCS JLTV and its dependencies. Use clear midday, an FIA driver and a friendly FIA AI gunner under Fire at will. Enable Vehicle gunner assist. Disable player and faction ammo refills. For the test area use a vehicle near (4800, 11724) and a single armed hostile rifleman near (4925, 10531) on the terrain.
