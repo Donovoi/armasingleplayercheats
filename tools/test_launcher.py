@@ -34,7 +34,10 @@ def run(home, mode, root=ROOT, *, try_all=False):
     assert len(ids) == len(set(ids)), ids
     assert ("-omegaSkywatch " in values["EXTRA"]) == (mode in (2, 3))
     assert ("-omegaAtlas 1" in values["EXTRA"]) == (mode == 3)
-    assert ("-omegaGearOnly 1" in values["EXTRA"]) == (mode == 5)
+    if mode in (5, 6):
+        assert values["EXTRA"] == "-omegaPackFilter " + ("G" if mode == 5 else "A")
+    else:
+        assert "-omegaPackFilter" not in values["EXTRA"]
     return set(ids)
 
 
@@ -168,7 +171,7 @@ def test_presets(home):
     choices.parent.mkdir(parents=True)
     workshop = ROOT / "Workshop"
     shutil.copyfile(workshop / "OmegaWorkshop.txt", choices.with_name("OmegaWorkshop.txt"))
-    rows = [row.split("|") for row in (workshop / "OmegaSets336.txt").read_text().splitlines()]
+    rows = [row.split("|") for row in (workshop / "OmegaSets337.txt").read_text().splitlines()]
     catalog = {row[0] for row in rows}
     keys = set(catalog)
     for row in (workshop / "OmegaWorkshop.txt").read_text().splitlines():
@@ -206,6 +209,19 @@ def test_presets(home):
     verify(catalog, maximum & gear, 5)
     verify({RIS, "6BB5803AA1E87B9F", "60CC94C046837439"}, {RIS, "6BB5803AA1E87B9F"}, 5)
     verify(set(), set(), 5)
+    arland = {key for key, flags, dep in rows if "A" in flags}
+    assert gear < arland
+    assert presets["B"] - arland == {'6AEB2761B0E507BD'}
+    for selected in presets.values():
+        verify(selected, selected & arland, 6)
+    verify(catalog, maximum & arland, 6)
+    verify(set(), set(), 6)
+    # Changing modes must neither enable extra packs nor rewrite the user's list.
+    verify(presets["B"], presets["B"] & arland, 6)
+    previous = choices.read_bytes()
+    assert run(home, 5) & catalog == presets["B"] & gear
+    assert run(home, 1) & catalog == presets["B"]
+    assert choices.read_bytes() == previous
     verify(catalog, catalog, try_all=True)
     for extra in ("59B657D731E2A11D", "C0CD1A05D1E5A11E", "59D64ADD6FC59CBF"):
         verify(maximum | {extra}, maximum)

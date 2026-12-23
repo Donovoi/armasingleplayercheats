@@ -1,4 +1,4 @@
-OMEGA KIT 3.36    /    Arma Reforger for Windows
+OMEGA KIT 3.37    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -12,6 +12,7 @@ START PLAYING
    Press 4 to recover from a startup error. Only Omega Kit loads.
    Open a fresh solo scenario and turn off the last pack in F8 > Mods.
    Quit and relaunch normally before opening a modded save.
+   Press 6 for the expanded Conflict - Arland selection.
    Press 5 for Gear mode if a stock map freezes while loading.
    For Conflict - Arland, resume from Scenarios. F8 > Mods shows
    Held for mods skipped this session. Press 1 next launch to restore

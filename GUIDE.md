@@ -6,7 +6,7 @@ For **Bacon Robots** alongside RHS, choose the **Max** preset in [Mods](#mods).
 
 Choices 1 to 3 load your saved optional packs. The flight scenarios also require ACM F-35B and its dependencies. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again. Restarting a mission keeps the same mounted packs.
 
-If a stock scenario hangs while loading, choose **5** at startup. Open **Scenarios**, select **Conflict – Arland** and resume the saved game. Gear mode keeps your selected catalog packs, Workshop packs with F8 items, their dependencies and AI helicopter support. It holds other optional packs for this launch. **F8 → Mods** marks those rows **Held**. Choose **1** on the next launch for the full selection. Use the full selection for scenarios and saves that require held mods. Option **4** still starts the kit alone.
+For **Conflict Arland**, choose **6** and resume from **Scenarios**. With the B-2 bomber selection, this brings back 70 of the 71 packs held by Gear mode. It leaves out **MMHs Realistic Trees**. Counts depend on your installed and selected mods. If the loading screen stalls, try **5** for selected gear, vehicles, AI helicopter support and their dependencies. Both options show skipped choices as **Held** in **F8 → Mods**. Use **1** for saves that require held mods. **4** starts the kit alone.
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
 
@@ -454,7 +454,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.36.zip
+python tools/build.py --zip Omega-Kit-3.37.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

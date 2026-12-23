@@ -104,7 +104,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.36",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.37",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -400,7 +400,7 @@ class OK_Panel
   else Line("Click a name to toggle or count to browse.",1078,ControlY(17),308,16,PAPER);
   int pending=packs.Pending();
   int held=0;
-  if (conflict || packs.gearOnly)
+  if (conflict || !packs.launchFilter.IsEmpty())
    for (int k=0;k<packs.ids.Count();k++)
     if (packs.Held(k)) held++;
   string state="No mods waiting to load.";
@@ -408,7 +408,12 @@ class OK_Panel
   if (held>0)
   {
    state=string.Format("%1 held   /   %2 to load on restart",held,pending);
-   if (packs.gearOnly && !pending) state=string.Format("Gear mode   /   %1 held. Use option 1 for all.",held);
+   if (!packs.launchFilter.IsEmpty() && !pending && !conflict)
+   {
+    string mode="Gear";
+    if (packs.launchFilter=="A") mode="Arland";
+    state=string.Format("%1   /   %2 held. Use 1 for full list.",mode,held);
+   }
    color=ACCENT;
   }
   else if (pending>0) {state=pending.ToString()+" pending. Quit and restart Arma.";color=ACCENT;}
@@ -943,7 +948,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.36     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.37     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
