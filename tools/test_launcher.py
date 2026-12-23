@@ -1,6 +1,7 @@
 """Exercise each Windows launcher choice without opening Arma or accessing a player's saves."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -148,9 +149,57 @@ def test(home):
     assert run(home, 1) == {KIT, duplicate}
 
 
+def test_presets(home):
+    """Exercise real membership and dependency lists with empty local stand-ins."""
+    games = home / "Documents/My Games"
+    choices = games / "ArmaReforger-OmegaKit/profile/OmegaKitMods.txt"
+    choices.parent.mkdir(parents=True)
+    workshop = ROOT / "Workshop"
+    shutil.copyfile(workshop / "OmegaWorkshop.txt", choices.with_name("OmegaWorkshop.txt"))
+    rows = [row.split("|") for row in (workshop / "OmegaSets334.txt").read_text().splitlines()]
+    catalog = {row[0] for row in rows}
+    keys = set(catalog)
+    for row in (workshop / "OmegaWorkshop.txt").read_text().splitlines():
+        keys.update(row.split("|")[2].split())
+    # Include transitive dependencies of the original catalog and DarcChopper.
+    launcher = (ROOT / "Play Omega Kit.cmd").read_text()
+    for line in launcher.splitlines():
+        if 'set "NEED=' in line:
+            keys.update(re.findall(r'[A-F0-9]{16}', line))
+    keys.add(CORE)
+    for key in keys:
+        folder = games / "ArmaReforger-OmegaKit-Packs/addons" / f"Mod_{key}"
+        folder.mkdir(parents=True)
+        (folder / "addon.gproj").write_text(f'GameProject {{\n GUID "{key}"\n}}\n', encoding="ascii")
+        (folder / "resourceDatabase.rdb").touch()
+
+    def verify(saved, expected, mode=1, **options):
+        choices.write_text("".join(key + "\n" for key in sorted(saved)), encoding="ascii")
+        original = choices.read_bytes()
+        loaded = run(home, mode, **options)
+        actual = loaded & catalog
+        assert actual == expected, (expected - actual, actual - expected)
+        assert choices.read_bytes() == original
+
+    presets = {code: {key for key, flags, dep in rows if code in flags} for code in "MRBVC"}
+    for selected in presets.values():
+        verify(selected, selected)
+    maximum = presets["M"]
+    for mode in (1, 2, 3):
+        verify(catalog, maximum, mode)
+    verify(catalog, set(), 4)
+    verify(catalog, catalog, try_all=True)
+    for extra in ("59B657D731E2A11D", "C0CD1A05D1E5A11E", "59D64ADD6FC59CBF"):
+        verify(maximum | {extra}, maximum)
+    bomber, jltv, arms = "6BB5803AA1E87B9F", "5C721177A220B42F", "629B2BA37EFFD577"
+    verify({bomber, arms}, {bomber, arms})
+    verify({bomber, arms, jltv}, {arms, jltv})
+
+
 if __name__ == "__main__":
     if os.name != "nt":
         raise SystemExit("Run the launcher test on Windows.")
     with tempfile.TemporaryDirectory(prefix="Omega Kit launcher ") as folder:
         test(Path(folder))
+        test_presets(Path(folder) / "preset checks")
     print("Saved pack selection and flight dependencies passed for all launcher choices.")

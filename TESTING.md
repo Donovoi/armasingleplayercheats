@@ -61,6 +61,41 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.34 mod presets
+
+Used disposable profiles on Windows Steam 1.9.0.42. Each expanded set passed a catalog lookup and a Combat Ops Everon run through player control, F8 and a short live interval. Max reported 148 ready, Creatures 145, B-2 bomber 140 and Redline 134, each with zero pending. Classic retains the previous 107. These checks cover loading and selection. They do not exercise every mission, equipment item or interaction.
+
+The [membership table](Workshop/OmegaSets334.txt) lists each mod ID, its sets (M Max, R Redline, B bomber, V Creatures, C Classic) and whether it loads WCS SpaceCore. Max adds 45 previously held choices and omits four Classic vehicles. All eight omissions were investigated.
+
+| Omitted from Max | Observed result |
+| --- | --- |
+| GM Copy Paste | Shares project name GMCopyPaste with Game Master Copy Paste. Both together prevent mounting. |
+| ACM B-2 Spirit | With WCS Armaments the catalog loaded. Adding the JLTV reproduced a Tank name collision between the B-2 display and WCS SpaceCore. Twelve selectable vehicles load SpaceCore, including the three Redline-dependent vehicle packs. |
+| Redline UH-60, Dark Raider, 1st Ranger, 3rd Ranger | All pull in Project Redline Core. Adding the UH-60 to Max exceeded the script limit. All four loaded together in Redline. |
+| COC Variety Creatures | Adding it alone to Max exceeded the script limit. Removing Commotio Core, Europe, FIA and Aethyr Weather allowed Creatures to load. |
+| Overthrow | Adding it alone to Max exceeded the script limit. Other large mixes failed during global initialization or crashed. It reached the menu in a smaller group. Its own campaign was not tested. |
+
+### Where the 49 previously held mods work
+
+Inclusion means the mod loaded with the set. It does not mean that every gameplay feature was tested.
+
+| Presets | Mods from the held list |
+| --- | --- |
+| All four expanded sets (27) | Third Person Vehicle Only, Disable Building, Clumsy Characters, More Damage, AggressiveGarbageSystem, Bacon Camera Shake, Bon Action Animations, DUG Rex, Ghost K9, Ghost Captura, Dead Everon, Everon Expanded by kex, MMHs Realistic Trees, FRT-Konstantinovka, City Fight Map, MI-26 W.I.P, ANZAC Training Facilities, Sample Mod - Modded Script, Enfusion Database Framework, Helicopter Shake by Awenzj, Color Filter by Awenzj, TheEarthMaw Beta, DogStar Farming, PEREDOK, Wombat Ops, FORTIX Weather, USASOC Lethality |
+| Max, B-2 bomber and Creatures (14) | Bacon Loadout Editor, Bacon Zombies, Bacon Robots, JATF Apollo ATC, KRIFOELITE K9, 890 Kleiderkammer, COP Charg, COP Worthy Islands, COP Armenhof, Everon Life, Game Master Enhanced, Enfusion Persistence Framework, Mi-26 Sweetie Fox, Codename LEVIATHAN |
+| Max and B-2 bomber (4) | Commotio Europe, FIA and Core, Aethyr Dynamic Weather System |
+| B-2 bomber only (1) | ACM B-2 Spirit |
+| Creatures only (1) | COC Variety Creatures |
+| Separate selection (2) | GM Copy Paste, Overthrow |
+
+The nine additional vehicles excluded from the B-2 set are WCS JLTV, Stryker, M1A1, BMP-3, T-72, BMP-1, Apache AH-64D, Cougar MRAP and British Armed Forces Vehicles. WCS Armaments alone worked with the bomber.
+
+The two groups of 24 and 25 previously held mods each reached the main menu. All 49 together hit the compiler limit. All 48 except Overthrow reached the menu together. The limit depends on shared scripts and dependencies, so the count alone is not a compatibility test.
+
+The game logged missing Bacon Loadout Editor arsenal templates on Everon and an invalid RHS_US_USMC faction reference in the Bundeswehr dependency. Other Darc and scenario warnings appeared during startup. Verify mission-specific behavior before relying on it.
+
+Run `python tools/test_launcher.py` to check the saved selection against each preset, the full fallback, raw override, flight modes and recovery using temporary stand-in projects.
+
 ## 3.33 mod selection and GPT shutdown
 
 - In Combat Ops Everon, start with a copy of the 59-mod selection. Use **Enable all** on the last page twice. Verify 156 eligible mods are saved and **Undo bulk** restores 59. Repeat with **Disable all** (0) and **Tested set** (107).

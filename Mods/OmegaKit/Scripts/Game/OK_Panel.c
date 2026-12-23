@@ -291,10 +291,12 @@ class OK_Panel
  static const int PACK_ENABLE_ALL=692;
  static const int PACK_DISABLE_ALL=693;
  static const int DROP_RALLY=694;
- static const int PACK_TESTED=695;
+ static const int PACK_PRESETS=695;
  static const int PACK_UNDO=696;
  static const int PACK_TOGGLE=700;
  static const int PACK_VIEW=800;
+ static const int PACK_SELECT=720;
+ protected bool presetPage;
  protected int modPage;
 
  protected int ModPages(OK_Packs packs)
@@ -304,16 +306,43 @@ class OK_Panel
 
  protected void ChangePage(OK_Kit kit,int delta)
  {
+  if (presetPage) return;
   int total=ModPages(kit.stock.packs);
   modPage=(modPage+delta+total)%total;
   kit.messageTime=0;
   Draw(kit);
  }
 
+ protected string PresetCode(int index)
+ {
+  return "MRBVC".Substring(index,1);
+ }
+
+ protected void PresetRow(OK_Packs packs,int index,string name,string help)
+ {
+  int row=2+index*3;
+  int count=packs.PresetSize(PresetCode(index));
+  Choice(row,PACK_SELECT+index,false,string.Format("%1    /    %2",name,count),1078,308);
+  Line(help,1082,ControlY(row+1),300,17,MUTED,false,false,false,65,2);
+ }
+
+ protected void Presets(OK_Packs packs)
+ {
+  Choice(1,PACK_PRESETS,false,"<   Back to mods",1078,308);
+  PresetRow(packs,0,"Max","Largest set. Includes Disable Building, tripping and camera shake.");
+  PresetRow(packs,1,"Redline","Keeps all Classic packs, the UH-60 and three other vehicle packs.");
+  PresetRow(packs,2,"B-2 bomber","ACM B-2 and F-35B. Leaves out vehicles that load WCS SpaceCore.");
+  PresetRow(packs,3,"Creatures","COC Variety Creatures without Commotio or Aethyr Weather.");
+  PresetRow(packs,4,"Classic","Original Everon selection. Keeps building and normal on-foot views.");
+  Line("Choose a set, then restart Arma.",1078,ControlY(17),308,18,GREEN,true);
+  Line("Undo bulk restores your saved list.",1078,ControlY(18),308,17,PAPER);
+ }
+
  protected void ModPage(OK_Kit kit)
  {
   OK_Stock stock=kit.stock;
   OK_Packs packs=stock.packs;
+  if (presetPage) {Presets(packs);return;}
   modPage=Math.Clamp(modPage,0,ModPages(packs)-1);
   int start=modPage*PACK_ROWS;
   int end=Math.Min(start+PACK_ROWS,packs.names.Count());
@@ -361,13 +390,13 @@ class OK_Panel
   for (int j=0;j<packs.ids.Count();j++)
    if (packs.Visible(j)) loaded++;
   Line(string.Format("%1 of %2 selected    /    %3 ready",packs.enabled.Count(),packs.ids.Count(),loaded),1078,ControlY(15),308,18,PAPER,true);
-  Choice(16,PACK_TESTED,false,"Tested set",1078,152);
+  Choice(16,PACK_PRESETS,false,"Presets   >",1078,152);
   if (packs.canUndo) Choice(16,PACK_UNDO,false,"Undo bulk",1234,152);
   else Line("Undo bulk",1234,ControlY(16),152,18,MUTED,true,false,true);
   bool conflict=packs.Conflict();
   if (start<packs.catalogCount && end>=packs.catalogCount && !OK_Packs.OwnsRally())
    Choice(17,DROP_RALLY,false,"Drop restricted Rally gear from bag",1078,308);
-  else if (conflict) Line("Copy Paste mods conflict.",1078,ControlY(17),308,18,ACCENT,true);
+  else if (conflict) Line(packs.conflictReason,1078,ControlY(17),308,17,ACCENT,true);
   else Line("Click a name to toggle or count to browse.",1078,ControlY(17),308,16,PAPER);
   int pending=packs.Pending();
   int held=0;
@@ -913,7 +942,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.33     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.34     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -1173,6 +1202,7 @@ class OK_Panel
    groundPage=false;
    gptPage=false;
    kit.air.confirm=false;
+   presetPage=false;
    kit.tab=action-30;
    if (action==46) kit.tab=4;
    if (kit.tab==2) kit.orders.Refresh(kit.player);
@@ -1180,7 +1210,19 @@ class OK_Panel
    Draw(kit);
    return;
   }
-  if (action==PACK_TESTED) {list.packs.SetAll(kit,true,true);return;}
+  if (action==PACK_PRESETS)
+  {
+   presetPage=!presetPage;
+   kit.messageTime=0;
+   Draw(kit);
+   return;
+  }
+  if (action>=PACK_SELECT && action<PACK_SELECT+5)
+  {
+   presetPage=false;
+   list.packs.SetAll(kit,true,PresetCode(action-PACK_SELECT));
+   return;
+  }
   if (action==PACK_UNDO) {list.packs.Undo(kit);return;}
   if (action==DROP_RALLY) {list.packs.DropRally(kit);return;}
   if (action==690) {ChangePage(kit,-1);return;}

@@ -2,7 +2,7 @@
 
 [Quick start](README.md) · [Controls](#controls) · [Building](#building) · [Ground support](#ground-support) · [Mods](#mods)
 
-**Bacon Robots** can exceed Reforger’s script limit with a large selection. In our Everon test profile, the original packs and AI helicopter crew loaded with 1st Ranger Vehicle Pack. Adding Bacon Robots led to a compile error. Turning off RHS Status Quo let both additions load. Other packs can bring RHS back as a dependency.
+For **Bacon Robots** alongside RHS, choose the **Max** preset in [Mods](#mods).
 
 Choices 1 to 3 load your saved optional packs. The flight scenarios also require ACM F-35B and its dependencies. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again. Restarting a mission keeps the same mounted packs.
 
@@ -304,12 +304,22 @@ Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles.
 
 1. Open **F8 → Mods**. Use the arrows or scroll over the right panel to change pages.
 2. **Enable all** selects every installed pack with its required dependencies across all pages. **Disable all** clears the selection. Rally requires ownership. **Undo bulk** restores the selection saved before the last bulk change. Repeating the same action preserves that backup.
-3. **Tested set** selects the [Everon preset](Workshop/OmegaTested333.txt). **Selected** means saved, **ready** means loaded this session, and **Held** marks selections outside the launcher's fallback. Quit Reforger completely and relaunch after changing mods.
-4. Click a green number to browse that pack. Search within it using terms like `marsoc team` or `rifleman summer`. Click **Clear** or a category to leave the pack filter.
+3. Open **Presets**. The number beside a set counts eligible installed mods. Select a set, turn off any unwanted rows, then fully quit and relaunch Arma. **Selected** means saved. **Ready** means selected and loaded now.
+4. Click a green number to browse that pack. Search within it using terms like 'marsoc team' or 'rifleman summer'. Click **Clear** or a category to leave the pack filter.
 
-**Game Master Copy Paste** and **GM Copy Paste** both register as GMCopyPaste. With both selected, the launcher defaults to **T** after seven seconds. This loads only the tested subset of your choices and leaves the saved selection intact. **A** attempts the entire selection, which failed to start in testing. Other combinations can exceed Arma's script limit. To try a held mod, start with **Tested set**, toggle individual mods and relaunch. Keep just one Copy Paste mod selected. If startup fails, choose **4**, start a fresh scenario, then use **Mods → Undo bulk** or **Tested set**.
+| Preset | Tested count | Choose it for |
+| --- | ---: | --- |
+| Max | 148 | Largest tested mix, including WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
+| Creatures | 145 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
+| B-2 bomber | 140 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
+| Redline | 134 | All 107 Classic mods plus 27 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
+| Classic | 107 | The previous Everon preset, without the new gameplay changes |
 
-A loaded pack’s entries can be hidden or shown immediately. The next launch applies changes to the loaded add-ons. A dependency may stay loaded while another pack needs it. Keep the same packs enabled when resuming a save that uses them. Make a separate save before changing your selection.
+All four expanded presets include **Disable Building**, **Third Person Vehicle Only**, **Clumsy Characters**, extra damage and camera shake. Disable those rows if you want normal building, third person on foot or standard movement and effects. Loading a scenario pack makes it available in Scenarios. It does not run every mission at once.
+
+**Enable all** still saves the full eligible selection. If the two Copy Paste projects clash, the B-2 conflicts with WCS vehicles or the known selection exceeds Max's count, the launcher defaults to **T** after seven seconds. It loads the intersection of Max and your selection, leaving the others **Held**. **A** tries the entire selection, which can fail at startup. **4** launches recovery so you can change presets or use **Undo bulk** in a fresh scenario.
+
+Use one Copy Paste project at a time. Try **Overthrow** separately with **Disable all** followed by its own toggle. Large mixes with Overthrow crashed in testing. The launcher cannot predict every script limit or gameplay interaction. See [test results](TESTING.md#334-mod-presets) for the combinations checked.
 
 If a pack shows **Missing**, install it and its dependencies from the in-game Workshop using the kit profile. The launcher looks in that profile and in the separate Omega Kit pack directory. It loads the saved selection from `profile/OmegaKitMods.txt`. Clear that file with Reforger closed to start with no optional packs.
 
@@ -442,7 +452,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.33.zip
+python tools/build.py --zip Omega-Kit-3.34.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

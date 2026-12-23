@@ -6,9 +6,15 @@ class OK_Packs
  static const string WORKSHOP="$profile:OmegaWorkshop.txt";
  static const string DARC="689EDED542F881AF";
  static const string AIR_CREW="72EF9596CA7BD829";
- static const string TESTED="$profile:OmegaTested333.txt";
+ static const string SETS="$profile:OmegaSets334.txt";
+ static const string SECOND_COPY="6AE154B835197EE7";
+ static const string BOMBER="6BB5803AA1E87B9F";
  static const string UNDO="$profile:OmegaKitModsBeforeBulk.txt";
- ref array<string> tested={};
+ // One membership table is shared by F8 and the launcher.
+ protected ref map<string,string> presets=new map<string,string>();
+ protected ref array<string> spaceCore={};
+ string conflictReason;
+ int maxSize;
  bool canUndo;
  int catalogCount;
  ref array<string> sources={};
@@ -75,7 +81,7 @@ class OK_Packs
  void OK_Packs()
  {
   LoadWorkshop();
-  ReadChoices(TESTED,tested);
+  ReadPresets();
   array<string> previous={};
   canUndo=ReadChoices(UNDO,previous,true);
   GameProject.GetLoadedAddons(active);
@@ -87,6 +93,7 @@ class OK_Packs
   }
   ReadChoices(PATH,enabled);
   if (enabled.Contains(RALLY) && !OwnsRally()) enabled.RemoveItem(RALLY);
+  CheckSelection();
  }
 
  bool Visible(int i)
@@ -146,11 +153,56 @@ class OK_Packs
   return count;
  }
 
- protected bool WarnScriptLimit(OK_Kit kit,array<string> choices)
+ protected void ReadPresets()
  {
-  if (!choices.Contains("595F2BF2F44836FB") || !choices.Contains("6522EAB7461F248C")) return false;
-  kit.Notice("Saved. Bacon Robots may hit the script limit. Try without RHS.");
-  return true;
+  if (!FileIO.FileExists(SETS)) return;
+  FileHandle file=FileIO.OpenFile(SETS,FileMode.READ);
+  if (!file) return;
+  string row;
+  while (file.ReadLine(row)>=0)
+  {
+   array<string> fields={};
+   row.TrimInPlace();
+   row.Split("|",fields,false);
+   if (fields.Count()!=3 || !WorkshopID(fields[0]) || presets.Contains(fields[0])) continue;
+   presets.Set(fields[0],fields[1]);
+   if (fields[1].Contains("M")) maxSize++;
+   if (fields[2]=="WCS") spaceCore.Insert(fields[0]);
+  }
+  file.Close();
+ }
+
+ bool InPreset(string id,string code)
+ {
+  string flags;
+  return presets.Find(id,flags) && flags.Contains(code);
+ }
+
+ int PresetSize(string code)
+ {
+  int size=0;
+  foreach (int i,string id : ids)
+   if (InPreset(id,code) && Installed(i)) size++;
+  return size;
+ }
+
+ protected void CheckSelection()
+ {
+  if (enabled.Contains("60CC94C046837439") && enabled.Contains(SECOND_COPY))
+   conflictReason="Two Copy Paste mods conflict.";
+  else if (enabled.Contains(BOMBER))
+  {
+   foreach (string id : spaceCore)
+    if (enabled.Contains(id)) {conflictReason="B-2 conflicts with WCS vehicles.";break;}
+  }
+  // Count known packs only. Custom Workshop lists and Rally are separate.
+  if (maxSize>0 && conflictReason.IsEmpty() && enabled.Count()>maxSize)
+  {
+   int known=0;
+   foreach (string selected : enabled)
+    if (presets.Contains(selected)) known++;
+   if (known>maxSize) conflictReason="Larger than the tested maximum.";
+  }
  }
 
  // Accept only known menu IDs. The snapshot has a count and an end marker
@@ -175,12 +227,12 @@ class OK_Packs
 
  bool Conflict()
  {
-  return enabled.Contains("60CC94C046837439") && enabled.Contains("6AE154B835197EE7");
+  return !conflictReason.IsEmpty();
  }
 
  bool Held(int i)
  {
-  return i>=catalogCount && Conflict() && !tested.IsEmpty() && !tested.Contains(ids[i]) && enabled.Contains(ids[i]) && !Visible(i);
+  return Conflict() && maxSize>0 && ids[i]!=RALLY && !InPreset(ids[i],"M") && enabled.Contains(ids[i]) && !Visible(i);
  }
 
  protected bool Same(array<string> first,array<string> second)
@@ -218,16 +270,16 @@ class OK_Packs
   if (Save(kit,previous)) kit.Notice(string.Format("Restored %1 mods. Restart Arma.",previous.Count()));
  }
 
- void SetAll(OK_Kit kit,bool turnOn,bool testedOnly=false)
+ void SetAll(OK_Kit kit,bool turnOn,string preset="")
  {
   if (!kit.Local()) return;
   array<string> choices={};
   if (turnOn)
   {
-   if (testedOnly && tested.IsEmpty()) {kit.Notice("Tested list missing. Start with the launcher.");return;}
+   if (!preset.IsEmpty() && !maxSize) {kit.Notice("Presets missing. Start with the launcher.");return;}
    foreach (int i,string id : ids)
    {
-    if (testedOnly && !tested.Contains(id)) continue;
+    if (!preset.IsEmpty() && !InPreset(id,preset)) continue;
     if (Installed(i)) choices.Insert(id);
    }
    if (choices.IsEmpty()) {kit.Notice("No mods available with their dependencies");return;}
@@ -241,10 +293,9 @@ class OK_Packs
   if (!turnOn) {kit.Notice("All mods off. Restart to unload them.");return;}
   if (kit.stock.packs.Conflict())
   {
-   kit.Notice(string.Format("%1 selected. Two Copy Paste mods conflict.",choices.Count()));
+   kit.Notice(string.Format("%1 selected. %2",choices.Count(),kit.stock.packs.conflictReason));
    return;
   }
-  if (WarnScriptLimit(kit,choices)) return;
   kit.Notice(string.Format("%1 selected. %2 waiting for restart.",choices.Count(),kit.stock.packs.Pending()));
  }
 
@@ -310,8 +361,7 @@ class OK_Packs
   else choices.Insert(id);
   string name=names[i];
   if (!Save(kit,choices)) return;
-  if (kit.stock.packs.Conflict()) {kit.Notice("Copy Paste conflict. Use Tested set or undo.");return;}
-  if (!was && (id=="595F2BF2F44836FB" || id=="6522EAB7461F248C") && WarnScriptLimit(kit,choices)) return;
+  if (kit.stock.packs.Conflict()) {kit.Notice(kit.stock.packs.conflictReason+" Try Presets.");return;}
   if (kit.stock.packs.Visible(i) && i>=catalogCount) kit.Notice(name+"    /    Loaded in Arma");
   else if (kit.stock.packs.Visible(i)) kit.Notice(name+"    /    Visible in the catalog");
   else if (!was) kit.Notice("Saved. Exit and run Play Omega Kit again to load "+name);

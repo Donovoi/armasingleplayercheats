@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.33 - Arma Reforger
+title Omega Kit 3.34 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -11,7 +11,7 @@ set "EXTRA="
 set "CHECK="
 set "RECOVERY="
 set "USE_TESTED="
-set "TESTED=%~dp0Workshop\OmegaTested333.txt"
+set "TESTED=%~dp0Workshop\OmegaSets334.txt"
 if /I "%~1"=="--check" (
   set "CHECK=1"
   if "%~2"=="2" set "PATROL=1"
@@ -94,19 +94,18 @@ if not defined CHECK if not exist "%WORKSHOP%" if exist "%~dp0Workshop\OmegaWork
 rem The packaged preset is versioned separately from the user's saved choices.
 if not defined CHECK if exist "%TESTED%" (
   if not exist "%SAVES%\profile\" mkdir "%SAVES%\profile"
-  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaTested333.txt" >nul
+  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets334.txt" >nul
 )
 if defined RECOVERY goto mounted
-if exist "%CHOICES%" if exist "%TESTED%" (
-  findstr /L /X /C:"60CC94C046837439" "%CHOICES%" >nul && findstr /L /X /C:"6AE154B835197EE7" "%CHOICES%" >nul && set "USE_TESTED=1"
-)
-if defined CHECK if /I "%~3"=="all" set "USE_TESTED="
+if exist "%CHOICES%" if exist "%TESTED%" if /I not "%~3"=="all" call :conflicts
 if defined USE_TESTED if not defined CHECK (
   echo.
-  echo   Two Copy Paste mods conflict. Arma failed to start with both.
-  echo   T loads the tested subset of your selection. A tries every selected mod.
-  echo   Your saved choices stay unchanged. Use F8 Mods to edit them.
-  choice /C TA /N /T 7 /D T /M "Press T or A. Tested subset in 7 seconds. "
+  if "%USE_TESTED%"=="COPY" echo   Both Copy Paste mods register the same project.
+  if "%USE_TESTED%"=="BOMBER" echo   ACM B-2 conflicts with WCS SpaceCore. Use the B-2 preset for the bomber.
+  if "%USE_TESTED%"=="LIMIT" echo   This selection is larger than the tested maximum.
+  echo   T loads the Max subset of your choices. A tries all and can fail to start.
+  echo   Your saved choices stay unchanged. F8 Mods has alternate presets.
+  choice /C TA /N /T 7 /D T /M "Press T or A. Max subset in 7 seconds. "
   if errorlevel 2 if not errorlevel 3 set "USE_TESTED="
 )
 if defined BASE_SELECTION goto scan
@@ -164,6 +163,11 @@ exit /b 0
 set "BASE_SELECTION=%BASE_SELECTION% %1"
 exit /b 0
 :enable
+rem Apply the same preset to the original vehicle catalog and Workshop rows.
+if defined USE_TESTED (
+  findstr /L /B /C:"%1|M" "%TESTED%" >nul
+  if errorlevel 1 exit /b 0
+)
 set "NEED="
 set "MISSING="
 if /I "%1"=="5CA125536EE7430A" set "NEED=5AB301290317994A 5ABD0CB57F7E9EB1"
@@ -213,6 +217,21 @@ exit /b 0
 if defined %PRESENT%_%1 exit /b 0
 set "MISSING=%1"
 exit /b 0
+rem Only fixed reason codes leave PowerShell. User choices stay on disk.
+:conflicts
+for /f "delims=" %%R in ('powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
+  "$saved=@{}; foreach ($id in [IO.File]::ReadLines($env:CHOICES)) {if ($id -cmatch '^[A-F0-9]{16}$') {$saved[$id]=$true}};" ^
+  "if ($saved['60CC94C046837439'] -and $saved['6AE154B835197EE7']) {'COPY'; exit};" ^
+  "$size=0; $known=0; foreach ($row in [IO.File]::ReadLines($env:TESTED)) {" ^
+  " $fields=$row.Split('|'); if ($fields.Count -ne 3) {continue}; if ($fields[1].StartsWith('M')) {$size++};" ^
+  " if (!$saved[$fields[0]]) {continue}; $known++;" ^
+  " if ($fields[2] -eq 'WCS' -and $saved['6BB5803AA1E87B9F']) {'BOMBER'; exit}" ^
+  "}; if ($size -and $known -gt $size) {'LIMIT'}"') do (
+  if "%%R"=="COPY" set "USE_TESTED=COPY"
+  if "%%R"=="BOMBER" set "USE_TESTED=BOMBER"
+  if "%%R"=="LIMIT" set "USE_TESTED=LIMIT"
+)
+exit /b 0
 rem Read data in PowerShell. No label, folder name or raw manifest field
 rem is ever interpreted by cmd. Only selected hexadecimal IDs can be emitted.
 :workshop
@@ -237,7 +256,7 @@ for /f "tokens=1,2 delims==" %%A in ('powershell.exe -NoLogo -NoProfile -NonInte
   "}; foreach ($id in $installed.Keys) {if ($installed[$id]) {'INSTALLED='+$id}};" ^
   "if (![IO.File]::Exists($env:CHOICES) -or ![IO.File]::Exists($env:WORKSHOP)) {exit};" ^
   "foreach ($id in [IO.File]::ReadLines($env:CHOICES)) {if ($id -cmatch '^[A-F0-9]{16}$') {$selected[$id]=$true}};" ^
-  "if ($env:USE_TESTED) { $keep=@{}; foreach ($id in [IO.File]::ReadLines($env:TESTED)) {if ($selected[$id]) {$keep[$id]=$true}}; $selected=$keep };" ^
+  "if ($env:USE_TESTED) { $keep=@{}; foreach ($row in [IO.File]::ReadLines($env:TESTED)) {$f=$row.Split('|'); if ($f.Count -eq 3 -and $f[1].StartsWith('M') -and $selected[$f[0]]) {$keep[$f[0]]=$true}}; $selected=$keep };" ^
   "foreach ($row in [IO.File]::ReadLines($env:WORKSHOP)) {" ^
   " $f=$row.Split([char]124); if ($f.Count -ne 4 -or !$f[1] -or !$f[3]) {continue}; $id=$f[0];" ^
   " if ($id -cnotmatch '^[A-F0-9]{16}$' -or $id.StartsWith('72EF9596CA7BD8') -or $id -eq '6566A2D70498DA6B') {continue};" ^

@@ -1,4 +1,4 @@
-OMEGA KIT 3.33    /    Arma Reforger for Windows
+OMEGA KIT 3.34    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -12,7 +12,7 @@ START PLAYING
    Press 4 to recover from a startup error. Only Omega Kit loads.
    Open a fresh solo scenario and turn off the last pack in F8 > Mods.
    Quit and relaunch normally before opening a modded save.
-   If Bacon Robots hits the script limit, try turning off RHS Status Quo.
+   For Bacon Robots with RHS, try the Max preset.
    For Combat Ops Everon, press 1 and open it from Scenarios.
    After seven seconds the launcher selects 1 automatically.
    For the campaign, choose 1 and open Campaign > Operation Omega.
@@ -507,11 +507,20 @@ MODS
 Open F8 and click Mods. Use the arrows or scroll on the right panel.
 Enable all selects installed mods and their requirements across all
 pages. Disable all clears them. Undo bulk restores the previous choices.
-Tested set selects the Everon preset. Some mods have no item count.
-Game Master Copy Paste and GM Copy Paste conflict. When both are
-selected the launcher defaults to T for the tested subset. Held mods
-stay selected but do not load. A tries all and may prevent startup.
-Use 4 to recover and change your selection. Keep only one Copy Paste.
+Presets shows how many mods you have for each set. Pick one and
+restart Arma. Counts below are from the tested installation.
+
+  Max          148   Largest selection. Includes Disable Building.
+  Creatures    145   Adds COC creatures. Drops Commotio and Aethyr.
+  B-2 bomber   140   Keeps the F-35B. Drops WCS SpaceCore vehicles.
+  Redline      134   All Classic mods plus 27 more. Includes UH-60.
+  Classic      107   Original set. Use for building and normal movement.
+
+All four expanded sets include tripping, camera shake and restricted
+third-person view. Switch off unwanted mods individually and restart.
+For a known conflict, T loads the Max subset of your saved choices.
+Held mods stay selected. A tries all and can prevent startup.
+Use 4 to recover. Select Presets or Undo bulk in F8.
 Click a name to toggle a mod. Ready shows what is loaded now.
 If a pack says Relaunch, quit Arma and open Omega Kit again. Restarting
 the mission keeps the same loaded packs. Click a green count to

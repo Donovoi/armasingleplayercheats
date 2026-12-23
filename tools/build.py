@@ -182,7 +182,7 @@ for link in re.findall(r'\]\(([^)#]+)',readme):
     if '://' not in link and not (root/link).is_file():
         raise SystemExit('Broken README link: '+link)
 plain=re.sub(r'^#+ ', '', readme, flags=re.M).replace('**','').replace(chr(96),'')
-plain=re.sub(r'\[([^]]+)\]\(([^)]+)\)',r'\1 (\2)',plain).replace('→','>').replace('·','/')
+plain=re.sub(r'\[([^]]+)\]\(([^)]+)\)',r'\1 (\2)',plain).replace('â†’','>').replace('Â·','/')
 text_file=root/'Read me.txt'
 if '--check' in sys.argv:
     if not text_file.exists() or text_file.read_text(encoding='utf-8')!=plain:
@@ -335,11 +335,37 @@ for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').split
     assert key not in needs_line.split()
     workshop[key]=[]
 assert '689EDED542F881AF' in workshop
-preset=(root/'Workshop/OmegaTested333.txt').read_text(encoding='ascii').splitlines()
-assert len(preset)==len(set(preset)) and set(preset)<=set(ids_enabled[:-1]) | set(workshop)
-assert set(ids_enabled[:-1])<=set(preset)
-assert '60CC94C046837439' in preset and '6AE154B835197EE7' not in preset
-assert 'OmegaTested333.txt' in launcher and 'OmegaTested333.txt' in packs
+# The launcher and F8 use the same preset membership and WCS dependency flags.
+catalog = set(ids_enabled[:-1]) | set(workshop)
+sets = {code: set() for code in 'MRBVC'}
+space_core, listed = set(), set()
+for row in (root/'Workshop/OmegaSets334.txt').read_text(encoding='ascii').splitlines():
+    key, flags, dependency = row.split('|')
+    assert key in catalog and key not in listed and dependency in ('-', 'WCS'), row
+    assert flags == (''.join(code for code in sets if code in flags) or '-'), row
+    listed.add(key)
+    if dependency == 'WCS':
+        space_core.add(key)
+    for code in sets:
+        if code in flags:
+            sets[code].add(key)
+assert listed == catalog
+assert len(space_core)==12
+assert sets['C'] == set((root/'Workshop/OmegaTested333.txt').read_text(encoding='ascii').splitlines())
+assert sets['C'] <= sets['R'] and set(ids_enabled[:-1]) <= sets['C']
+assert sets['M'] - sets['B'] == sets['M'] & space_core
+assert sets['B'] - sets['M'] == {'6BB5803AA1E87B9F'}
+assert sets['V'] - sets['M'] == {'C0CD1A05D1E5A11E'}
+assert sets['R'] - sets['M'] == {'59D64ADD6FC59CBF','5C822ED58257DD56','5B2E2C68B6C88874','5C424C45BB14BC8A'}
+for code, selected in sets.items():
+    assert '60CC94C046837439' in selected and '6AE154B835197EE7' not in selected
+    assert not ('6BB5803AA1E87B9F' in selected and selected & space_core)
+    for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
+        key, _, deps, _ = row.split('|')
+        if key in selected:
+            assert (set(deps.split()) & catalog) <= selected, (code, key, deps)
+assert 'OmegaSets334.txt' in launcher and 'OmegaSets334.txt' in packs
+print('Verified presets', {code:len(ids) for code,ids in sets.items()})
 for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').splitlines():
     key,kind,category,name,prefab,image=row.split('|')
     assert key in workshop and name and category and 0<=int(kind)<=10
@@ -391,7 +417,7 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for doc in ('README.md','GUIDE.md','Controls.txt','TESTING.md'):
             archive.write(root/doc,release+'/'+doc)
-        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaTested333.txt'):
+        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets334.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
         archive.write(root/'tools/omega_gpt.py',release+'/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']
