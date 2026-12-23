@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.35 - Arma Reforger
+title Omega Kit 3.36 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -10,13 +10,15 @@ set "ATLAS="
 set "EXTRA="
 set "CHECK="
 set "RECOVERY="
+set "GEAR_ONLY="
 set "USE_TESTED="
-set "TESTED=%~dp0Workshop\OmegaSets335.txt"
+set "TESTED=%~dp0Workshop\OmegaSets336.txt"
 if /I "%~1"=="--check" (
   set "CHECK=1"
   if "%~2"=="2" set "PATROL=1"
   if "%~2"=="3" set "ATLAS=1"
   if "%~2"=="4" set "RECOVERY=1"
+  if "%~2"=="5" set "GEAR_ONLY=1"
   goto selected
 )
 echo.
@@ -25,13 +27,19 @@ echo   1   Arma menu - Conflict, Combat Ops and campaign
 echo   2   Skywatch - Everon air patrol in the F-35B
 echo   3   Atlas - playable Earth map in Arma with the F-35B
 echo   4   Recover - Omega Kit only. Keep saved mod choices.
+echo   5   Arma menu - gear and vehicles for stuck map loads, including Arland
 echo.
-choice /C 1234 /N /T 7 /D 1 /M "Press 1 to 4. Normal launch in 7 seconds. "
+choice /C 12345 /N /T 7 /D 1 /M "Press 1 to 5. Normal launch in 7 seconds. "
+if errorlevel 5 if not errorlevel 6 set "GEAR_ONLY=1"
 if errorlevel 4 if not errorlevel 5 set "RECOVERY=1"
 if errorlevel 3 if not errorlevel 4 set "ATLAS=1"
 if errorlevel 2 if not errorlevel 3 set "PATROL=1"
 :selected
 if defined ATLAS set "PATROL=1"
+if defined GEAR_ONLY (
+  if not exist "%TESTED%" goto problem
+  set "EXTRA=-omegaGearOnly 1"
+)
 if defined CHECK goto launch
 if not exist "%GAME%\ArmaReforgerSteam.exe" (
   echo Arma Reforger was not found in the main Steam library.
@@ -94,11 +102,11 @@ if not defined CHECK if not exist "%WORKSHOP%" if exist "%~dp0Workshop\OmegaWork
 rem The packaged preset is versioned separately from the user's saved choices.
 if not defined CHECK if exist "%TESTED%" (
   if not exist "%SAVES%\profile\" mkdir "%SAVES%\profile"
-  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets335.txt" >nul
+  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets336.txt" >nul
 )
 if defined RECOVERY goto mounted
 if exist "%CHOICES%" if exist "%TESTED%" if /I not "%~3"=="all" call :conflicts
-if defined USE_TESTED if not defined CHECK (
+if defined USE_TESTED if not defined GEAR_ONLY if not defined CHECK (
   echo.
   if "%USE_TESTED%"=="COPY" echo   Both Copy Paste mods register the same project.
   if "%USE_TESTED%"=="BOMBER" echo   ACM B-2 conflicts with WCS SpaceCore. Use the B-2 preset for the bomber.
@@ -145,6 +153,7 @@ if defined CHECK (
 if defined ATLAS echo Loading Atlas. Choose Start speed run or fly manually.
 if defined PATROL if not defined ATLAS echo Loading Skywatch. Choose Fly route on the briefing screen.
 if defined RECOVERY echo Open a fresh solo scenario. Use F8 Mods to change your selection, then relaunch.
+if defined GEAR_ONLY echo Gear mode holds extra mods for this session. Use Scenarios to resume Conflict - Arland.
 if not defined PATROL if not defined RECOVERY echo Choose a solo scenario. Press F8 for the kit and F9 for the map.
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD% %EXTRA%
 if errorlevel 1 goto problem
@@ -256,7 +265,7 @@ for /f "tokens=1,2 delims==" %%A in ('powershell.exe -NoLogo -NoProfile -NonInte
   "}; foreach ($id in $installed.Keys) {if ($installed[$id]) {'INSTALLED='+$id}};" ^
   "if (![IO.File]::Exists($env:CHOICES) -or ![IO.File]::Exists($env:WORKSHOP)) {exit};" ^
   "foreach ($id in [IO.File]::ReadLines($env:CHOICES)) {if ($id -cmatch '^[A-F0-9]{16}$') {$selected[$id]=$true}};" ^
-  "if ($env:USE_TESTED) { $keep=@{}; foreach ($row in [IO.File]::ReadLines($env:TESTED)) {$f=$row.Split('|'); if ($f.Count -eq 3 -and $f[1].StartsWith('M') -and $selected[$f[0]]) {$keep[$f[0]]=$true}}; $selected=$keep };" ^
+  "if ($env:USE_TESTED -or $env:GEAR_ONLY) { $keep=@{}; foreach ($row in [IO.File]::ReadLines($env:TESTED)) {$f=$row.Split('|'); if ($f.Count -eq 3 -and $selected[$f[0]] -and (!$env:USE_TESTED -or $f[1].StartsWith('M')) -and (!$env:GEAR_ONLY -or $f[1].Contains('G'))) {$keep[$f[0]]=$true}}; $selected=$keep };" ^
   "foreach ($row in [IO.File]::ReadLines($env:WORKSHOP)) {" ^
   " $f=$row.Split([char]124); if ($f.Count -ne 4 -or !$f[1] -or !$f[3]) {continue}; $id=$f[0];" ^
   " if ($id -cnotmatch '^[A-F0-9]{16}$' -or $id.StartsWith('72EF9596CA7BD8') -or $id -eq '6566A2D70498DA6B') {continue};" ^

@@ -61,11 +61,19 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.36 Conflict Arland loading
+
+On Windows Steam 1.9.0.42 the 138-mod B-2 session stopped at `Wait for preloading data` while resuming a save. The same stall also occurred with a fresh world. The log did not identify a single failing add-on. Reducing the worker counts did not reliably prevent the stall. No worker overrides ship with the kit.
+
+Launcher option **5** intersects the saved selection with packs marked **G** in the [membership table](Workshop/OmegaSets336.txt). Build checks cover the base catalog, every Workshop item source, AI helicopter support and their dependencies. The existing WCS and B-2 exclusions still apply. Option **1** uses the full saved list.
+
+Three isolated Steam client runs resumed the same copied Arland savepoint with the reduced selection. Each reached a controlled soldier at the saved position. Preload took 3.4, 6.1 and 9.9 seconds, excluding later initialization. The last run used the option 5 command line and reported 67 ready, 71 held, zero pending and 5,268 F8 entries, matching the full selection’s item count. The diagnostic executable raised an allocation assertion on copied saves. Only the regular Steam client runs count as successful restores. Saves that rely on held packs need separate testing.
+
 ## 3.35 firing and mod selection
 
 The Steam 1.9.0.42 Conflict Arland crash log identified `ULET_Down` at `ULET_Lethality.c:77`. USASOC Lethality 1.0.0 calls the character damage manager from this delayed hit handler. The log also warns of a variable name conflict. It does not establish which interaction caused the access violation.
 
-The launcher and F8 exclude USASOC Lethality and MI-26 W.I.P, including from older profiles. The [current presets](Workshop/OmegaSets335.txt) contain 146 Max, 143 Creatures, 138 B-2 bomber, 132 Redline and 107 Classic choices. The launcher tests cover all five, old selections, explicit load-all and a mod depending on an excluded ID.
+The launcher and F8 exclude USASOC Lethality and MI-26 W.I.P, including from older profiles. The [current presets](Workshop/OmegaSets336.txt) contain 146 Max, 143 Creatures, 138 B-2 bomber, 132 Redline and 107 Classic choices. The launcher tests cover all five, old selections, explicit load-all and a mod depending on an excluded ID.
 
 In a fresh offline Conflict Arland session the diagnostic build loaded the B-2 selection with 138 enabled and zero pending. With rapid fire and direct assist enabled, seven M855 projectile events were recorded. Three successive opposing riflemen each went from full health to dead before the fallback damage check. The session exited normally. Undo restored the one valid mod from a three-entry test snapshot containing both excluded IDs. This run used a US rifleman and a disposable save. The original weapon and optic were not confirmed. One earlier diagnostic launch stalled at world preload before player control.
 

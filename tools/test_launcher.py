@@ -34,6 +34,7 @@ def run(home, mode, root=ROOT, *, try_all=False):
     assert len(ids) == len(set(ids)), ids
     assert ("-omegaSkywatch " in values["EXTRA"]) == (mode in (2, 3))
     assert ("-omegaAtlas 1" in values["EXTRA"]) == (mode == 3)
+    assert ("-omegaGearOnly 1" in values["EXTRA"]) == (mode == 5)
     return set(ids)
 
 
@@ -167,7 +168,7 @@ def test_presets(home):
     choices.parent.mkdir(parents=True)
     workshop = ROOT / "Workshop"
     shutil.copyfile(workshop / "OmegaWorkshop.txt", choices.with_name("OmegaWorkshop.txt"))
-    rows = [row.split("|") for row in (workshop / "OmegaSets335.txt").read_text().splitlines()]
+    rows = [row.split("|") for row in (workshop / "OmegaSets336.txt").read_text().splitlines()]
     catalog = {row[0] for row in rows}
     keys = set(catalog)
     for row in (workshop / "OmegaWorkshop.txt").read_text().splitlines():
@@ -199,6 +200,12 @@ def test_presets(home):
     for mode in (1, 2, 3):
         verify(catalog, maximum, mode)
     verify(catalog, set(), 4)
+    gear = {key for key, flags, dep in rows if "G" in flags}
+    for selected in presets.values():
+        verify(selected, selected & gear, 5)
+    verify(catalog, maximum & gear, 5)
+    verify({RIS, "6BB5803AA1E87B9F", "60CC94C046837439"}, {RIS, "6BB5803AA1E87B9F"}, 5)
+    verify(set(), set(), 5)
     verify(catalog, catalog, try_all=True)
     for extra in ("59B657D731E2A11D", "C0CD1A05D1E5A11E", "59D64ADD6FC59CBF"):
         verify(maximum | {extra}, maximum)

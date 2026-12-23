@@ -342,10 +342,13 @@ assert '689EDED542F881AF' in workshop
 # The launcher and F8 use the same preset membership and WCS dependency flags.
 catalog = set(ids_enabled[:-1]) | set(workshop)
 sets = {code: set() for code in 'MRBVC'}
-space_core, listed = set(), set()
-for row in (root/'Workshop/OmegaSets335.txt').read_text(encoding='ascii').splitlines():
+space_core, listed, gear = set(), set(), set()
+for row in (root/'Workshop/OmegaSets336.txt').read_text(encoding='ascii').splitlines():
     key, flags, dependency = row.split('|')
     assert key in catalog and key not in listed and dependency in ('-', 'WCS'), row
+    if flags.endswith('G'):
+        gear.add(key)
+        flags = flags[:-1]
     assert flags == (''.join(code for code in sets if code in flags) or '-'), row
     listed.add(key)
     if dependency == 'WCS':
@@ -368,7 +371,7 @@ for code, selected in sets.items():
         key, _, deps, _ = row.split('|')
         if key in selected:
             assert (set(deps.split()) & catalog) <= selected, (code, key, deps)
-assert 'OmegaSets335.txt' in launcher and 'OmegaSets335.txt' in packs
+assert 'OmegaSets336.txt' in launcher and 'OmegaSets336.txt' in packs
 print('Verified presets', {code:len(ids) for code,ids in sets.items()})
 for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').splitlines():
     key,kind,category,name,prefab,image=row.split('|')
@@ -378,6 +381,17 @@ for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').
         assert re.match(r'^\{[A-F0-9]{16}\}',resource) and resource.endswith(ext)
         assert not any(x in resource for x in ('..',':',chr(92)))
         workshop[key].append(resource)
+# G filters a saved selection. It is not a standalone set, since the B-2 and WCS vehicles conflict.
+gear_expected = set(ids_enabled[:-1]) | {key for key in workshop if workshop[key]} | {'689EDED542F881AF'}
+dependencies = {k: set(d.split()) & catalog for k, _, d, _ in
+                (row.split('|') for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines())}
+pending = list(gear_expected)
+while pending:
+    missing = dependencies.get(pending.pop(), set()) - gear_expected
+    gear_expected.update(missing)
+    pending.extend(missing)
+assert gear == gear_expected, gear ^ gear_expected
+assert '-omegaGearOnly 1' in launcher and 'omegaGearOnly' in packs
 if '--validate-packs' in sys.argv:
     for key,resources in workshop.items():
         match=list(folder.glob('*_'+key))
@@ -421,7 +435,7 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for doc in ('README.md','GUIDE.md','Controls.txt','TESTING.md'):
             archive.write(root/doc,release+'/'+doc)
-        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets335.txt'):
+        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets336.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
         archive.write(root/'tools/omega_gpt.py',release+'/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']

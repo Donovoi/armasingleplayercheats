@@ -6,7 +6,7 @@ class OK_Packs
  static const string WORKSHOP="$profile:OmegaWorkshop.txt";
  static const string DARC="689EDED542F881AF";
  static const string AIR_CREW="72EF9596CA7BD829";
- static const string SETS="$profile:OmegaSets335.txt";
+ static const string SETS="$profile:OmegaSets336.txt";
  static const string SECOND_COPY="6AE154B835197EE7";
  static const string BOMBER="6BB5803AA1E87B9F";
  static const string UNDO="$profile:OmegaKitModsBeforeBulk.txt";
@@ -16,6 +16,7 @@ class OK_Packs
  string conflictReason;
  int maxSize;
  bool canUndo;
+ bool gearOnly;
  int catalogCount;
  ref array<string> sources={};
  ref array<string> names={"RIS lasers","Bacon silencers","M110 DMR","TF Mattock","WCS weapons","WCS JLTV","WCS Stryker","WCS Abrams","RHS Status Quo","Mattock forces","Mattock kit","WCS BMP-3","WCS T-72","WCS BMP-1","WCS KBA-105","WCS BM-21","Apache AH-64D","Redline UH-60","Cougar MRAP","British vehicles","KF41 Lynx","Can-Am X3","Barrett M82","KOMRAD-12","Desert Eagle","Scorpion EVO3","M17 pistol","SIG NGSW","OTAC Minimi","SVCh Chukavin","Makarov PMM","G17 & G18","Resurrect AK-12","ACM F-35B","Driftusy F-35B","Rally gear & cars"};
@@ -87,6 +88,8 @@ class OK_Packs
 
  void OK_Packs()
  {
+  string mode;
+  gearOnly=System.GetCLIParam("omegaGearOnly",mode) && mode=="1";
   LoadWorkshop();
   ReadPresets();
   array<string> previous={};
@@ -242,7 +245,9 @@ class OK_Packs
 
  bool Held(int i)
  {
-  return Conflict() && maxSize>0 && ids[i]!=RALLY && !InPreset(ids[i],"M") && enabled.Contains(ids[i]) && !Visible(i);
+  if (ids[i]==RALLY || !enabled.Contains(ids[i]) || Visible(i)) return false;
+  if (gearOnly && i>=catalogCount && !InPreset(ids[i],"G")) return Installed(i);
+  return Conflict() && maxSize>0 && !InPreset(ids[i],"M");
  }
 
  protected bool Same(array<string> first,array<string> second)

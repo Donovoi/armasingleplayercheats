@@ -1,4 +1,4 @@
-# Omega Kit 3.35
+# Omega Kit 3.36
 
 Single-player tools for Arma Reforger on Windows. Use the normal Steam launcher for multiplayer.
 
@@ -10,7 +10,7 @@ Single-player tools for Arma Reforger on Windows. Use the normal Steam launcher 
 
 ## Mods
 
-USASOC Lethality is disabled after a crash on hit. MI-26 W.I.P has been removed from the catalog.
+**If Conflict Arland freezes on load**, choose **5** in the launcher, then resume from **Scenarios**. Gear mode keeps selected F8 items, vehicles and AI helicopter support. Other mods stay saved for option **1**.
 
 - **F8 → Mods → Presets** offers **Max** (146), **Creatures** (143), **B-2 bomber** (138), **Redline** (132) and **Classic** (107) on the tested installation. Redline keeps all of Classic. Max includes Disable Building, tripping and camera shake.
 - **Enable all** saves every eligible mod. On a conflict the launcher defaults to **T** for the Max subset. **Held** mods stay selected. **Undo bulk** restores your earlier selection.
