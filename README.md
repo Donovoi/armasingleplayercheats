@@ -4,7 +4,7 @@ Single-player tools for Arma Reforger on Windows. Launch multiplayer from Steam.
 
 ## Start
 
-1. Close Reforger. Extract the download and run **Play Omega Kit.cmd**. For custom Steam paths edit `GAME` in the launcher.
+1. Close Reforger. Extract the download and run **Play Omega Kit.cmd**. For custom paths edit `GAME` in the launcher.
 2. Choose a solo mission under **Scenarios**.
 3. Press **F8** or **Insert** in game.
 
@@ -28,6 +28,6 @@ Single-player tools for Arma Reforger on Windows. Launch multiplayer from Steam.
 - **Orders → Air support → Tsar nuclear** adds a rising fireball, a 2 km scorched core, map-wide building damage and three fallout bands. Save first. **F9** shows the rings.
 - **Orders → Ground support** removes the minimum distance for the 82 mm barrage.
 
-[Scenario exit](TESTING.md#343-shutdown-and-terrain) clears effects and previews.
+[Scenario exit](TESTING.md#343-shutdown-and-terrain) clears effects and previews. Git preserves particle line endings.
 
 [Controls](Controls.txt) · [Mod choices](GUIDE.md#mods) · [Test results](TESTING.md)

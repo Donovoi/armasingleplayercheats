@@ -3,6 +3,7 @@
 *.conf text eol=lf
 *.meta text eol=lf
 *.et text eol=lf
+*.ptc text eol=lf
 *.gproj text eol=lf
 *.rdb binary
 *.txt text eol=crlf
