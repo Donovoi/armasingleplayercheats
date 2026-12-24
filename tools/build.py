@@ -173,6 +173,9 @@ ids_enabled=re.findall(r'"([A-F0-9]{16})"',packs.split('ids={')[1].split('}')[0]
 assert len(ids_enabled)==len(set(ids_enabled))==optional.count('if (packs.Visible(')
 assert all(f'if (packs.Visible({i})) Pack{i}(stock);' in optional for i in range(len(ids_enabled)))
 launcher=(root/'Play Omega Kit.cmd').read_text()
+resolver=(root/'tools/resolve_mods.ps1').read_text(encoding='ascii')
+assert 'tools\\resolve_mods.ps1' in launcher and '--stock-maps' in launcher
+assert '-omegaHmasRevision 1.0.5' in launcher and '-omegaBwRhs 1' in launcher
 # Keep the GitHub quick start and the plain-text Windows copy in sync.
 readme=(root/'README.md').read_text(encoding='utf-8')
 release=re.search(r'^title (Omega Kit [0-9.]+) - ',launcher,re.M).group(1)
@@ -200,19 +203,19 @@ else:
     text_file.write_text(plain,encoding='utf-8',newline='\r\n')
 if len(readme.split())>300:
     print('Consider moving details out of the quick start and into GUIDE.md.')
-assert '72EF9596CA7BD816' in launcher and '629B2BA37EFFD577' in (sight/'addon.gproj').read_text()
+assert '72EF9596CA7BD816' in resolver and '629B2BA37EFFD577' in (sight/'addon.gproj').read_text()
 assert '72EF9596CA7BD816' in allcode
-assert '72EF9596CA7BD817' in launcher and '595F2BF2F44836FB' in (campaign/'addon.gproj').read_text()
-assert 'if defined ACMFLIGHT' in launcher and '72EF9596CA7BD819' in launcher
-assert 'if /I "%1"=="6A213917891BFA8E" set "ACMFLIGHT=1"' in launcher
+assert '72EF9596CA7BD817' in resolver and '595F2BF2F44836FB' in (campaign/'addon.gproj').read_text()
+assert '$bridges.OmegaFlight' in resolver and '72EF9596CA7BD819' in resolver
+assert '6A213917891BFA8E' in resolver
 # A patrol may only reference installed assets. The map, preview and game
 # systems are resolved from the player's copy, never bundled in the ZIP.
 sky=(flight/'Scripts/Game/OK_Skywatch.c').read_text()
 header=(flight/'Missions/OmegaSkywatch.conf').read_text()
 assert '{72EF9596CA7BD820}Missions/OmegaSkywatch.conf' in sky
 assert 'm_iPlayerCount 1' in header and 'm_sName "Skywatch - Everon Air Patrol"' in header
-assert '-omegaAtlas 1' in launcher and '72EF9596CA7BD821' in launcher and 'goto globe' not in launcher
-assert '-omegaSkywatch' in launcher and 'call :enable 6A213917891BFA8E' in launcher
+assert '-omegaAtlas 1' in launcher and '72EF9596CA7BD821' in resolver and 'goto globe' not in launcher
+assert '-omegaSkywatch' in launcher and '$requested[$acm]' in resolver
 objects=re.findall(r'"(\{[0-9A-F]{16}\}[^"]+\.et)"',sky)
 atlas_stage=sky.split('protected void StageAtlas()')[1].split('protected void Stage()')[0]
 atlas_prefabs=set(re.findall(r'"(\{[0-9A-F]{16}\}[^"]+\.et)"',atlas_stage))
@@ -220,20 +223,20 @@ assert objects and set(objects)-atlas_prefabs<=set(items+pack_refs)
 assert len(atlas_prefabs)==8 and sky.split('protected void Stage()')[1].count('  Put("')==56
 rescue_project=(rescue/'addon.gproj').read_text()
 for code in ('72EF9596CA7BD828','72EF9596CA7BD819','6F35B2C0C0F35B01'):
-    assert code in rescue_project and code in launcher
+    assert code in rescue_project and code in resolver
 flight_project=(flight/'addon.gproj').read_text()
 for code in ('72EF9596CA7BD819','72EF9596CA7BD813','6A213917891BFA8E','6A391ACE98228BA0','6A1502DE87DE7924'):
     assert code in flight_project
-assert 'if defined BARRETT' in launcher and '72EF9596CA7BD818' in launcher
+assert '$bridges.OmegaBarrett' in resolver and '72EF9596CA7BD818' in resolver
 assert '5AC2954C784671B3' in (barrett/'addon.gproj').read_text()
-assert 'if defined CAMPAIGN' in launcher and 'if defined SIGHT' in launcher
-assert 'for %%G in ('+' '.join(ids_enabled[:-1])+')' in launcher
+assert '$bridges.OmegaCampaign' in resolver and '$bridges.OmegaSight' in resolver
 assert len(re.findall(r'"[^"]*"',packs.split('names={')[1].split('}')[0]))==len(ids_enabled)
 needs=re.findall(r'"([^"]*)"',packs.split('requirements={')[1].split('}')[0])
 assert len(needs)==len(ids_enabled)
+base_rows=resolver.split("$base = @'")[1].split("'@")[0].strip().splitlines()
+assert base_rows==[code+'|'+deps for code,deps in zip(ids_enabled[:-1],needs)]
 for i,code in enumerate(ids_enabled):
     assert f'stock.packIndex={i};' in optional
-    if needs[i]: assert f'if /I "%1"=="{code}" set "NEED={needs[i]}"' in launcher
 assert ids_enabled[-1]=='6566A2D70498DA6B'  # Rally content is supplied by the scenario.
 # Old profiles store 33 characters. New saves append two independent switches.
 assert 'line.Length()!=33 && line.Length()!=35' in allcode
@@ -336,7 +339,7 @@ if '--validate-packs' in sys.argv:
 # The optional lists contain Workshop IDs and resource references only.
 retired = {'6B2AD6725E657A37', 'A392BDBB82E3211F', '6AEB2761B0E507BD', '5EE2A8E344EB84B6',
            '632C2B734029A75B', '6088438E8ED8BB2A'}
-assert all(key in launcher and key in packs for key in retired)
+assert all(key in resolver and key in packs for key in retired)
 workshop={}
 for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
     key,label,needs_line,source=row.split('|')
@@ -401,6 +404,9 @@ while pending:
     pending.extend(missing)
 assert gear == gear_expected, gear ^ gear_expected
 assert '-omegaPackFilter %OMEGA_FILTER%' in launcher and 'omegaPackFilter' in packs
+assert '--no-commotio' in launcher and 'OMEGA_NO_COMMOTIO' in resolver
+for filename in ('OmegaModStatus.txt','OmegaStockMaps.txt','OmegaSkipCommotio.txt'):
+    assert filename in resolver and filename in packs
 if '--validate-packs' in sys.argv:
     for key,resources in workshop.items():
         match=list(folder.glob('*_'+key))
@@ -452,7 +458,8 @@ if '--zip' in sys.argv:
             archive.write(root/doc,release+'/'+doc)
         for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets340.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
-        archive.write(root/'tools/omega_gpt.py',release+'/tools/omega_gpt.py')
+        for script in ('omega_gpt.py', 'resolve_mods.ps1'):
+            archive.write(root/'tools'/script,release+'/tools/'+script)
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:
             archive.write(asset,release+'/Earth/'+asset.name)
@@ -460,6 +467,7 @@ if '--zip' in sys.argv:
             if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,release+'/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
+        assert archive.read(release+'/tools/resolve_mods.ps1')==(root/'tools/resolve_mods.ps1').read_bytes()
         for f in (atlas/'Worlds/Atlas/.Data').iterdir():
             if f.suffix in ('.ttile','.edds'):
                 assert archive.read(release+'/'+f.relative_to(root).as_posix())==f.read_bytes()

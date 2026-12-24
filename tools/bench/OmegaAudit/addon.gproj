@@ -1,0 +1,12 @@
+GameProject {
+ ID "OmegaAudit"
+ GUID "72EF9596CA7BD814"
+ TITLE "Transient test only"
+ Dependencies {
+  "72EF9596CA7BD813"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+ }
+}

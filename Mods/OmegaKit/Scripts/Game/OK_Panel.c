@@ -28,6 +28,8 @@ class OK_Panel
   tip=null;
   batchText=null;
   hoverCard=-1;
+  hoveredTile=-1;
+  pointerKnown=false;
   if (root) root.RemoveFromHierarchy();
   tiles.Clear(); bounds.Clear(); heights.Clear(); actions.Clear(); baseColors.Clear();
   root = null;
@@ -82,6 +84,9 @@ class OK_Panel
 
  protected bool mouseWasDown;
  protected bool dragging;
+ protected bool pointerKnown;
+ protected float pointerX,pointerY;
+ protected int hoveredTile=-1;
  protected ref array<Widget> tiles = {};
  protected ref array<int> baseColors = {};
  protected ref array<int> actions = {};
@@ -108,7 +113,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.40",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.41",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -300,6 +305,11 @@ class OK_Panel
  static const int PACK_TOGGLE=700;
  static const int PACK_VIEW=800;
  static const int PACK_SELECT=720;
+ static const int PACK_LOADING=725;
+ static const int PACK_MAPS=726;
+ static const int PACK_AMBIENT=727;
+ protected bool loadingPage;
+ protected int reportPage;
  protected bool presetPage;
  protected int modPage;
 
@@ -311,6 +321,13 @@ class OK_Panel
  protected void ChangePage(OK_Kit kit,int delta)
  {
   if (presetPage) return;
+  if (loadingPage)
+  {
+   int pages=ReportPages(kit.stock.packs);
+   reportPage=(reportPage+delta+pages)%pages;
+   Draw(kit);
+   return;
+  }
   int total=ModPages(kit.stock.packs);
   modPage=(modPage+delta+total)%total;
   kit.messageTime=0;
@@ -342,10 +359,42 @@ class OK_Panel
   Line("Undo bulk restores your saved list.",1078,ControlY(18),308,17,PAPER);
  }
 
+ protected int ReportPages(OK_Packs packs)
+ {
+  return Math.Max(1,(packs.reportNames.Count()+5)/6);
+ }
+
+ protected void Loading(OK_Packs packs)
+ {
+  int pages=ReportPages(packs);
+  reportPage=Math.Clamp(reportPage,0,pages-1);
+  Choice(1,PACK_LOADING,false,"<   Back to mods",1078,308);
+  Line(packs.summary,1078,ControlY(2),308,19,GREEN,true,false,true);
+  Choice(3,PACK_MAPS,packs.stockMaps,"Skip extra maps     /     "+State(packs.stockMaps),1078,308);
+  Choice(4,PACK_AMBIENT,packs.skipCommotio,"Skip Commotio AI   /   "+State(packs.skipCommotio),1078,308);
+  Choice(5,690,false,"<",1078,48);
+  Line(string.Format("LAST LAUNCH    %1 / %2",reportPage+1,pages),1128,ControlY(5),208,17,PAPER,true,false,true);
+  Choice(5,691,false,">",1338,48);
+  int first=reportPage*6;
+  int end=Math.Min(first+6,packs.reportNames.Count());
+  for (int i=first;i<end;i++)
+  {
+   int y=ControlY(6+2*(i-first));
+   int tint=GREEN;
+   if (i<packs.warnings) tint=ACCENT;
+   Box(1078,y,308,72,TILE);
+   Line(packs.reportNames[i],1086,y,292,18,tint,true,false,false,30,1);
+   Line(packs.reportNotes[i],1086,y+30,292,16,PAPER,false,false,false,40,2);
+  }
+  if (!end) Line("No dependency or warning entries.",1082,ControlY(6),300,17,MUTED);
+  Line("Restart to apply. Restore skipped mods before opening saves that need them.",1082,ControlY(18),300,16,MUTED,false,false,false,36,2);
+ }
+
  protected void ModPage(OK_Kit kit)
  {
   OK_Stock stock=kit.stock;
   OK_Packs packs=stock.packs;
+  if (loadingPage) {Loading(packs);return;}
   if (presetPage) {Presets(packs);return;}
   modPage=Math.Clamp(modPage,0,ModPages(packs)-1);
   int start=modPage*PACK_ROWS;
@@ -394,9 +443,10 @@ class OK_Panel
   for (int j=0;j<packs.ids.Count();j++)
    if (packs.Visible(j)) loaded++;
   Line(string.Format("%1 of %2 selected    /    %3 ready",packs.enabled.Count(),packs.ids.Count(),loaded),1078,ControlY(15),308,18,PAPER,true);
-  Choice(16,PACK_PRESETS,false,"Presets   >",1078,152);
-  if (packs.canUndo) Choice(16,PACK_UNDO,false,"Undo bulk",1234,152);
-  else Line("Undo bulk",1234,ControlY(16),152,18,MUTED,true,false,true);
+  Choice(16,PACK_PRESETS,false,"Presets",1078,94);
+  Choice(16,PACK_LOADING,false,"Loading",1176,100);
+  if (packs.canUndo) Choice(16,PACK_UNDO,false,"Undo bulk",1280,106);
+  else Line("Undo bulk",1280,ControlY(16),106,18,MUTED,true,false,true);
   bool conflict=packs.Conflict();
   if (start<packs.catalogCount && end>=packs.catalogCount && !OK_Packs.OwnsRally())
    Choice(17,DROP_RALLY,false,"Drop restricted Rally gear from bag",1078,308);
@@ -404,7 +454,7 @@ class OK_Panel
   else Line("Click a name to toggle or count to browse.",1078,ControlY(17),308,16,PAPER);
   int pending=packs.Pending();
   int held=0;
-  if (conflict || !packs.launchFilter.IsEmpty())
+  if (conflict || !packs.launchFilter.IsEmpty() || !packs.skipped.IsEmpty())
    for (int k=0;k<packs.ids.Count();k++)
     if (packs.Held(k)) held++;
   string state="No mods waiting to load.";
@@ -412,7 +462,7 @@ class OK_Panel
   if (held>0)
   {
    state=string.Format("%1 held   /   %2 to load on restart",held,pending);
-   if (!packs.launchFilter.IsEmpty() && !pending && !conflict)
+   if (packs.launchFilter=="G" && !pending && !conflict)
     state=string.Format("Gear only   /   %1 held this session.",held);
    color=ACCENT;
   }
@@ -1050,7 +1100,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.40     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.41     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -1159,6 +1209,39 @@ class OK_Panel
   Hit(kit,x,y,down,wheel,im.GetActionTriggered("MouseRight"));
  }
 
+ // Only hit testing is cached. Clicks, scrolling and the tooltip timer still
+ // run on every sample. Clear invalidates the cache whenever a page is drawn.
+ protected int ActionAt(float x,float y)
+ {
+  if (!pointerKnown || x!=pointerX || y!=pointerY)
+  {
+   pointerKnown=true;
+   pointerX=x;
+   pointerY=y;
+   int next=-1;
+   // The last matching tile has priority, just as in the original forward scan.
+   for (int i=bounds.Count()-1;i>=0;i--)
+   {
+    vector b=bounds[i];
+    if (x<b[0] || y<b[1] || x>=b[0]+b[2] || y>=b[1]+heights[i]) continue;
+    next=i;
+    break;
+   }
+   if (next!=hoveredTile)
+   {
+    if (hoveredTile>=0) tiles[hoveredTile].SetColor(Color.FromInt(baseColors[hoveredTile]));
+    hoveredTile=next;
+    if (next>=0)
+    {
+     if (actions[next]==PACK_ENABLE_ALL || actions[next]==PACK_DISABLE_ALL) tiles[next].SetColor(Color.FromInt(PAPER));
+     else if (baseColors[next]!=ACCENT) tiles[next].SetColor(Color.FromInt(HOVER));
+    }
+   }
+  }
+  if (hoveredTile<0) return -1;
+  return actions[hoveredTile];
+ }
+
  void Hit(OK_Kit kit, float x, float y, bool down, float wheel,bool right=false)
  {
   OK_Stock list = kit.stock;
@@ -1167,17 +1250,7 @@ class OK_Panel
   bool inspect=right && !rightWasDown;
   rightWasDown=right;
   if (!down) dragging = false;
-  int action = -1;
-  foreach (int i, vector b : bounds)
-  {
-   if (x>=b[0] && y>=b[1] && x<b[0]+b[2] && y<b[1]+heights[i])
-   {
-    action = actions[i];
-    if (action==PACK_ENABLE_ALL || action==PACK_DISABLE_ALL) tiles[i].SetColor(Color.FromInt(PAPER));
-    else if (baseColors[i]!=ACCENT) tiles[i].SetColor(Color.FromInt(HOVER));
-   }
-   else tiles[i].SetColor(Color.FromInt(baseColors[i]));
-  }
+  int action=ActionAt(x,y);
   if ((click || inspect) && action>0) SCR_UISoundEntity.SoundEvent(SCR_SoundEvent.CLICK);
   if (ShowingInfo())
   {
@@ -1307,10 +1380,25 @@ class OK_Panel
    gptPage=false;
    kit.air.confirm=false;
    presetPage=false;
+   loadingPage=false;
    kit.tab=action-30;
    if (action==46) kit.tab=4;
    if (kit.tab==2) kit.orders.Refresh(kit.player);
    kit.messageTime=0;
+   Draw(kit);
+   return;
+  }
+  if (action==PACK_LOADING)
+  {
+   loadingPage=!loadingPage;
+   reportPage=0;
+   kit.messageTime=0;
+   Draw(kit);
+   return;
+  }
+  if (action==PACK_MAPS || action==PACK_AMBIENT)
+  {
+   list.packs.ToggleFilter(kit,action==PACK_AMBIENT);
    Draw(kit);
    return;
   }

@@ -61,6 +61,42 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.41 Dependency loading and compatibility
+
+- Run `python tools/test_launcher.py` on Windows. It builds a temporary library and checks preset membership, direct and transitive ordering, duplicate installs, missing or invalid metadata, truncated resource indexes, cycles, filter precedence, version gates and recovery. `--check` must leave the player profile untouched.
+- With 135 saved choices, the launcher resolved 30 shared dependencies. All 165 Workshop projects mounted in Conflict Everon. **Skip extra maps** mounted 123 + 24 in Combat Ops and omitted about 11 GiB of installed archives from the requested set. The archive size measures disk space only.
+- The current library reported six Workshop integrity flags and four version differences. These are advisories. Inspect **F8 → Mods → Loading** or run `"Play Omega Kit.cmd" --check` to see the specific packs.
+- HMAS Adelaide 1.0.5 retained its carrier. Skipping its broken J3RHIB entry reduced the full F8 list from 5,268 to 5,267. The Bundeswehr 3.0.0 and RHS 0.17.5335 fix skips the unavailable BW ally in Conflict and handles the old RHS_US_USMC key in scenarios that use BW.
+- Two initial 3.40 runs stopped on a null collision object in the stock vehicle damage handler. All subsequent comparisons include the same solo null check in both builds. A separate 3.40 preload stall cleared on a fresh launch with a longer wait at the menu. Combat Ops also stalled during one 3.41 preload and loaded after a retry. Neither case establishes the cause.
+- In Combat Ops, both BW and RHS_USAF reported friendly relations. The Loading panel showed 12 held, 24 dependencies and 10 advisories. The test changed the map preference, then restored it. A separate check in Conflict toggled Skip Commotio AI twice and verified the map setting stayed unchanged.
+- Four alternating dry runs of each real launcher had median planning times of 2.20 s on 3.40 and 0.92 s on 3.41. This excludes the game and mission startup.
+- The resolver can request dependencies first. Enfusion controls the order of unrelated script overrides. See [Bohemia's inheritance notes](https://community.bistudio.com/wiki/Arma_Reforger%3AObject_Oriented_Programming_Advanced_Usage).
+
+### Timing method
+
+The diagnostic client used a temporary profile, a fresh Conflict Everon mission, the low preset, a 1280 × 720 back buffer and a 180 FPS ceiling. A stationary US medic started near (4720, 11078). Each test warmed up, measured the field, scrolled F8 every 1.2 seconds, enabled assists on foot, then left F8 open. Mission spawns and weather can vary.
+
+`tools/bench/OmegaAudit` is a development add-on excluded from the release. Use only in a fresh, disposable solo profile. Include `tools/bench` in `-addonsDir`, append `72EF9596CA7BD814` to the resolved add-on list and pass `-omegaBenchmark full` or `-omegaBenchmark quick`. Once you control the soldier, it drives the menu, enables assists and closes the diagnostic client at the end. Run `python tools/frame_report.py path/to/console.log` to check the run.
+
+Full tests measure 300 s after 30 s of warm-up. Quick tests measure 140 s after 20 s. Rates are player-controller updates per elapsed second, an engine-side FPS estimate. The frame-time statistic is the median of the 10-second windows' 95th percentiles. The longest frame includes initial F8 loading. Kit time counts only the main Tick function. Parallel runs share the CPU and GPU, so use the solo comparison to judge playability.
+
+### Conflict Everon results
+
+The first five columns after the run name show estimated FPS. Times are milliseconds. The parallel pair started about a minute apart. The three comparison clients started measurement together. These are single runs per configuration on one laptop. All runs used fresh missions.
+
+| Run | Field | F8 scroll | Assists | F8 idle | Overall | Median p95 | Worst |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3.40 + collision guard, solo | 41.75 | 38.43 | 34.47 | 37.98 | 38.15 | 32.5 | 776 |
+| 3.41, solo | 45.81 | 42.46 | 42.45 | 41.57 | 43.22 | 28.5 | 697 |
+| 3.41, solo, Skip Commotio AI | 60.0 | 58.74 | 60.0 | 60.0 | 59.73 | 19.0 | 696 |
+| 3.40 + collision guard, parallel pair | 31.93 | 28.73 | 27.41 | 24.22 | 28.39 | 40.5 | 967 |
+| 3.41, parallel pair | 27.46 | 24.89 | 22.25 | 28.34 | 25.56 | 45.5 | 955 |
+| 3.41, parallel trio | 23.42 | 20.59 | 18.23 | 16.39 | 19.82 | 60.5 | 806 |
+| 3.41, parallel trio, merged integrations | 23.65 | 20.25 | 17.86 | 16.44 | 19.72 | 61.5 | 822 |
+| 3.41, parallel trio, Commotio omitted | 58.81 | 52.65 | 48.01 | 44.54 | 51.35 | 25.5 | 904 |
+
+The solo runs recorded 10, 5 and 1 intervals of at least 50 ms respectively. The full build was faster in the solo comparison and slower in the staggered parallel pair. The synchronized trio showed no gain from combining the six optional Omega integrations. Combining them tied eight Workshop requirements together, so the release keeps the separate projects. No third-party archives were repacked. Skipping the three Commotio projects helped most in this scene and removed their background activity. First menu open still produced a noticeable pause. Other Workshop resource and scenario warnings remain.
+
 ## 3.40 Equipment, movement and Workshop packs
 
 - In isolated Game Master profiles, saved 26 items on Everon, loaded them on Arland and used Undo to recover 60 items. A different set of active mods blocked the change. A Bottomless pack loadout including an MG338 restored 131 items with SIG NGSW and 132 with all 135 selected packs.

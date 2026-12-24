@@ -565,8 +565,16 @@ class OK_Kit
   if (!mgr) return;
   BaseWeaponComponent weapon = mgr.GetCurrentWeapon();
   if (!weapon) return;
+  BaseMuzzleComponent muzzle=weapon.GetCurrentMuzzle();
+  // Skip prefab checks only for a full magazine on an ordinary firearm.
+  // Empty launchers and disposable tubes keep their original handling.
+  if (muzzle && muzzle.GetMuzzleType()==EMuzzleType.MT_BaseMuzzle && !OK_Disposable.IsSingle(muzzle))
+  {
+   BaseMagazineComponent mag=muzzle.GetMagazine();
+   if (mag && mag.GetAmmoCount()>=mag.GetMaxAmmoCount() && weapon.GetCurrentMagazine()==mag) return;
+  }
   if (SpecialWeapon(weapon)) OK_Launchers.RearmGuided(ChimeraCharacter.Cast(mgr.GetOwner()),weapon);
-  else if (!weapon.GetCurrentMuzzle() || !OK_Disposable.IsSingle(weapon.GetCurrentMuzzle())) TopUp(weapon.GetCurrentMagazine());
+  else if (!muzzle || !OK_Disposable.IsSingle(muzzle)) TopUp(weapon.GetCurrentMagazine());
  }
 
  static void TopUp(BaseMagazineComponent mag)

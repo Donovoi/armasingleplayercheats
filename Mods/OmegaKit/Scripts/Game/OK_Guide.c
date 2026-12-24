@@ -95,6 +95,12 @@ class OK_Guide
   meanings.Insert(meaning);
  }
 
+ // Reuse the ammo guide's GUID index when importing large Workshop lists.
+ bool Registered(ResourceName prefab)
+ {
+  return entries.Contains(prefab.Substring(1,16));
+ }
+
  string Register(ResourceName prefab,int entry,out string summary)
  {
   string id=prefab.Substring(1,16);

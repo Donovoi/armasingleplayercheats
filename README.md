@@ -1,4 +1,4 @@
-# Omega Kit 3.40
+# Omega Kit 3.41
 
 Single-player tools for Arma Reforger on Windows. Use the normal Steam launcher for multiplayer.
 
@@ -10,8 +10,9 @@ Single-player tools for Arma Reforger on Windows. Use the normal Steam launcher 
 
 ## Mods
 
-- Removed **WinterVehicles** and **Winterize Terrain**. **B-2 bomber** now supports 135 packs. Check installed counts under **F8 → Mods → Presets**.
-- F8 loads 3D previews after scrolling settles. Affected G17, G18 and PK entries show specifications to avoid preview errors.
+- **F8 → Mods → Loading** shows dependencies, warnings and skipped packs. Try **Skip Commotio AI** for fewer background encounters or **Skip extra maps** for stock terrain. Both default to off. Restore required packs before resuming a save.
+- The launcher resolves installed dependencies first. Solo fixes cover missing vehicle collision objects, the BW/RHS alliance and a broken HMAS boat entry.
+- F8 reuses the item index and waits for scrolling to settle before loading previews. The HUD and aim guide skip redundant updates.
 - **Enable all** selects installed packs. Known conflicts load the Max subset. **Held** packs stay selected. **Undo bulk** restores choices. Reinstall missing packs separately.
 - Fully quit Arma and relaunch after changes. See [recovery](GUIDE.md#startup-and-recovery) if startup fails.
 

@@ -315,7 +315,14 @@ Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles.
 1. Open **F8 → Mods**. Use the arrows or scroll over the right panel to change pages.
 2. **Enable all** selects every installed pack with its required dependencies across all pages. **Disable all** clears the selection. Rally requires ownership. **Undo bulk** restores the selection saved before the last bulk change. Repeating the same action preserves that backup.
 3. Open **Presets**. The number beside a set counts eligible installed mods. Select a set, turn off any unwanted rows, then fully quit and relaunch Arma. **Selected** means saved. **Ready** means selected and loaded now.
-4. Click a green number to browse that pack. Search within it using terms like 'marsoc team' or 'rifleman summer'. Click **Clear** or a category to leave the pack filter.
+4. Open **Loading** for the last launch report. Scroll or use the arrows. Green entries name a dependency and a pack that needs it. Amber entries explain what was skipped or needs checking. **Required** means another pack loaded it even though its own toggle was off.
+5. Click a green number to browse that pack. Search within it using terms like 'marsoc team' or 'rifleman summer'. Click **Clear** or a category to leave the pack filter.
+
+**Skip extra maps** under **Loading** omits optional map packs on the next normal launch. A required map can still load as a dependency. Turn this off and restart before resuming a save that uses those packs. Use `"Play Omega Kit.cmd" --stock-maps` for one session. The preference is separate from **Enable all**, **Presets** and **Undo bulk**.
+
+**Skip Commotio AI** leaves out Commotio Core, Europe and FIA on restart. This removes their background civilians, traffic and encounters. It leaves mission AI and your saved pack list alone. For a one-off trial, run `"Play Omega Kit.cmd" --no-commotio`. Both Loading switches start off. Packs required by other selected mods still load. Turn both switches off and restart before resuming saves that require those packs.
+
+The launcher checks the catalog, project GUIDs, local Workshop metadata and resource index headers. Missing, invalid, duplicate or circular dependencies hold back the affected packs. Verify flagged installations in Workshop. A version difference is advisory. Run `"Play Omega Kit.cmd" --check` for a dry run without starting the game or writing settings.
 
 | Preset | Full library | Choose it for |
 | --- | ---: | --- |
@@ -462,7 +469,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.40.zip
+python tools/build.py --zip Omega-Kit-3.41.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

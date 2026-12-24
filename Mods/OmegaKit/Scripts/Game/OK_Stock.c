@@ -16,6 +16,7 @@ class OK_Stock
  int packFilter=-1;
  ref OK_Guide guide=new OK_Guide();
  ref OK_Packs packs=new OK_Packs();
+ protected ref OK_Compatibility compatibility;
 
  static const int PAGE = 9;
  ref array<string> tabs = {"All","Weapons","Ammunition","Attachments","Explosives","Medical","Gear","Clothing","Vehicles","Aircraft","Crates","People","Teams","Emplacements","Fortifications","Props","Structures","Compositions"};
@@ -102,6 +103,7 @@ class OK_Stock
 
  void Load()
  {
+  compatibility=new OK_Compatibility(packs);
   packCounts.Resize(packs.ids.Count());
   OK_Catalog.Load(this);
   OK_WorldCatalog.Load(this);
@@ -145,8 +147,9 @@ class OK_Stock
    if (category<0 || category>10 || fields[2].IsEmpty()) continue;
    string item=fields[4];
    if (!item.StartsWith("{") || item.IndexOf("}")!=17 || !item.EndsWith(".et") || item.Contains("..") || item.Contains(":")) continue;
+   if (compatibility.Held(item)) continue;
    ResourceName prefab=item;
-   if (items.Contains(prefab) || !OK_Packs.Permitted(null,prefab)) continue;
+   if (prefab.Length()<18 || guide.Registered(prefab) || !OK_Packs.Permitted(null,prefab)) continue;
    if (index!=previous || sectionName!=fields[2] || kind!=category)
    {
     previous=index;
@@ -176,8 +179,9 @@ class OK_Stock
    row.TrimInPlace();
    if (row.IsEmpty() || row.IndexOf("#") == 0) continue;
    if (row.IndexOf("{") != 0 || row.IndexOf("}") != 17 || !row.EndsWith(".et")) continue;
+   if (compatibility.Held(row)) continue;
    ResourceName prefab = row;
-   if (items.Contains(prefab) || !OK_Packs.Permitted(null,prefab)) continue;
+   if (prefab.Length()<18 || guide.Registered(prefab) || !OK_Packs.Permitted(null,prefab)) continue;
    if (!added)
    {
     Section("My items");

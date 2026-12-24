@@ -1,4 +1,4 @@
-OMEGA KIT 3.40    /    Arma Reforger for Windows
+OMEGA KIT 3.41    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -506,6 +506,11 @@ The gunner can still track a soldier beyond firing range.
 MODS
 
 Open F8 and click Mods. Use the arrows or scroll on the right panel.
+Loading shows the last launch, dependencies and warnings. Use the
+arrows or wheel for details. Skip extra maps omits optional terrains.
+Skip Commotio AI removes its traffic, civilians and encounters.
+Both keep your choices. Restore required packs before resuming a save.
+
 Enable all selects installed mods and their requirements across all
 pages. Disable all clears them. Undo bulk restores the previous choices.
 Presets shows how many mods you have for each set. Pick one and

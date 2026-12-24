@@ -753,11 +753,14 @@ class OK_HeadLock
   return dx*dx+dy*dy;
  }
 
- protected float Score(SCR_ChimeraCharacter player,SCR_ChimeraCharacter unit,out vector point,bool guide=false)
+ protected float Score(SCR_ChimeraCharacter player,SCR_ChimeraCharacter unit,out vector point,bool guide=false,float limit=-1)
  {
   if (!Hostile(player,unit)) return -1;
   float distance=vector.Distance(player.GetOrigin(),unit.GetOrigin());
   if (distance>RANGE) return -1;
+  // A candidate that cannot beat the current winner needs no visibility trace.
+  // Nearest mode ranks units by distance but still chooses limbs by eye distance.
+  if (!crosshair && !guide && limit>=0 && distance>=limit) return -1;
   vector eyes=player.EyePosition();
   if (crosshair && !guide)
   {
@@ -776,10 +779,11 @@ class OK_HeadLock
    {
     metric=Gap(p);
     if (metric<0) continue;
+    if (crosshair && limit>=0 && metric>=limit) continue;
     if (!guide && radiusPercent>0 && metric>radius*radius) continue;
    }
    if (!crosshair) metric=vector.Distance(eyes,p);
-   if (metric>=best || !ClearView(player,unit,p)) continue;
+   if (metric>=best || !VisibleFrom(player,unit,eyes,p)) continue;
    best=metric;
    point=p;
   }
@@ -788,12 +792,21 @@ class OK_HeadLock
   return best;
  }
 
- bool GuidePoint(ChimeraCharacter player,SCR_ChimeraCharacter unit,out vector point)
+ bool GuidePoint(ChimeraCharacter player,SCR_ChimeraCharacter unit,out vector point,float closest=-1)
  {
   SCR_ChimeraCharacter local=SCR_ChimeraCharacter.Cast(player);
-  if (!local || !GetGame().GetWorkspace()) return false;
-  GetGame().GetWorkspace().GetScreenSize(width,height);
-  return Score(local,unit,point,true)>=0;
+  WorkspaceWidget space=GetGame().GetWorkspace();
+  if (!local || !space) return false;
+  space.GetScreenSize(width,height);
+  float limit=-1;
+  if (crosshair && closest>=0)
+  {
+   // The HUD uses reference pixels. Gap uses squared native pixels. Leave
+   // room for rounding and let the HUD make the final comparison.
+   float pixels=space.DPIScale(closest)+2;
+   limit=pixels*pixels;
+  }
+  return Score(local,unit,point,true,limit)>=0;
  }
 
  protected void Acquire(SCR_ChimeraCharacter player,out vector aimPoint)
@@ -807,7 +820,7 @@ class OK_HeadLock
    if (!agent) continue;
    SCR_ChimeraCharacter unit=SCR_ChimeraCharacter.Cast(agent.GetControlledEntity());
    vector point;
-   float score=Score(player,unit,point);
+   float score=Score(player,unit,point,false,best);
    if (score<0 || score>=best) continue;
    best=score;
    target=unit;

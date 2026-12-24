@@ -87,16 +87,140 @@ class OK_Packs
   file.Close();
  }
 
+ static const string FILTER="$profile:OmegaStockMaps.txt";
+ static const string AMBIENT_FILTER="$profile:OmegaSkipCommotio.txt";
+ static const string REPORT="$profile:OmegaModStatus.txt";
+ bool stockMaps,skipCommotio;
+ string summary="Launch report unavailable";
+ ref array<string> reportNames={};
+ ref array<string> reportNotes={};
+ ref array<string> autoMounted={};
+ ref array<string> skipped={};
+ int warnings;
+
+ protected bool ReadFilter(string path)
+ {
+  if (!FileIO.FileExists(path)) return false;
+  FileHandle file=FileIO.OpenFile(path,FileMode.READ);
+  if (!file) return false;
+  string value;
+  file.ReadLine(value);
+  file.Close();
+  value.TrimInPlace();
+  return value=="1";
+ }
+
+ void ToggleFilter(OK_Kit kit,bool ambient)
+ {
+  if (!kit.Local()) return;
+  string path=FILTER;
+  bool previous=stockMaps;
+  if (ambient) {path=AMBIENT_FILTER;previous=skipCommotio;}
+  FileHandle file=FileIO.OpenFile(path,FileMode.WRITE);
+  if (file)
+  {
+   if (previous) file.WriteLine("0");
+   else file.WriteLine("1");
+   file.Close();
+   if (FileIO.FileExists(path) && ReadFilter(path)!=previous)
+   {
+    if (ambient) skipCommotio=!previous;
+    else stockMaps=!previous;
+    kit.Notice("Saved. Restart Arma to apply.");
+    return;
+   }
+  }
+  kit.Notice("Could not save the loading preference.");
+ }
+
+ protected string PackTitle(string id)
+ {
+  int i=ids.Find(id);
+  if (i>=0) return names[i];
+  if (active.Contains(id) || available.Contains(id))
+  {
+   string title=GameProject.GetAddonTitle(id);
+   if (!title.IsEmpty()) return title;
+  }
+  return id;
+ }
+
+ // This explains the launcher's decisions. Only the engine can confirm a mount.
+ protected void ReadLaunch()
+ {
+  stockMaps=ReadFilter(FILTER);
+  skipCommotio=ReadFilter(AMBIENT_FILTER);
+  if (!FileIO.FileExists(REPORT)) return;
+  FileHandle file=FileIO.OpenFile(REPORT,FileMode.READ);
+  if (!file) return;
+  string row;
+  while (file.ReadLine(row)>=0 && reportNames.Count()<1024)
+  {
+   row.TrimInPlace();
+   array<string> fields={};
+   row.Split("|",fields,false);
+   if (fields.Count()<3 || row.Length()>160) continue;
+   string id=fields[0];
+   string reason=fields[1];
+   string other=fields[2];
+   if (id=="SUMMARY")
+   {
+    summary=string.Format("%1 packs  +  %2 dependencies",reason.ToInt(),other.ToInt());
+    continue;
+   }
+   if (id.Length()!=16 || (!WorkshopID(id) && !Retired(id))) continue;
+   string note;
+   if (reason=="Dependency")
+   {
+    if (!active.Contains(id)) note="Dependency failed to mount";
+    else
+    {
+     autoMounted.Insert(id);
+     reportNames.Insert(PackTitle(id));
+     if (id==other) reportNotes.Insert("Required by this launch");
+     else reportNotes.Insert("Required by "+PackTitle(other));
+     continue;
+    }
+   }
+   else if (reason=="Version" && fields.Count()==5)
+    note=PackTitle(other)+"  "+fields[3]+" / wants "+fields[4];
+   else if (reason=="Integrity") note="Check files in Workshop";
+   else
+   {
+    if (active.Contains(id)) continue;
+    if (reason=="Map") note="Skipped by stock maps setting";
+    else if (reason=="Ambient") note="Skipped by Commotio setting";
+    else if (reason=="Gear") note="Skipped by gear filter";
+    else if (reason=="Conflict") note="Held by conflict rules";
+    else if (reason=="Duplicate") note="Duplicate  /  "+PackTitle(other);
+    else if (reason=="Missing") note="Missing  /  "+PackTitle(other);
+    else if (reason=="Cycle") note="Circular dependency  /  "+PackTitle(other);
+    else if (reason=="Invalid") note="Invalid project  /  "+PackTitle(other);
+    else if (reason=="Retired") note="Retired pack";
+    else if (reason=="Bridge") note="Missing integration  /  "+PackTitle(other);
+    else if (reason=="Unknown") note="Unknown pack";
+    else continue;
+    skipped.Insert(id);
+   }
+   // Put warnings and exclusions before the list of automatic mounts.
+   reportNames.InsertAt(PackTitle(id),warnings);
+   reportNotes.InsertAt(note,warnings);
+   warnings++;
+  }
+  file.Close();
+ }
+
  void OK_Packs()
  {
   string mode;
-  if (System.GetCLIParam("omegaPackFilter",mode) && mode=="G") launchFilter=mode;
+  if (System.GetCLIParam("omegaPackFilter",mode) && (mode=="G" || mode=="S")) launchFilter=mode;
   LoadWorkshop();
   ReadPresets();
   array<string> previous={};
   canUndo=ReadChoices(UNDO,previous,true);
   GameProject.GetLoadedAddons(active);
   GameProject.GetAvailableAddons(available);
+  ReadLaunch();
   if (!FileIO.FileExists(PATH))
   {
    if (active.Contains(RALLY) && OwnsRally()) enabled.Insert(RALLY);
@@ -129,6 +253,7 @@ class OK_Packs
  {
   string id=ids[i];
   if (id==RALLY && !OwnsRally()) return "DLC";
+  if (!enabled.Contains(id) && autoMounted.Contains(id)) return "Required";
   if (!Installed(i)) return "Missing";
   if (!enabled.Contains(id) && active.Contains(id) && i>=catalogCount) return "Loaded";
   if (!enabled.Contains(id)) return "OFF";
@@ -225,13 +350,13 @@ class OK_Packs
   if (!f) return false;
   string id;
   bool ended=false;
-  int skipped=0;
+  int retiredCount=0;
   while (f.ReadLine(id)>=0)
   {
    id.TrimInPlace();
-   int seen=rows.Count()+skipped;
+   int seen=rows.Count()+retiredCount;
    if (snapshot && id=="END "+seen.ToString()) {ended=true;break;}
-   if (snapshot && Retired(id)) {skipped++;continue;}
+   if (snapshot && Retired(id)) {retiredCount++;continue;}
    if (ids.Contains(id) && !rows.Contains(id)) rows.Insert(id);
    else if (snapshot) {f.Close();return false;}
   }
@@ -247,7 +372,8 @@ class OK_Packs
  bool Held(int i)
  {
   if (ids[i]==RALLY || !enabled.Contains(ids[i]) || Visible(i)) return false;
-  if (!launchFilter.IsEmpty() && i>=catalogCount && !InPreset(ids[i],launchFilter)) return Installed(i);
+  if (skipped.Contains(ids[i])) return true;
+  if (launchFilter=="G" && i>=catalogCount && !InPreset(ids[i],launchFilter)) return Installed(i);
   return Conflict() && maxSize>0 && !InPreset(ids[i],"M");
  }
 

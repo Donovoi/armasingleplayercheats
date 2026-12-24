@@ -1,8 +1,10 @@
 """Exercise direct startup and optional Windows launcher switches without opening Arma or accessing a player's saves."""
+import json
 import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 
@@ -11,6 +13,8 @@ KIT = "72EF9596CA7BD813"
 FLIGHT = "72EF9596CA7BD819"
 ATLAS = "72EF9596CA7BD821"
 ACM = "6A213917891BFA8E"
+AIRCRAFT = {ACM, FLIGHT, "6A1502DE87DE7924", "6A391ACE98228BA0"}
+RESOLVER = ROOT / "tools/resolve_mods.ps1"
 DRIFTUSY = "6F35B2C0C0F35B01"
 RESCUE = "72EF9596CA7BD828"
 RIS = "5ABD0CB57F7E9EB1"
@@ -20,10 +24,11 @@ DARC = "689EDED542F881AF"
 CORE = "631EE12D448D7FCC"
 BRIDGE = "72EF9596CA7BD829"
 MATTOCK = "5B3ED33ADA805340"
+INDEX = b"FORM" + struct.pack(">I", 24) + b"RDBC" + struct.pack("<IQII", 7, 32, 0, 0)
 
 
-def run(home, mode, root=ROOT, *, try_all=False):
-    switches = {1: [], 2: ["--skywatch"], 3: ["--atlas"], 4: ["--recover"], 5: ["--gear"]}
+def run(home, mode, root=ROOT, *, try_all=False, inspect=False, stock_maps=False):
+    switches = {1: [], 2: ["--skywatch"], 3: ["--atlas"], 4: ["--recover"], 5: ["--gear"], 6: ["--stock-maps"], 7: ["--no-commotio"]}
     args = ["--try-all"] if try_all else switches[mode]
     result = subprocess.run(
         [os.environ["COMSPEC"], "/d", "/c", "call", "Play Omega Kit.cmd", "--check", *args],
@@ -38,10 +43,16 @@ def run(home, mode, root=ROOT, *, try_all=False):
     assert ("-omegaAtlas 1" in values["EXTRA"]) == (mode == 3)
     if mode == 5:
         assert values["EXTRA"] == "-omegaPackFilter G"
+    elif mode == 6 or stock_maps:
+        assert values["EXTRA"].endswith("-omegaPackFilter S")
     elif mode in (1, 4):
         assert values["EXTRA"] == ""
     else:
         assert "-omegaPackFilter" not in values["EXTRA"]
+    if inspect:
+        def rows(tag):
+            return [line[len(tag):] for line in result.stdout.splitlines() if line.startswith(tag)]
+        return ids, rows("STATUS="), rows("PATCH=")
     return set(ids)
 
 
@@ -53,13 +64,13 @@ def test(home):
         folder = games / "ArmaReforger-OmegaKit-Packs/addons" / f"Pack_{key}"
         folder.mkdir(parents=True)
         (folder / "addon.gproj").write_text(f'GameProject {{\n GUID "{key}"\n}}\n', encoding="ascii")
-        (folder / "resourceDatabase.rdb").touch()
+        (folder / "resourceDatabase.rdb").write_bytes(INDEX)
         return folder
 
     for key in (ACM, DRIFTUSY, "6A1502DE87DE7924", "6A391ACE98228BA0", RIS, BARRETT):
         install(key)
     assert run(home, 1) == {KIT}
-    assert run(home, 2) == {KIT, ACM, FLIGHT}
+    assert run(home, 2) == {KIT, *AIRCRAFT}
     assert not choices.exists()
     for enabled in ([], [RIS, BARRETT], [ACM, RIS, BARRETT], [DRIFTUSY], [DRIFTUSY, ACM]):
         choices.write_text("".join(key + "\n" for key in enabled), encoding="ascii")
@@ -68,13 +79,13 @@ def test(home):
         if BARRETT in enabled:
             expected.add(PATCH)
         if ACM in enabled:
-            expected.add(FLIGHT)
+            expected |= AIRCRAFT
         rescue = {RESCUE} if DRIFTUSY in enabled else set()
         if ACM in enabled:
             expected |= rescue
         assert run(home, 1) == expected
-        assert run(home, 2) == expected | {ACM, FLIGHT} | rescue
-        assert run(home, 3) == expected | {ACM, FLIGHT, ATLAS} | rescue
+        assert run(home, 2) == expected | AIRCRAFT | rescue
+        assert run(home, 3) == expected | AIRCRAFT | {ATLAS} | rescue
         assert run(home, 4) == {KIT}
         assert choices.read_bytes() == original
 
@@ -101,6 +112,8 @@ def test(home):
     fixture = home / "launcher"
     bridge = fixture / "Mods/OmegaAirCrew"
     bridge.mkdir(parents=True)
+    (fixture / "tools").mkdir()
+    shutil.copy(RESOLVER, fixture / "tools")
     shutil.copyfile(ROOT / "Play Omega Kit.cmd", fixture / "Play Omega Kit.cmd")
     assert run(home, 1, fixture) == {KIT, RIS, extra}
     (bridge / "addon.gproj").touch()
@@ -169,6 +182,157 @@ def test(home):
     assert choices.read_bytes() == original
 
 
+def test_metadata(home):
+    """Read the graph from projects, Workshop revisions and catalog requirements."""
+    saves = home / "Documents/My Games/ArmaReforger-OmegaKit"
+    packs = saves.with_name(saves.name + "-Packs") / "addons"
+    choices = saves / "profile/OmegaKitMods.txt"
+    choices.parent.mkdir(parents=True)
+    manifest = choices.with_name("OmegaWorkshop.txt")
+    status = choices.with_name("OmegaModStatus.txt")
+
+    def install(key, *deps, where=packs):
+        folder = where / f"Pack_{key}"
+        folder.mkdir(parents=True, exist_ok=True)
+        body = " ".join(f'"{dep}"' for dep in deps)
+        (folder / "addon.gproj").write_text(
+            f'GameProject {{\n GUID "{key}"\n Dependencies {{ {body} }}\n}}\n', encoding="ascii")
+        (folder / "resourceDatabase.rdb").write_bytes(INDEX)
+        return folder
+
+    def revision(key, version, *dependencies, damaged=False):
+        data = {"id": key, "revision": {"version": version, "corrupted": damaged, "dependencies": [
+            {"assetId": dep, "version": ver} for dep, ver in dependencies
+        ]}}
+        path = packs / f"Pack_{key}/ServerData.json"
+        path.write_text(json.dumps(data), encoding="ascii")
+        return path
+
+    def select(*keys):
+        choices.write_text("\n".join(keys) + "\n", encoding="ascii")
+
+    top, middle, map_id, missing, invalid, unknown, custom = (f"EA{i:014X}" for i in range(7))
+    hmas, bw, rhs = "5A78300A9F2D7A65", "607890C143259412", "595F2BF2F44836FB"
+    copy, duplicate = "60CC94C046837439", "6AE154B835197EE7"
+    manifest.write_text(
+        f"{map_id}|Map||Terrains\n{top}|Custom||Gear\n{invalid}|Invalid||Gear\n"
+        f"{custom}|Another|{duplicate}|Other\n{copy}|First||Other\n{duplicate}|Second||Other\n"
+        f"{hmas}|Adelaide||Water\n{bw}|BW||Gear\n", encoding="ascii")
+    install(top, middle, "58D0FB3206B6F859", "")
+    install(middle)
+    install(RIS)
+    install(BARRETT)
+    install(map_id)
+    install(unknown)
+    install(invalid, KIT)
+    revision(middle, "1.2.5", (BARRETT, "2.2"), (map_id, "1.0.0"))
+    revision(BARRETT, "2.1", damaged=True)
+    select(top, top, unknown, KIT, invalid, map_id)
+    ids, rows, patches = run(home, 1, inspect=True)
+    assert ids == [KIT, map_id, RIS, BARRETT, middle, top, PATCH], ids
+    assert rows[0] == "SUMMARY|2|3" and not patches
+    assert set(rows[1:]) == {
+        f"{unknown}|Unknown|{unknown}", f"{invalid}|Invalid|{invalid}",
+        f"{BARRETT}|Integrity|{BARRETT}", f"{middle}|Version|{BARRETT}|2.1|2.2",
+        f"{RIS}|Dependency|{BARRETT}", f"{BARRETT}|Dependency|{middle}", f"{middle}|Dependency|{top}",
+    }
+    assert not status.exists()
+    # Omitting optional terrains cannot strand another chosen pack.
+    stock, rows, _ = run(home, 6, inspect=True)
+    assert set(stock) == set(ids) and rows[0] == "SUMMARY|1|4"
+    assert f"{map_id}|Dependency|{middle}" in rows
+    select(map_id, RIS)
+    pref = choices.with_name("OmegaStockMaps.txt")
+    pref.write_text("1\n", encoding="ascii")
+    ids, rows, _ = run(home, 1, stock_maps=True, inspect=True)
+    assert ids == [KIT, RIS] and rows == ["SUMMARY|1|0", f"{map_id}|Map|{map_id}"]
+    assert run(home, 4) == {KIT}
+    assert run(home, 1, try_all=True) == {KIT, RIS, map_id}
+    pref.write_text("0\n", encoding="ascii")
+    assert run(home, 1) == {KIT, RIS, map_id}
+    # Skipping optional background AI leaves all saved choices and needed parents intact.
+    ai = ("6B21542902D66761", "6B2154031EDEB5E5", "6B130C7A1D0FCE0D")
+    with manifest.open("a", encoding="ascii") as out:
+        for key in ai:
+            install(key)
+            out.write(f"{key}|Commotio||Other\n")
+    select(map_id, RIS, *ai)
+    saved = choices.read_bytes()
+    ids, rows, _ = run(home, 7, inspect=True)
+    assert set(ids) == {KIT, RIS, map_id} and {f"{k}|Ambient|{k}" for k in ai} == set(rows[1:])
+    setting = choices.with_name("OmegaSkipCommotio.txt")
+    setting.write_text("1\n", encoding="ascii")
+    assert run(home, 1) == {KIT, RIS, map_id}
+    assert run(home, 6) == {KIT, RIS}
+    assert run(home, 1, try_all=True) == {KIT, RIS, map_id, *ai}
+    install(map_id, ai[-1])
+    assert run(home, 1) == {KIT, RIS, map_id, ai[-1]}
+    install(map_id)
+    setting.write_text("0\n", encoding="ascii")
+    assert run(home, 1) == {KIT, RIS, map_id, *ai}
+    assert choices.read_bytes() == saved
+
+    # A single failed branch must not mount its partial dependencies or patch.
+    select(top, RIS)
+    revision(middle, "1.0", (BARRETT, "2.1"), (missing, "1.0"))
+    ids, rows, _ = run(home, 1, inspect=True)
+    assert ids == [KIT, RIS] and rows == ["SUMMARY|1|0", f"{top}|Missing|{missing}"]
+    revision(middle, "1.0", (top, "2.1"))
+    ids, rows, _ = run(home, 1, inspect=True)
+    assert ids == [KIT, RIS] and rows == ["SUMMARY|1|0", f"{top}|Cycle|{top}"]
+    bad = revision(middle, "1.0", ("not an ID", "3.0"))
+    for data in (bad.read_text(), '{"id":"x","revision":{}}', '{"id":'):
+        bad.write_text(data, encoding="ascii")
+        ids, rows, _ = run(home, 1, inspect=True)
+        assert ids == [KIT, RIS] and rows == ["SUMMARY|1|0", f"{top}|Invalid|{middle}"]
+    bad.unlink()
+    index = packs / f"Pack_{middle}/resourceDatabase.rdb"
+    for broken in (b"", INDEX[:-1], b"NOPE" + INDEX[4:]):
+        index.write_bytes(broken)
+        ids, rows, _ = run(home, 1, inspect=True)
+        assert ids == [KIT, RIS] and rows == ["SUMMARY|1|0", f"{top}|Invalid|{middle}"]
+    index.write_bytes(INDEX)
+    install(middle, where=saves / "addons")
+    ids, rows, _ = run(home, 1, inspect=True)
+    assert ids == [KIT, RIS] and rows == ["SUMMARY|1|0", f"{top}|Duplicate|{middle}"]
+
+    # Inactive or absent copies don't hold working packs. Indirect copies do.
+    install(custom)
+    install(duplicate)
+    select(copy, custom)
+    assert run(home, 1) == {KIT, custom, duplicate}
+    install(copy)
+    ids, rows, _ = run(home, 1, inspect=True)
+    assert ids == [KIT, copy] and rows == ["SUMMARY|1|0", f"{custom}|Conflict|{duplicate}"]
+    assert run(home, 1, try_all=True) == {KIT, copy, custom, duplicate}
+    # Apply build-specific fixes only to complete, mounted version pairs.
+    select(hmas, bw, rhs)
+    for key in (hmas, bw, rhs, "1337C0DE5DABBEEF"):
+        install(key)
+    revision(hmas, "1.0.5")
+    revision(bw, "3.0.0")
+    revision(rhs, "0.17.5335")
+    ids, rows, patches = run(home, 1, inspect=True)
+    assert patches == ["HMAS"] and rhs not in ids and "72EF9596CA7BD817" not in ids
+    install("BADC0DEDABBEDA5E")
+    ids, rows, patches = run(home, 1, inspect=True)
+    assert patches == ["HMAS", "BWRHS"] and rhs in ids and "72EF9596CA7BD817" in ids
+    revision(hmas, "1.0.5 & echo BAD")
+    revision(bw, "3.0.1")
+    ids, rows, patches = run(home, 1, inspect=True)
+    assert not patches and not status.exists()
+    # Exercise status writing directly in a scratch profile, without Arma.
+    env = dict(os.environ, USERPROFILE=str(home), SAVES=str(saves), PACKS=str(packs),
+               CHOICES=str(choices), WORKSHOP=str(manifest), TESTED=str(ROOT / "Workshop/OmegaSets340.txt"))
+    for key in ("CHECK", "PATROL", "ATLAS", "RECOVERY", "OMEGA_FILTER", "OMEGA_ALL"):
+        env.pop(key, None)
+    before = choices.read_bytes()
+    result = subprocess.run(["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", str(RESOLVER)],
+                            cwd=ROOT, env=env, text=True, capture_output=True, timeout=45, check=True)
+    assert result.stdout.splitlines() == ["ADDONS=" + ",".join(ids)]
+    assert status.read_text(encoding="ascii").splitlines() == rows and choices.read_bytes() == before
+
+
 def test_presets(home):
     """Exercise real membership and dependency lists with empty local stand-ins."""
     games = home / "Documents/My Games"
@@ -184,15 +348,14 @@ def test_presets(home):
     # Include transitive dependencies of the original catalog and DarcChopper.
     launcher = (ROOT / "Play Omega Kit.cmd").read_text()
     assert not re.search(r"(?im)^\s*choice\b", launcher), "Unexpected startup prompt"
-    for line in launcher.splitlines():
-        if 'set "NEED=' in line:
-            keys.update(re.findall(r'[A-F0-9]{16}', line))
+    base = RESOLVER.read_text().split("$base = @'")[1].split("'@")[0]
+    keys.update(re.findall(r'[A-F0-9]{16}', base))
     keys.add(CORE)
     for key in keys:
         folder = games / "ArmaReforger-OmegaKit-Packs/addons" / f"Mod_{key}"
         folder.mkdir(parents=True)
         (folder / "addon.gproj").write_text(f'GameProject {{\n GUID "{key}"\n}}\n', encoding="ascii")
-        (folder / "resourceDatabase.rdb").touch()
+        (folder / "resourceDatabase.rdb").write_bytes(INDEX)
 
     def verify(saved, expected, mode=1, **options):
         choices.write_text("".join(key + "\n" for key in sorted(saved)), encoding="ascii")
@@ -236,6 +399,7 @@ if __name__ == "__main__":
     if os.name != "nt":
         raise SystemExit("Run the launcher test on Windows.")
     with tempfile.TemporaryDirectory(prefix="Omega Kit launcher ") as folder:
+        test_metadata(Path(folder) / "dependency checks")
         test(Path(folder))
         test_presets(Path(folder) / "preset checks")
     print("Saved pack selection and flight dependencies passed for direct launch and optional switches.")

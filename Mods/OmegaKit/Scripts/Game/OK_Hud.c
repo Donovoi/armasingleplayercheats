@@ -16,6 +16,9 @@ class OK_Hud
  protected Widget root, bar, track, noticeBox, objectiveBox;
  protected TextWidget status, objective, direction, destination, here, saved, notice, sight, lead, lockStatus, rapidCount;
  protected ref array<TextWidget> labels = {};
+ protected int activeLabels;
+ protected bool supportVisible;
+ protected float displayedRisk=-1;
  protected ref array<SCR_ChimeraCharacter> hostiles = {};
  protected ref array<float> distances = {};
  protected ref array<vector> placed = {};
@@ -40,6 +43,9 @@ class OK_Hud
   ringSize=-1;
   ringLines.Clear();
   labels.Clear();
+  activeLabels=0;
+  supportVisible=false;
+  displayedRisk=-1;
   hostiles.Clear();
   distances.Clear();
   scanTimer=0;
@@ -54,7 +60,7 @@ class OK_Hud
 
  void Hide()
  {
-  if (root) root.SetVisible(false);
+  if (root && root.IsVisible()) root.SetVisible(false);
  }
 
  protected Widget Rect(float x,float y,float w,float h,int color)
@@ -82,10 +88,10 @@ class OK_Hud
 
  protected void At(TextWidget t,float x,float y,string caption,int color)
  {
-  t.SetText(caption);
+  if (t.GetText()!=caption) t.SetText(caption);
   t.SetColor(Color.FromInt(color));
   FrameSlot.SetPos(t,x,y);
-  t.SetVisible(true);
+  if (!t.IsVisible()) t.SetVisible(true);
  }
 
  protected void Build()
@@ -113,6 +119,7 @@ class OK_Hud
   noticeBox=Rect(width/2-335,height-155,670,42,DARK);
   notice=Text(650,21,WHITE);
   airBackdrop=Rect(width/2-335,height-216,670,42,DARK);
+  airBackdrop.SetVisible(false);
   airNotice=Text(654,20,ORANGE);
   armourPin=Text(120,18,GREEN);
   samPin=Text(100,18,GREEN);
@@ -318,11 +325,14 @@ class OK_Hud
    float d=vector.Distance(player.GetOrigin(),unit.GetOrigin());
    if (d>range || !unit.GetFaction() || !side.IsFactionEnemy(unit.GetFaction())) continue;
 
-   PerceptionComponent senses=PerceptionComponent.Cast(unit.FindComponent(PerceptionComponent));
-   if (d<=650 && senses && !seen)
+   if (d<=650 && !seen)
    {
-    CheckContact(unit,senses.FindTargetPerceptionObject(player));
-    if (monitoredVehicle) CheckContact(unit,senses.FindTargetPerceptionObject(monitoredVehicle));
+    PerceptionComponent senses=PerceptionComponent.Cast(unit.FindComponent(PerceptionComponent));
+    if (senses)
+    {
+     CheckContact(unit,senses.FindTargetPerceptionObject(player));
+     if (monitoredVehicle) CheckContact(unit,senses.FindTargetPerceptionObject(monitoredVehicle));
+    }
    }
    // Prefer enemies in front of the pilot over closer groups behind
    // the aircraft. Do not let distant aircraft markers drive rifle cues.
@@ -397,9 +407,16 @@ class OK_Hud
 
  protected void Navigate(OK_Kit kit,SCR_MapEntity mapUI)
  {
-  objectiveBox.SetVisible(kit.route && !mapUI);
-  direction.SetVisible(false);
-  objective.SetVisible(false);
+  bool showOrders=kit.route && !mapUI;
+  if (objectiveBox.IsVisible()!=showOrders)
+  {
+   objectiveBox.SetVisible(showOrders);
+   if (!showOrders)
+   {
+    direction.SetVisible(false);
+    objective.SetVisible(false);
+   }
+  }
   destination.SetVisible(false);
   if (!kit.route) return;
   string bearing="Awaiting mission orders";
@@ -452,13 +469,14 @@ class OK_Hud
    closest=kit.lockOn.Radius(width,height);
   SCR_ChimeraCharacter focus;
   vector focusPoint;
-  if (kit.enemies || (kit.guide && !mapUI))
+  bool guide=kit.guide && !mapUI && !kit.lockOn.active && kit.launcherNote.IsEmpty();
+  if (kit.enemies || guide)
   {
    foreach (int i,SCR_ChimeraCharacter unit : hostiles)
    {
     if (!unit || !unit.GetCharacterController() || unit.GetCharacterController().IsDead()) continue;
-    vector point=unit.EyePosition();
-    vector screen=Project(point,mapUI);
+    vector point,screen;
+    if (kit.enemies) screen=Project(unit.EyePosition(),mapUI);
     if (kit.enemies && InView(screen))
     {
      string tag="v  " + Math.Round(distances[i]).ToString()+" m";
@@ -481,8 +499,8 @@ class OK_Hud
       used++;
      }
     }
-    if (distances[i]>650 || !kit.launcherNote.IsEmpty() || mapUI || !kit.guide || kit.lockOn.active) continue;
-    if (!kit.lockOn.GuidePoint(kit.player,unit,point)) continue;
+    if (!guide || distances[i]>650) continue;
+    if (!kit.lockOn.GuidePoint(kit.player,unit,point,closest)) continue;
     screen=Project(point,null);
     if (!InView(screen)) continue;
     float dx=screen[0]-width*0.5;
@@ -494,7 +512,8 @@ class OK_Hud
     focusPoint=point;
    }
   }
-  for (int n=used; n<labels.Count(); n++) labels[n].SetVisible(false);
+  for (int n=used; n<activeLabels; n++) labels[n].SetVisible(false);
+  activeLabels=used;
   sight.SetVisible(false);
   lead.SetVisible(false);
   lockStatus.SetVisible(false);
@@ -572,8 +591,11 @@ class OK_Hud
   width=w;
   height=h;
   if (!root) Build();
-  root.SetVisible(true);
-  AirOverlay(kit,mapUI);
+  if (!root.IsVisible()) root.SetVisible(true);
+  bool showSupport=mapUI || support || kit.air.picking;
+  // One last pass hides outstanding pins when leaving the map or ending support.
+  if (showSupport || supportVisible) AirOverlay(kit,mapUI);
+  supportVisible=showSupport;
   flightBox.SetVisible(flying);
   navigationTape.SetVisible(flying);
   altitudeTape.SetVisible(flying);
@@ -636,9 +658,12 @@ class OK_Hud
    if (kit.air.picking) note="Click / F9   Mark       F6   Pin       F7   Aim / F10       F8   Orders";
   }
   bool showMeter=kit.meter && !mapUI;
-  track.SetVisible(showMeter);
-  bar.SetVisible(showMeter);
-  status.SetVisible(false);
+  if (track.IsVisible()!=showMeter)
+  {
+   track.SetVisible(showMeter);
+   bar.SetVisible(showMeter);
+   if (!showMeter) status.SetVisible(false);
+  }
   if (showMeter)
   {
    string state="UNSEEN";
@@ -652,9 +677,13 @@ class OK_Hud
     else if (cloaked) state="HIDDEN    /    CLOAK";
     else {state="CLOAK LIMITED"; tint=ORANGE;}
    }
-   At(status,width/2,41,state,tint);
-   bar.SetColor(Color.FromInt(tint));
-   FrameSlot.SetSize(bar,Math.Max(3,risk*290),4);
+   if (!status.IsVisible() || displayedRisk!=risk || status.GetText()!=state)
+   {
+    At(status,width/2,41,state,tint);
+    bar.SetColor(Color.FromInt(tint));
+    FrameSlot.SetSize(bar,Math.Max(3,risk*290),4);
+    displayedRisk=risk;
+   }
   }
   if (kit.messageTime>0 && !kit.message.IsEmpty()) note=kit.message;
   noticeBox.SetVisible(!note.IsEmpty());
