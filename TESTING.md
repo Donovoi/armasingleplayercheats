@@ -61,6 +61,19 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.47 Arland recovery
+
+The retail 1.9.0.42 client resumed separate copies of one Conflict Arland checkpoint. Each pass required the same active save, a controlled US soldier at the saved position and a responsive follow-up callback. A stall means the world preload log stopped for at least 60 seconds.
+
+| Filter | Selected packs loaded | Dependencies | Restores | Stalls |
+| --- | ---: | ---: | ---: | ---: |
+| Full | 127 | 29 | 0 | 1 |
+| Skip extra maps | 115 | 23 | 2 | 1 |
+| Skip extra maps, Aethyr off | 114 | 23 | 2 | 1 |
+| Gear only | 62 | 14 | 3 | 0 |
+
+Two Gear runs used the earlier command-line switch. The third used the saved 3.47 preference. The client cycled through off, maps and Gear and read Gear back. All successful restores logged the same missing prefab references as a previous full restore. The tests varied menu delay and window size. They do not isolate a single mod or guarantee future loads.
+
 ## 3.46 Workshop removals
 
 - Retired HMAS Adelaide, ACM B-2 Spirit, Bacon Robots, Sample Mod - New Car and Mi-26 Sweetie Fox. Removed the B-2 preset and 11 catalogue rows. One of those rows was already blocked by the HMAS compatibility rule.

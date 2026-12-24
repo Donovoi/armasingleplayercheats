@@ -29,7 +29,7 @@ RETIRED = COMMOTIO + ("5A78300A9F2D7A65", "6BB5803AA1E87B9F", "6522EAB7461F248C"
 INDEX = b"FORM" + struct.pack(">I", 24) + b"RDBC" + struct.pack("<IQII", 7, 32, 0, 0)
 
 
-def run(home, mode, root=ROOT, *, try_all=False, inspect=False, stock_maps=False):
+def run(home, mode, root=ROOT, *, try_all=False, inspect=False, stock_maps=False, gear_only=False):
     switches = {1: [], 2: ["--skywatch"], 3: ["--atlas"], 4: ["--recover"], 5: ["--gear"], 6: ["--stock-maps"]}
     args = ["--try-all"] if try_all else switches[mode]
     result = subprocess.run(
@@ -43,7 +43,7 @@ def run(home, mode, root=ROOT, *, try_all=False, inspect=False, stock_maps=False
     assert len(ids) == len(set(ids)), ids
     assert ("-omegaSkywatch " in values["EXTRA"]) == (mode in (2, 3))
     assert ("-omegaAtlas 1" in values["EXTRA"]) == (mode == 3)
-    if mode == 5:
+    if mode == 5 or gear_only:
         assert values["EXTRA"] == "-omegaPackFilter G"
     elif mode == 6 or stock_maps:
         assert values["EXTRA"].endswith("-omegaPackFilter S")
@@ -250,6 +250,15 @@ def test_metadata(home):
     assert ids == [KIT, RIS] and rows == ["SUMMARY|1|0", f"{map_id}|Map|{map_id}"]
     assert run(home, 4) == {KIT}
     assert run(home, 1, try_all=True) == {KIT, RIS, map_id}
+    saved = choices.read_bytes()
+    pref.write_text("G\n", encoding="ascii")
+    assert run(home, 1, gear_only=True, inspect=True) == run(home, 5, inspect=True)
+    assert run(home, 6) == {KIT, RIS}
+    assert run(home, 4) == {KIT}
+    assert run(home, 1, try_all=True) == {KIT, RIS, map_id}
+    assert choices.read_bytes() == saved and pref.read_bytes().strip() == b"G"
+    pref.write_text("unknown\n", encoding="ascii")
+    assert run(home, 1) == {KIT, RIS, map_id}
     pref.write_text("0\n", encoding="ascii")
     assert run(home, 1) == {KIT, RIS, map_id}
     # Old profiles can still have retired projects installed, listed and selected.

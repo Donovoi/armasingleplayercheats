@@ -129,7 +129,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.46",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.47",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -329,6 +329,7 @@ class OK_Panel
  static const int PERFORMANCE=730;
  static const int LIVE_FRAMES=731;
  static const int FRAME_VIEW=732;
+ static const int PACK_GEAR_ONLY=733;
  bool framePage;
  protected bool recentFrames=true;
  protected int frameIndex;
@@ -406,7 +407,7 @@ class OK_Panel
   Choice(1,PACK_LOADING,false,"<   Back to mods",1078,308);
   Line(packs.summary,1078,ControlY(2),308,19,GREEN,true,false,true);
   Choice(3,PACK_MAPS,packs.stockMaps,"Skip extra maps     /     "+State(packs.stockMaps),1078,308);
-  Line("Required maps still load.",1078,ControlY(4),308,17,MUTED,false,false,true);
+  Choice(4,PACK_GEAR_ONLY,packs.gearOnly,"Gear only     /     "+State(packs.gearOnly),1078,308);
   Choice(5,690,false,"<",1078,48);
   Line(string.Format("LAST LAUNCH    %1 / %2",reportPage+1,pages),1128,ControlY(5),208,17,PAPER,true,false,true);
   Choice(5,691,false,">",1338,48);
@@ -513,7 +514,7 @@ class OK_Panel
  {
   if (!memoryBadge) return;
   int tint=GREEN;
-  string badge="3.46     /     SOLO";
+  string badge="3.47     /     SOLO";
   if (mem.level>0)
   {
    tint=ACCENT;
@@ -1660,9 +1661,9 @@ class OK_Panel
    Draw(kit);
    return;
   }
-  if (action==PACK_MAPS)
+  if (action==PACK_MAPS || action==PACK_GEAR_ONLY)
   {
-   list.packs.ToggleMaps(kit);
+   list.packs.ToggleFilter(kit,action==PACK_GEAR_ONLY);
    Draw(kit);
    return;
   }

@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.46 - Arma Reforger
+title Omega Kit 3.47 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -96,7 +96,8 @@ if not exist "%~dp0tools\resolve_mods.ps1" (
 for /f "tokens=1,* delims==" %%A in ('powershell.exe -NoLogo -NoProfile -NonInteractive -File "%~dp0tools\resolve_mods.ps1"') do (
   if "%%A"=="ADDONS" set "LOAD=%%B"
   if "%%A"=="TESTED" set "USE_TESTED=1"
-  if "%%A"=="FILTER" set "OMEGA_FILTER=S"
+  if "%%A"=="FILTER" if "%%B"=="S" set "OMEGA_FILTER=S"
+  if "%%A"=="FILTER" if "%%B"=="G" set "OMEGA_FILTER=G"
   if "%%A"=="PATCH" if "%%B"=="BWRHS" set "OMEGA_BWRHS=1"
   if defined CHECK if "%%A"=="PATCH" echo PATCH=%%B
   if defined CHECK if "%%A"=="STATUS" echo STATUS=%%B

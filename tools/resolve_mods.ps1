@@ -19,10 +19,14 @@ $kit = '72EF9596CA7BD813'
 
 $filter = $env:OMEGA_FILTER
 $preference = Join-Path $profileDir 'OmegaStockMaps.txt'
-if (!$filter -and !$env:OMEGA_ALL -and [IO.File]::Exists($preference) -and [IO.File]::ReadAllText($preference).Trim() -ceq '1') {
-    $filter = 'S'
+# The two F8 loading filters are mutually exclusive. Keep the original 1/0 values.
+if (!$filter -and !$env:OMEGA_ALL -and [IO.File]::Exists($preference)) {
+    $savedFilter = [IO.File]::ReadAllText($preference).Trim()
+    if ($savedFilter -ceq '1') { $filter = 'S' }
+    if ($savedFilter -ceq 'G' -and !$env:PATROL) { $filter = 'G' }
 }
 if ($filter -eq 'S') { 'FILTER=S' }
+if ($filter -eq 'G') { 'FILTER=G' }
 
 $hex = '\A[A-F0-9]{16}\z'
 $versionPattern = '\A(?=.{1,32}\z)[0-9]+(?:\.[0-9]+)*\z'

@@ -91,6 +91,7 @@ class OK_Packs
  static const string FILTER="$profile:OmegaStockMaps.txt";
  static const string REPORT="$profile:OmegaModStatus.txt";
  bool stockMaps;
+ bool gearOnly;
  string summary="Launch report unavailable";
  ref array<string> reportNames={};
  ref array<string> reportNotes={};
@@ -98,30 +99,39 @@ class OK_Packs
  ref array<string> skipped={};
  int warnings;
 
- protected bool ReadFilter()
+ protected string ReadFilter()
  {
-  if (!FileIO.FileExists(FILTER)) return false;
+  if (!FileIO.FileExists(FILTER)) return "";
   FileHandle file=FileIO.OpenFile(FILTER,FileMode.READ);
-  if (!file) return false;
+  if (!file) return "";
   string value;
   file.ReadLine(value);
   file.Close();
   value.TrimInPlace();
-  return value=="1";
+  return value;
  }
 
- void ToggleMaps(OK_Kit kit)
+ protected void SetFilterState(string value)
+ {
+  stockMaps=value=="1";
+  gearOnly=value=="G";
+ }
+
+ void ToggleFilter(OK_Kit kit,bool gear)
  {
   if (!kit.Local()) return;
+  string value="0";
+  if (gear && !gearOnly) value="G";
+  if (!gear && !stockMaps) value="1";
   FileHandle file=FileIO.OpenFile(FILTER,FileMode.WRITE);
   if (file)
   {
-   if (stockMaps) file.WriteLine("0");
-   else file.WriteLine("1");
+   file.WriteLine(value);
    file.Close();
-   if (FileIO.FileExists(FILTER) && ReadFilter()!=stockMaps)
+   string saved=ReadFilter();
+   SetFilterState(saved);
+   if (saved==value)
    {
-    stockMaps=!stockMaps;
     kit.Notice("Saved. Restart Arma to apply.");
     return;
    }
@@ -144,7 +154,7 @@ class OK_Packs
  // This explains the launcher's decisions. Only the engine can confirm a mount.
  protected void ReadLaunch()
  {
-  stockMaps=ReadFilter();
+  SetFilterState(ReadFilter());
   if (!FileIO.FileExists(REPORT)) return;
   FileHandle file=FileIO.OpenFile(REPORT,FileMode.READ);
   if (!file) return;

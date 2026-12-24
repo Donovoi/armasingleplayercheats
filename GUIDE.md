@@ -6,7 +6,17 @@
 
 Double-click **Play Omega Kit.cmd** to open Arma with your saved mods. For Conflict Arland, resume from **Scenarios**. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again.
 
-If startup fails, open Command Prompt in the kit folder and run `"Play Omega Kit.cmd" --recover`. In a fresh solo scenario, select a preset or use **Undo bulk** in **F8 → Mods**. Quit and start normally before opening a modded save. If a stock map stalls, `"Play Omega Kit.cmd" --gear` loads selected gear, vehicles, AI helicopter support and dependencies for one session.
+### Conflict Arland recovery
+
+If the loading screen stalls, try **F8 → Mods → Loading → Gear only** in a working solo scenario. Quit and relaunch, then resume your checkpoint from **Scenarios**. If F8 is unavailable, close Reforger and run `"Play Omega Kit.cmd" --gear` in Command Prompt from the kit folder for one session.
+
+**Gear only** loads selected equipment, vehicles, AI helicopter support and their dependencies. **Skip extra maps** is a lighter filter for optional terrains. Picking either turns the other off. Switch the active filter off and relaunch to restore your full selection. Neither changes your saved choices or **Undo bulk**. The `--atlas` and `--skywatch` launch options ignore the saved Gear filter.
+
+[Restore tests](TESTING.md#347-arland-recovery) used copies of a checkpoint. Back up saves before loading with fewer mods. Objects supplied by missing mods may disappear on the next save.
+
+### Startup problems
+
+If the main menu won’t open, run `"Play Omega Kit.cmd" --recover` from the kit folder. In a fresh solo scenario, check **F8 → Mods → Loading** and choose a preset or **Undo bulk**. Quit and start normally before opening a modded save.
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
 
@@ -514,7 +524,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.46.zip
+python tools/build.py --zip Omega-Kit-3.47.zip
 ```
 
 To rebuild the included unsigned monitor with Zig 0.14.1, run the following from the repository root. The self-test exercises the growth windows, single spikes, recovery and Windows counters.
