@@ -1,4 +1,4 @@
-Omega Kit 3.38
+Omega Kit 3.39
 
 Single-player tools for Arma Reforger on Windows. Use the normal Steam launcher for multiplayer.
 
@@ -10,10 +10,9 @@ Start
 
 Mods
 
-Removed MMHs Realistic Trees after Arland loading issues. The B-2 preset now loads the same 137 mods as the previous Arland option.
-
-- F8 → Mods → Presets offers Max (145), Creatures (142), B-2 bomber (137), Redline (131) and Classic (107) on the tested installation. Redline keeps all of Classic. Max includes Disable Building, tripping and camera shake.
-- Enable all saves every eligible mod. On a known conflict the launcher automatically uses the Max subset. Held mods stay selected. Undo bulk restores your earlier selection.
+- Removed Disable Building from every preset and older selections. B-2 bomber now supports 136 packs. Check installed counts under F8 → Mods → Presets.
+- F8 loads 3D previews after scrolling settles. Affected G17, G18 and PK entries show specifications to avoid preview errors.
+- Enable all selects installed packs. Known conflicts load the Max subset. Held packs stay selected. Undo bulk restores choices. Reinstall missing packs separately.
 - Fully quit Arma and relaunch after changes. See recovery (GUIDE.md#startup-and-recovery) if startup fails.
 
 Solo controls

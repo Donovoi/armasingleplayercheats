@@ -6,7 +6,7 @@ class OK_Packs
  static const string WORKSHOP="$profile:OmegaWorkshop.txt";
  static const string DARC="689EDED542F881AF";
  static const string AIR_CREW="72EF9596CA7BD829";
- static const string SETS="$profile:OmegaSets338.txt";
+ static const string SETS="$profile:OmegaSets339.txt";
  static const string SECOND_COPY="6AE154B835197EE7";
  static const string BOMBER="6BB5803AA1E87B9F";
  static const string UNDO="$profile:OmegaKitModsBeforeBulk.txt";
@@ -42,7 +42,7 @@ class OK_Packs
  // Exclude retired packs even if older profiles still list them.
  protected bool Retired(string id)
  {
-  return id=="6B2AD6725E657A37" || id=="A392BDBB82E3211F" || id=="6AEB2761B0E507BD";
+  return id=="6B2AD6725E657A37" || id=="A392BDBB82E3211F" || id=="6AEB2761B0E507BD" || id=="5EE2A8E344EB84B6";
  }
 
  protected bool WorkshopID(string id)

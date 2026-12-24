@@ -296,9 +296,17 @@ if '--validate-game' in sys.argv:
 if '--validate-packs' in sys.argv:
     if '--validate-game' not in sys.argv: raise SystemExit('Pass --validate-game as well')
     folder=Path(sys.argv[sys.argv.index('--validate-packs')+1])
+    installed_only='--installed-only' in sys.argv
+    if not folder.is_dir(): raise SystemExit('Missing Workshop directory')
+    checked_packs=set()
+    skipped_packs=set()
     for i,code in enumerate(ids_enabled):
         addon=game/'addons/rally' if i==len(ids_enabled)-1 else next(folder.glob('*_'+code),None)
+        if not addon and installed_only:
+            skipped_packs.add(code)
+            continue
         if not addon: raise SystemExit('Pack not installed: '+code)
+        if i!=len(ids_enabled)-1: checked_packs.add(code)
         db=(addon/'resourceDatabase.rdb').read_bytes()
         chunk=re.split(r'\n static void Pack\d+\(',optional.split(' static void Pack'+str(i)+'(OK_Stock stock)')[1],maxsplit=1)[0]
         expected=re.findall(r'"\{([A-F0-9]{16})\}([^"]+\.(?:edds|et))"',chunk)
@@ -326,7 +334,7 @@ if '--validate-packs' in sys.argv:
             assert pos>=0 and struct.unpack_from('<Q',db,pos+4+len(token)+6)[0]==int(guid,16),path
         print(f'{addon.name}: {len(expected)} references verified.')
 # The optional lists contain Workshop IDs and resource references only.
-retired = {'6B2AD6725E657A37', 'A392BDBB82E3211F', '6AEB2761B0E507BD'}
+retired = {'6B2AD6725E657A37', 'A392BDBB82E3211F', '6AEB2761B0E507BD', '5EE2A8E344EB84B6'}
 assert all(key in launcher and key in packs for key in retired)
 workshop={}
 for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
@@ -343,7 +351,7 @@ assert '689EDED542F881AF' in workshop
 catalog = set(ids_enabled[:-1]) | set(workshop)
 sets = {code: set() for code in 'MRBVC'}
 space_core, listed, gear = set(), set(), set()
-for row in (root/'Workshop/OmegaSets338.txt').read_text(encoding='ascii').splitlines():
+for row in (root/'Workshop/OmegaSets339.txt').read_text(encoding='ascii').splitlines():
     key, flags, dependency = row.split('|')
     assert key in catalog and key not in listed and dependency in ('-', 'WCS'), row
     if flags.endswith('G'):
@@ -371,7 +379,7 @@ for code, selected in sets.items():
         key, _, deps, _ = row.split('|')
         if key in selected:
             assert (set(deps.split()) & catalog) <= selected, (code, key, deps)
-assert 'OmegaSets338.txt' in launcher and 'OmegaSets338.txt' in packs
+assert 'OmegaSets339.txt' in launcher and 'OmegaSets339.txt' in packs
 print('Verified presets', {code:len(ids) for code,ids in sets.items()})
 for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').splitlines():
     key,kind,category,name,prefab,image=row.split('|')
@@ -395,13 +403,19 @@ assert '-omegaPackFilter %OMEGA_FILTER%' in launcher and 'omegaPackFilter' in pa
 if '--validate-packs' in sys.argv:
     for key,resources in workshop.items():
         match=list(folder.glob('*_'+key))
+        if not match and installed_only:
+            skipped_packs.add(key)
+            continue
         assert len(match)==1, key
+        checked_packs.add(key)
         if not resources: continue
         db=(match[0]/'resourceDatabase.rdb').read_bytes()
         for resource in resources:
             token=resource[18:].encode()+b'\0'
             pos=db.find(struct.pack('<I',len(token))+token)
             assert pos>=0 and struct.unpack_from('<Q',db,pos+10+len(token))[0]==int(resource[1:17],16),resource
+    assert checked_packs and checked_packs | skipped_packs == catalog
+    print(f'{len(checked_packs)} installed catalog packs checked, {len(skipped_packs)} absent.')
 print(f'{len(workshop)} Workshop choices and {sum(map(len,workshop.values()))} optional references.')
 conf=(mod/'Configs/System/chimeraInputCommon.conf').read_text()
 bindings=set(re.findall(r'Action (OK_\w+) \{',conf))
@@ -435,7 +449,7 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for doc in ('README.md','GUIDE.md','Controls.txt','TESTING.md'):
             archive.write(root/doc,release+'/'+doc)
-        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets338.txt'):
+        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets339.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
         archive.write(root/'tools/omega_gpt.py',release+'/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']

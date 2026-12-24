@@ -61,6 +61,13 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.39 Building and F8 previews
+
+- Checked the direct launch list, Workshop manifest, [presets](Workshop/OmegaSets339.txt), stale-profile exclusions and a copied Conflict Arland save. Disable Building was absent. The construction board itself still needs an in-game interaction check.
+- The earlier crash logged five ammo initialization exceptions in the F8 preview path and later a DirectX device hang. The logs do not establish a causal link. F8 substitutes specification cards for the four G17/G18 magazine variants and PKM B51. It defers 3D requests by 90 ms, issues at most two per frame and limits unused preview retention to five seconds.
+- On Steam 1.9.0.42, three full-list attempts stalled at world preload for over 35 seconds. A separate test skipping WinterVehicles also stalled. Gear mode loaded 67 selected packs. A full launch with a longer pause at the main menu loaded 136 with zero pending or held. Both successful runs exposed all 5,268 entries.
+- Both runs opened the five affected items twice in the F8 grid, opened right-click details, scrolled the ammunition list and closed normally without a script exception or graphics hang. The tests used a small window on a separate desktop. They do not establish long-session GPU stability or a fix for intermittent Arland preload stalls.
+
 ## 3.38 Direct launch
 
 Double-clicking the launcher uses the saved selection immediately. Known conflicts use the Max subset automatically. The [preset table](Workshop/OmegaSets338.txt) and Workshop catalog omit MMHs Realistic Trees. The launcher and F8 also exclude it from older profiles.

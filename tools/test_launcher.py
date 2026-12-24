@@ -156,8 +156,8 @@ def test(home):
     choices.write_text(f"{duplicate}\n", encoding="ascii")
     assert run(home, 1) == {KIT, duplicate}
 
-    # A stale profile may still list retired mods, including Realistic Trees.
-    retired = ("6B2AD6725E657A37", "A392BDBB82E3211F", "6AEB2761B0E507BD")
+    # A stale profile may still list retired mods, including Realistic Trees and Disable Building.
+    retired = ("6B2AD6725E657A37", "A392BDBB82E3211F", "6AEB2761B0E507BD", "5EE2A8E344EB84B6")
     for key in retired:
         install(key)
     manifest.write_text("".join(f"{key}|Old title||Misc\n" for key in retired)
@@ -175,7 +175,7 @@ def test_presets(home):
     choices.parent.mkdir(parents=True)
     workshop = ROOT / "Workshop"
     shutil.copyfile(workshop / "OmegaWorkshop.txt", choices.with_name("OmegaWorkshop.txt"))
-    rows = [row.split("|") for row in (workshop / "OmegaSets338.txt").read_text().splitlines()]
+    rows = [row.split("|") for row in (workshop / "OmegaSets339.txt").read_text().splitlines()]
     catalog = {row[0] for row in rows}
     keys = set(catalog)
     for row in (workshop / "OmegaWorkshop.txt").read_text().splitlines():
@@ -215,9 +215,9 @@ def test_presets(home):
     verify({RIS, "6BB5803AA1E87B9F", "60CC94C046837439"}, {RIS, "6BB5803AA1E87B9F"}, 5)
     verify(set(), set(), 5)
     assert {code: len(items) for code, items in presets.items()} == {
-        "M": 145, "R": 131, "B": 137, "V": 142, "C": 107,
+        "M": 144, "R": 130, "B": 136, "V": 141, "C": 107,
     }
-    # Normal launch now uses the full saved B-2 set without the tree pack.
+    # Normal launch now uses the full saved B-2 set without either retired pack.
     verify(presets["B"], presets["B"])
     previous = choices.read_bytes()
     assert run(home, 5) & catalog == presets["B"] & gear

@@ -499,6 +499,7 @@ class OK_Kit
   if (!open) return;
   input.ActivateContext("BlockInputContext");
   keys.Handle(this);
+  if (open) panel.PumpPreviews();
  }
 
  void CenterMap(SCR_MapEntity mapUI,bool resetZoom)

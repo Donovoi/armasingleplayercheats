@@ -313,15 +313,15 @@ Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles.
 3. Open **Presets**. The number beside a set counts eligible installed mods. Select a set, turn off any unwanted rows, then fully quit and relaunch Arma. **Selected** means saved. **Ready** means selected and loaded now.
 4. Click a green number to browse that pack. Search within it using terms like 'marsoc team' or 'rifleman summer'. Click **Clear** or a category to leave the pack filter.
 
-| Preset | Tested count | Choose it for |
+| Preset | Full library | Choose it for |
 | --- | ---: | --- |
-| Max | 145 | Largest tested mix, including WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
-| Creatures | 142 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
-| B-2 bomber | 137 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
-| Redline | 131 | All 107 Classic mods plus 24 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
+| Max | 144 | Includes WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
+| Creatures | 141 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
+| B-2 bomber | 136 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
+| Redline | 130 | All 107 Classic mods plus 23 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
 | Classic | 107 | The previous Everon preset, without the new gameplay changes |
 
-All four expanded presets include **Disable Building**, **Third Person Vehicle Only**, **Clumsy Characters**, extra damage and camera shake. Disable those rows if you want normal building, third person on foot or standard movement and effects. Loading a scenario pack makes it available in Scenarios. It does not run every mission at once.
+**Disable Building** is excluded even when an old profile still lists it. All four expanded presets include **Third Person Vehicle Only**, **Clumsy Characters**, extra damage and camera shake. Disable those rows if you want third person on foot or standard movement and effects. Loading a scenario pack makes it available in Scenarios. It does not run every mission at once.
 
 **Enable all** saves every eligible pack. If the Copy Paste projects clash, the B-2 conflicts with WCS vehicles or the selection exceeds Max, the launcher automatically loads the selected packs in Max. The others stay selected and appear as **Held**.
 
@@ -458,12 +458,12 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.38.zip
+python tools/build.py --zip Omega-Kit-3.39.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.
 
-The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references.
+The build script indexes script and config paths, checks unique labels and prefabs, and verifies the key bindings. Running it without arguments rebuilds the resource database. The optional game check reads the installed resource index to validate catalog and thumbnail references. Add `--validate-packs "path to addons"` for the full Workshop library. Append `--installed-only` to check a partial installation and report how many packs are absent.
 
 The editable scripts are in [Mods/OmegaKit/Scripts/Game](Mods/OmegaKit/Scripts/Game). Camera controls and ground searches are in `OK_Placement.c`. Per-faction overrides live in `OK_Skill.c`. The optional `Mods/OmegaSight` project supplies the Javelin sight, lock status and matching ammunition slots. The controller and offline checks live in `OK_Kit.c`. `OK_HeadLock.c` handles target selection, visibility and Hold or Toggle input. `OK_WeaponOptions.c` applies reversible weapon settings. `OK_HeadPrediction.c` calculates the aiming marker. `OK_Field.c` handles placement, supplies, concealment and travel. `OK_Hud.c` renders markers and mission guidance. `OK_Stock.c`, `OK_Panel.c` and `OK_Keys.c` implement the browser. The base catalog uses 1,663 world previews and 546 inventory items rendered by the game. Variants can share a representative image. `OK_Orders.c`, `OK_Support.c`, `OK_Carry.c` and `OK_Pace.c` handle squad orders, faction support, supplies and movement. To verify optional references as well, add `--validate-packs` followed by the path to the folder containing the Workshop add-ons to the game check.
 

@@ -9,7 +9,6 @@
 5D7344E9777E8883|Beach Ball||ceo_of_bacon
 5DBAB91070DB7992|Blunderbuss||ceo_of_bacon
 5EE2A316699473D1|Third Person Vehicle Only||ceo_of_bacon
-5EE2A8E344EB84B6|Disable Building||ceo_of_bacon
 5EF5347644A2C501|Bacon Weather||ceo_of_bacon
 5F034A1344E6AC40|Clumsy Characters||ceo_of_bacon
 5F2944B7474F043F|Disable Game Master Budgets||ceo_of_bacon

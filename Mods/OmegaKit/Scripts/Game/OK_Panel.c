@@ -11,6 +11,9 @@ class OK_Panel
 
  void Clear()
  {
+  previewNames.Clear();
+  previewSlots.Clear();
+  previewIndex=0;
   groundMark=null;
   tankState=null;
   samState=null;
@@ -104,7 +107,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.38",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.39",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -329,7 +332,7 @@ class OK_Panel
  protected void Presets(OK_Packs packs)
  {
   Choice(1,PACK_PRESETS,false,"<   Back to mods",1078,308);
-  PresetRow(packs,0,"Max","Largest set. Includes Disable Building, tripping and camera shake.");
+  PresetRow(packs,0,"Max","Includes WCS vehicles, tripping and camera shake.");
   PresetRow(packs,1,"Redline","Keeps all Classic packs, the UH-60 and three other vehicle packs.");
   PresetRow(packs,2,"B-2 bomber","ACM B-2 and F-35B. Leaves out vehicles that load WCS SpaceCore.");
   PresetRow(packs,3,"Creatures","COC Variety Creatures without Commotio or Aethyr Weather.");
@@ -595,6 +598,39 @@ class OK_Panel
   Choice(18,940,ai.gpt.side>=0,"GPT squad   /   Friendly or enemy   >",1078,308);
  }
 
+ // Prefab previews construct entities. Defer them until scrolling settles
+ // and discard every pending request when its page is cleared.
+ protected ref array<ResourceName> previewNames={};
+ protected ref array<vector> previewSlots={};
+ protected int previewIndex,previewStart;
+
+ protected bool SpecCard(ResourceName name,int x,int y,int scale)
+ {
+  // These prefabs run invalid ammo-composition scripts even in the preview world.
+  string heading,detail;
+  if (name.Contains("{FAC0A3CC54B98F5A}") || name.Contains("{C9A51EC687A025CE}"))
+  {
+   heading="G17   /   17 RDS";
+   detail="9x19 mm";
+  }
+  else if (name.Contains("{450AAB38D3C9043F}") || name.Contains("{76FE6A7BFA8C92E4}"))
+  {
+   heading="G18   /   33 RDS";
+   detail="9x19 mm";
+  }
+  else if (name.Contains("{5D6226C0B4631749}") || name.Contains("{0110F6D92703114A}"))
+  {
+   heading="PK   /   100 RDS";
+   detail="7.62x54 mm";
+  }
+  else return false;
+  if (name.Contains("_AP.et")) detail+="   AP";
+  if (name.Contains("_Ball.et")) detail+="   Ball";
+  Line(heading,x+10*scale,y+32*scale,212*scale,22*scale,GREEN,true,false,true,32*scale,1);
+  Line(detail,x+10*scale,y+68*scale,212*scale,18*scale,PAPER,false,false,true,30*scale,1);
+  return true;
+ }
+
  protected void Picture(OK_Stock list, int entry, int x, int y,int scale=1)
  {
   WorkspaceWidget ws = GetGame().GetWorkspace();
@@ -615,7 +651,32 @@ class OK_Panel
    }
    img.RemoveFromHierarchy();
   }
+  ResourceName name=list.items[entry];
+  if (SpecCard(name,x,y,scale)) return;
+  if (OK_Kit.UnsafeLoadout(name)) return;
+  if (previewNames.IsEmpty()) previewStart=System.GetTickCount();
+  previewNames.Insert(name);
+  previewSlots.Insert(Vector(x,y,scale));
+ }
+
+ void PumpPreviews()
+ {
+  if (!root || previewIndex>=previewNames.Count() || System.GetTickCount(previewStart)<90) return;
+  for (int i=0;i<2 && previewIndex<previewNames.Count();i++)
+  {
+   int slot=previewIndex;
+   previewIndex++;
+   vector pos=previewSlots[slot];
+   RenderPreview(previewNames[slot],Math.Round(pos[0]),Math.Round(pos[1]),Math.Round(pos[2]));
+  }
+ }
+
+ protected void RenderPreview(ResourceName name,int x,int y,int scale)
+ {
+  WorkspaceWidget ws=GetGame().GetWorkspace();
+  if (!ws) return;
   ChimeraWorld world = GetGame().GetWorld();
+  if (!world) return;
   ItemPreviewManagerEntity manager = world.GetItemPreviewManager();
   if (!manager)
   {
@@ -632,7 +693,7 @@ class OK_Panel
   ItemPreviewWidget preview = ItemPreviewWidget.Cast(holder.FindAnyWidget("Preview"));
   if (!preview) return;
   preview.SetOpacity(1);
-  manager.SetPreviewItemFromPrefab(preview,list.items[entry],null,false,600000);
+  manager.SetPreviewItemFromPrefab(preview,name,null,false,5000);
  }
 
  protected static const int BOOK=901;
@@ -944,7 +1005,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.38     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.39     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
