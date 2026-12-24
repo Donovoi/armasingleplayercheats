@@ -171,6 +171,7 @@ class OK_Keys
   }
 
   bool refresh = true;
+  bool edited;
   if (Press(KeyCode.KC_LEFT)) list.Switch(-1);
   else if (Press(KeyCode.KC_RIGHT)) list.Switch(1);
   else if (Press(KeyCode.KC_UP)) list.Move(-1);
@@ -181,12 +182,12 @@ class OK_Keys
   {
    list.packFilter=-1;
    list.query = "";
-   list.Filter();
+   edited=true;
   }
   else if (Press(KeyCode.KC_BACK))
   {
    if (!list.query.IsEmpty()) list.query = list.query.Substring(0, list.query.Length() - 1);
-   list.Filter();
+   edited=true;
   }
   else refresh = false;
   foreach (int k, KeyCode code : letters)
@@ -196,10 +197,11 @@ class OK_Keys
     string character=ALPHABET.Substring(k,1);
     if (character==" " && (list.query.IsEmpty() || list.query.EndsWith(" "))) continue;
     list.query += character;
-    list.Filter();
+    edited=true;
     refresh = true;
    }
   }
+  if (edited) list.Filter();
   if (refresh)
   {
    kit.panel.CancelClick();

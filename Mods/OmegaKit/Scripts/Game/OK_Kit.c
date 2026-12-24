@@ -500,7 +500,13 @@ class OK_Kit
   if (!open) return;
   input.ActivateContext("BlockInputContext");
   keys.Handle(this);
-  if (open) panel.PumpPreviews();
+  if (!open || panel.PumpPreviews() || panel.ShowingInfo() || !stock.Loading()) return;
+  if (stock.Step())
+  {
+   panel.CancelClick();
+   panel.Draw(this);
+  }
+  else panel.RefreshProgress(stock);
  }
 
  void CenterMap(SCR_MapEntity mapUI,bool resetZoom)

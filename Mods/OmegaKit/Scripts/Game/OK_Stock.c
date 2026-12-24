@@ -29,7 +29,8 @@ class OK_Stock
  int currentTab;
  protected string sectionName;
  int first;
- int bagCount;
+ int bagCount,allWords;
+ bool multiWord;
 
  void Section(string title, int typeId = 0)
  {
@@ -109,13 +110,10 @@ class OK_Stock
   OK_WorldCatalog.Load(this);
   OK_Additional.Load(this);
   OK_PackCatalog.Load(this,packs);
-  LoadWorkshopItems();
-  source="";
-  packIndex=-1;
-  LoadExtra();
-  counts.Resize(tabs.Count());
-  counts[0] = items.Count();
-  foreach (int id : categories) counts[id] = counts[id] + 1;
+  QueueRows("$profile:OmegaWorkshopItems.txt");
+  workshopRows=queued.Count();
+  QueueRows("$profile:OmegaKitItems.txt");
+  CountTabs();
   // Show every major spawn type in the first nine results.
   array<string> pinned = {"M16A2 4x20","UH1H","Arsenal US","US Rifleman","US Fire Team","BTR70","M249","Backpack ALICE Medium","Field dressing US"};
   foreach (string name : pinned)
@@ -126,33 +124,94 @@ class OK_Stock
   Filter();
  }
 
- // Local references only. A hidden or unmounted pack cannot contribute items.
- protected void LoadWorkshopItems()
+ // Only check optional resources with F8 open. A single engine resource
+ // load is synchronous, so the time limit applies between rows.
+ protected ref array<string> queued={};
+ protected ref array<int> approved={};
+ protected int workshopRows,checkedRows;
+ protected void QueueRows(string path)
  {
-  string path="$profile:OmegaWorkshopItems.txt";
   if (!FileIO.FileExists(path)) return;
   FileHandle file=FileIO.OpenFile(path,FileMode.READ);
   if (!file) return;
   string row;
-  int previous=-1;
   while (file.ReadLine(row)>=0)
   {
    row.TrimInPlace();
+   if (!row.IsEmpty() && !row.StartsWith("#")) queued.Insert(row);
+  }
+  file.Close();
+ }
+
+ bool Loading() {return checkedRows<queued.Count();}
+
+ string Progress()
+ {
+  return string.Format("Checking items    %1 / %2",checkedRows,queued.Count());
+ }
+
+ protected void CountTabs()
+ {
+  counts.Clear();
+  counts.Resize(tabs.Count());
+  counts[0]=items.Count();
+  foreach (int id : categories) counts[id]=counts[id]+1;
+ }
+
+ protected bool Approve(int row)
+ {
+  string item=queued[row];
+  if (row<workshopRows)
+  {
    array<string> fields={};
-   row.Split("|",fields,false);
-   if (fields.Count()!=6 || fields[3].IsEmpty()) continue;
+   item.Split("|",fields,false);
+   if (fields.Count()!=6 || fields[3].IsEmpty()) return false;
    int index=packs.ids.Find(fields[0]);
-   if (index<packs.catalogCount || !packs.Visible(index)) continue;
+   if (index<packs.catalogCount || !packs.Visible(index)) return false;
    int category=fields[1].ToInt();
-   if (category<0 || category>10 || fields[2].IsEmpty()) continue;
-   string item=fields[4];
-   if (!item.StartsWith("{") || item.IndexOf("}")!=17 || !item.EndsWith(".et") || item.Contains("..") || item.Contains(":")) continue;
-   if (compatibility.Held(item)) continue;
-   ResourceName prefab=item;
-   if (prefab.Length()<18 || guide.Registered(prefab) || !OK_Packs.Permitted(null,prefab)) continue;
-   if (index!=previous || sectionName!=fields[2] || kind!=category)
+   if (category<0 || category>10 || fields[2].IsEmpty()) return false;
+   item=fields[4];
+  }
+  if (!item.StartsWith("{") || item.IndexOf("}")!=17 || !item.EndsWith(".et") || item.Contains("..") || item.Contains(":")) return false;
+  if (compatibility.Held(item)) return false;
+  ResourceName prefab=item;
+  return prefab.Length()>=18 && !guide.Registered(prefab) && OK_Packs.Permitted(null,prefab);
+ }
+
+ // Publish once in file order. The displayed grid and the indices used
+ // for clicks must agree even while a search or sort is active.
+ protected void Publish()
+ {
+  source="";
+  packIndex=-1;
+  bool custom;
+  foreach (int row : approved)
+  {
+   if (row>=workshopRows)
    {
-    previous=index;
+    ResourceName extra=queued[row];
+    if (guide.Registered(extra)) continue;
+    if (!custom)
+    {
+     source="";
+     packIndex=-1;
+     Section("My items");
+     custom=true;
+    }
+    string label=FilePath.StripPath(extra.GetPath());
+    label.Replace("_"," ");
+    label.Replace(".et","");
+    Add(label,extra);
+    continue;
+   }
+   array<string> fields={};
+   queued[row].Split("|",fields,false);
+   ResourceName prefab=fields[4];
+   if (guide.Registered(prefab)) continue;
+   int index=packs.ids.Find(fields[0]);
+   int category=fields[1].ToInt();
+   if (index!=packIndex || sectionName!=fields[2] || kind!=category)
+   {
     packIndex=index;
     source=packs.names[index];
     Section(fields[2],category);
@@ -162,37 +221,41 @@ class OK_Stock
     Add(fields[3],prefab,art);
    else Add(fields[3],prefab);
   }
-  file.Close();
+  source="";
+  packIndex=-1;
+  approved.Clear();
+  queued.Clear();
+  checkedRows=0;
+  CountTabs();
+  int keep=-1;
+  int slot=selected-first;
+  if (selected>0 && matches.IsIndexValid(selected)) keep=matches[selected];
+  alphabetical.Clear();
+  BuildOrder();
+  Filter();
+  int pos=matches.Find(keep);
+  if (pos>=0)
+  {
+   selected=pos;
+   first=Math.ClampInt(((pos-slot+1)/3)*3,0,LastRow()*3);
+   Move(0);
+  }
  }
 
- // Optional additional inventory prefabs from other installed local content.
- void LoadExtra()
+ bool Step()
  {
-  string path = "$profile:OmegaKitItems.txt";
-  if (!FileIO.FileExists(path)) return;
-  FileHandle file = FileIO.OpenFile(path,FileMode.READ);
-  if (!file) return;
-  string row;
-  bool added;
-  while (file.ReadLine(row) >= 0)
+  if (!Loading()) return false;
+  int start=System.GetTickCount();
+  int end=Math.Min(queued.Count(),checkedRows+48);
+  while (checkedRows<end)
   {
-   row.TrimInPlace();
-   if (row.IsEmpty() || row.IndexOf("#") == 0) continue;
-   if (row.IndexOf("{") != 0 || row.IndexOf("}") != 17 || !row.EndsWith(".et")) continue;
-   if (compatibility.Held(row)) continue;
-   ResourceName prefab = row;
-   if (prefab.Length()<18 || guide.Registered(prefab) || !OK_Packs.Permitted(null,prefab)) continue;
-   if (!added)
-   {
-    Section("My items");
-    added = true;
-   }
-   string label = FilePath.StripPath(prefab.GetPath());
-   label.Replace("_"," ");
-   label.Replace(".et","");
-   Add(label,prefab);
+   if (Approve(checkedRows)) approved.Insert(checkedRows);
+   checkedRows++;
+   if (System.GetTickCount(start)>=6) break;
   }
-  file.Close();
+  if (Loading()) return false;
+  Publish();
+  return true;
  }
 
  // The only things reordered here are catalogue indices. Previews,
@@ -349,6 +412,8 @@ class OK_Stock
   key.Replace(".","");
   array<string> words={};
   key.Split(" ",words,true);
+  multiWord=words.Count()>1;
+  array<int> partialMatches={};
   bool home = sortMode==DEFAULT_ORDER && words.IsEmpty() && group == 0 && packFilter<0;
   if (home) matches.InsertAll(featured);
   for (int n=0;n<items.Count();n++)
@@ -358,15 +423,24 @@ class OK_Stock
    if (packFilter>=0 && packIDs[i]!=packFilter) continue;
    if (home && featured.Contains(i)) continue;
    if (words.IsEmpty() && group && categories[i]!=group) continue;
-   bool found=true;
+   // Partition the current order in one pass. For 3+ words a hit on
+   // any subset belongs in the second group exactly once.
+   bool anyWord=false;
+   bool everyWord=true;
    foreach (string word : words)
    {
-    if (!keywords[i].Contains(word)) {found=false; break;}
+    if (keywords[i].Contains(word)) anyWord=true;
+    else everyWord=false;
+    if (anyWord && !everyWord) break;
    }
-   if (found) matches.Insert(i);
+   if (everyWord) matches.Insert(i);
+   else if (anyWord) partialMatches.Insert(i);
   }
+  // Keep bulk actions scoped to the original all-words search.
+  allWords=matches.Count();
   bagCount=0;
   foreach (int entry : matches) if (kinds[entry]==0) bagCount++;
+  matches.InsertAll(partialMatches);
  }
 
  void Choose(int id)

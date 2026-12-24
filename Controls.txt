@@ -1,4 +1,4 @@
-OMEGA KIT 3.41    /    Arma Reforger for Windows
+OMEGA KIT 3.42    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -250,7 +250,10 @@ Speed boosts and aiming aids pause while the item is in your hands.
 
 Scroll with the wheel or drag the orange scrollbar. Previous and Next
 move the selection one page. Type a name to search the entire catalog.
-Spaces work. Every word must match and the order is up to you.
+Separate words with spaces in any order. Matches for all words appear
+first, then partial matches for any word. Each group keeps your sort.
+Bulk add includes only items matching all words. You can browse while
+F8 checks extra items. Bulk add returns when the counter finishes.
 Try M151, bandage, BTR70, team fire US, or M-16 4x20.
 Click Clear to reset the search. Click any field control to use it.
 
@@ -442,7 +445,8 @@ radio reply and one flyby. Save before testing near mission objectives.
                      DarcCore 631EE12D448D7FCC. US crews fly the UH-1H.
                      FIA and USSR crews fly Mi-8s. Allow time to board.
   Nuclear            Confirm, then allow 8 seconds. Abort before impact.
-                     F9 shows the 250 m blast and 400 m radiation zone.
+                     F9 shows the 500 m blast and 650 m radiation zone.
+                     Tents and nets clear while the cloud rises.
                      All sides are at risk. God mode still applies.
   Clear radiation    End all zones early. Otherwise each lasts 10 minutes.
 
@@ -508,17 +512,17 @@ MODS
 Open F8 and click Mods. Use the arrows or scroll on the right panel.
 Loading shows the last launch, dependencies and warnings. Use the
 arrows or wheel for details. Skip extra maps omits optional terrains.
-Skip Commotio AI removes its traffic, civilians and encounters.
-Both keep your choices. Restore required packs before resuming a save.
+This keeps your saved choices. Commotio Core, Europe and FIA are
+retired. Older saves may require those packs.
 
 Enable all selects installed mods and their requirements across all
 pages. Disable all clears them. Undo bulk restores the previous choices.
 Presets shows how many mods you have for each set. Pick one and
 restart Arma. Counts assume the full pack library.
 
-  Max          143   Includes WCS vehicles and RHS.
-  Creatures    140   Adds COC creatures. Drops Commotio and Aethyr.
-  B-2 bomber   135   Keeps the F-35B. Drops WCS SpaceCore vehicles.
+  Max          140   Includes WCS vehicles and RHS.
+  Creatures    140   Adds COC creatures. Drops Aethyr.
+  B-2 bomber   132   Keeps the F-35B. Drops WCS SpaceCore vehicles.
   Redline      129   All Classic mods plus 23 more. Includes UH-60.
   Classic      106   Original set with normal movement.
 

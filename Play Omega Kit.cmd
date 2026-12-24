@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.41 - Arma Reforger
+title Omega Kit 3.42 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -13,10 +13,9 @@ set "RECOVERY="
 set "OMEGA_FILTER="
 set "USE_TESTED="
 set "OMEGA_ALL="
-set "OMEGA_NO_COMMOTIO="
 set "OMEGA_HMAS="
 set "OMEGA_BWRHS="
-set "TESTED=%~dp0Workshop\OmegaSets340.txt"
+set "TESTED=%~dp0Workshop\OmegaSets342.txt"
 rem A double-click goes straight to the Arma menu with the saved selection.
 rem Dry runs use the same argument handling and never launch Steam or the game.
 if /I "%~1"=="--check" (
@@ -28,7 +27,6 @@ if /I "%~1"=="--atlas" set "ATLAS=1"
 if /I "%~1"=="--recover" set "RECOVERY=1"
 if /I "%~1"=="--gear" set "OMEGA_FILTER=G"
 if /I "%~1"=="--try-all" set "OMEGA_ALL=1"
-if /I "%~1"=="--no-commotio" set "OMEGA_NO_COMMOTIO=1"
 if /I "%~1"=="--stock-maps" set "OMEGA_FILTER=S"
 if defined ATLAS set "PATROL=1"
 if defined CHECK goto launch
@@ -78,7 +76,7 @@ if not defined CHECK if not exist "%WORKSHOP%" if exist "%~dp0Workshop\OmegaWork
 rem The packaged preset is versioned separately from the user's saved choices.
 if not defined CHECK if exist "%TESTED%" (
   if not exist "%SAVES%\profile\" mkdir "%SAVES%\profile"
-  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets340.txt" >nul
+  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets342.txt" >nul
 )
 rem Keep recovery independent of Workshop metadata and PowerShell availability.
 if defined RECOVERY (

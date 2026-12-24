@@ -27,6 +27,7 @@ class OK_Panel
   gptOrder=null;
   tip=null;
   batchText=null;
+  catalogText=null;
   hoverCard=-1;
   hoveredTile=-1;
   pointerKnown=false;
@@ -51,9 +52,9 @@ class OK_Panel
   return true;
  }
 
- protected void Box(int x,int y,int w,int h,int tint)
+ protected void Box(int x,int y,int w,int h,int tint,int layer=1)
  {
-  Widget rect = GetGame().GetWorkspace().CreateWidget(WidgetType.ImageWidgetTypeID, FLAGS | WidgetFlags.STRETCH | WidgetFlags.BLEND, Color.FromInt(tint), 1, root);
+  Widget rect = GetGame().GetWorkspace().CreateWidget(WidgetType.ImageWidgetTypeID, FLAGS | WidgetFlags.STRETCH | WidgetFlags.BLEND, Color.FromInt(tint), layer, root);
   FrameSlot.SetPos(rect,x,y);
   FrameSlot.SetSize(rect,w,h);
  }
@@ -113,7 +114,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.41",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.42",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -307,7 +308,6 @@ class OK_Panel
  static const int PACK_SELECT=720;
  static const int PACK_LOADING=725;
  static const int PACK_MAPS=726;
- static const int PACK_AMBIENT=727;
  protected bool loadingPage;
  protected int reportPage;
  protected bool presetPage;
@@ -353,7 +353,7 @@ class OK_Panel
   PresetRow(packs,0,"Max","Includes WCS vehicles, tripping and camera shake.");
   PresetRow(packs,1,"Redline","Keeps all Classic packs, the UH-60 and three other vehicle packs.");
   PresetRow(packs,2,"B-2 bomber","ACM B-2 and F-35B. Leaves out vehicles that load WCS SpaceCore.");
-  PresetRow(packs,3,"Creatures","COC Variety Creatures without Commotio or Aethyr Weather.");
+  PresetRow(packs,3,"Creatures","COC Variety Creatures without Aethyr Weather.");
   PresetRow(packs,4,"Classic","Original Everon selection. Keeps building and normal on-foot views.");
   Line("Choose a set, then restart Arma.",1078,ControlY(17),308,18,GREEN,true);
   Line("Undo bulk restores your saved list.",1078,ControlY(18),308,17,PAPER);
@@ -371,7 +371,7 @@ class OK_Panel
   Choice(1,PACK_LOADING,false,"<   Back to mods",1078,308);
   Line(packs.summary,1078,ControlY(2),308,19,GREEN,true,false,true);
   Choice(3,PACK_MAPS,packs.stockMaps,"Skip extra maps     /     "+State(packs.stockMaps),1078,308);
-  Choice(4,PACK_AMBIENT,packs.skipCommotio,"Skip Commotio AI   /   "+State(packs.skipCommotio),1078,308);
+  Line("Required maps still load.",1078,ControlY(4),308,17,MUTED,false,false,true);
   Choice(5,690,false,"<",1078,48);
   Line(string.Format("LAST LAUNCH    %1 / %2",reportPage+1,pages),1128,ControlY(5),208,17,PAPER,true,false,true);
   Choice(5,691,false,">",1338,48);
@@ -522,8 +522,8 @@ class OK_Panel
   if (air.confirm)
   {
    Line("CONFIRM NUCLEAR STRIKE",1078,ControlY(5),308,21,ACCENT,true);
-   Line("250 m blast    /    All sides at risk",1078,ControlY(6),308,19,PAPER);
-   Line("400 m radiation    /    10 min",1078,ControlY(7),308,19,PAPER);
+   Line(string.Format("%1 m blast    /    All sides at risk",Math.Round(OK_Fallout.BLAST)),1078,ControlY(6),308,19,PAPER);
+   Line(string.Format("%1 m radiation    /    10 min",Math.Round(OK_Fallout.RANGE)),1078,ControlY(7),308,19,PAPER);
    Line("May destroy mission objectives.",1078,ControlY(8),308,18,ACCENT,true);
    Choice(10,680,false,"Cancel",1078,308);
    Choice(12,677,true,"Confirm strike    /    8 sec",1078,308);
@@ -710,9 +710,9 @@ class OK_Panel
   previewSlots.Insert(Vector(x,y,scale));
  }
 
- void PumpPreviews()
+ bool PumpPreviews()
  {
-  if (!root || previewIndex>=previewNames.Count() || System.GetTickCount(previewStart)<90) return;
+  if (!root || previewIndex>=previewNames.Count() || System.GetTickCount(previewStart)<90) return false;
   for (int i=0;i<2 && previewIndex<previewNames.Count();i++)
   {
    int slot=previewIndex;
@@ -720,6 +720,7 @@ class OK_Panel
    vector pos=previewSlots[slot];
    RenderPreview(previewNames[slot],Math.Round(pos[0]),Math.Round(pos[1]),Math.Round(pos[2]));
   }
+  return true;
  }
 
  protected void RenderPreview(ResourceName name,int x,int y,int scale)
@@ -1016,6 +1017,15 @@ class OK_Panel
   if (batchText) batchText.SetText(batch.Progress());
  }
 
+ protected TextWidget catalogText;
+ protected int lastProgress;
+ void RefreshProgress(OK_Stock list)
+ {
+  if (!catalogText || System.GetTickCount(lastProgress)<100) return;
+  lastProgress=System.GetTickCount();
+  catalogText.SetText(list.Progress());
+ }
+
  protected void BagBar(OK_Kit kit)
  {
   OK_Stock list=kit.stock;
@@ -1028,11 +1038,18 @@ class OK_Panel
    Tile(444,778,416,49,FILL_CANCEL,HOT);
    batchText=Line(kit.batch.Progress(),454,784,396,20,ACCENT,true,false,true);
   }
+  else if (list.Loading())
+  {
+   Box(444,778,416,49,TILE);
+   lastProgress=System.GetTickCount();
+   catalogText=Line(list.Progress(),454,784,396,20,PAPER,true,false,true);
+  }
   else if (list.bagCount>0)
   {
    Tile(444,778,416,49,FILL_BAG,HOT);
    string caption="Add all to bag";
-   if (list.packFilter>=0 || !list.query.IsEmpty()) caption="Add matches to bag";
+   if (list.multiWord) caption="Add all-word matches to bag";
+   else if (list.packFilter>=0 || !list.query.IsEmpty()) caption="Add matches to bag";
    else if (list.group>0)
    {
     string category=list.tabs[list.group];
@@ -1100,7 +1117,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.41     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.42     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -1108,7 +1125,13 @@ class OK_Panel
   {
    int size=23;
    if (list.query.Length()>30) size=18;
-   Line(list.query,308,32,624,size,ACCENT,true);
+   if (list.multiWord)
+   {
+    Line(list.query,308,32,400,size,ACCENT,true,false,false,36,1);
+    Line(string.Format("All words  %1",list.allWords),710,32,109,17,GREEN,true,true);
+    Line(string.Format("Partial  %1",list.matches.Count()-list.allWords),824,32,110,17,PAPER,true,true);
+   }
+   else Line(list.query,308,32,624,size,ACCENT,true);
   }
   Tile(956,24,92,54,71,HOT);
   Line("Clear",973,32,70,21,PAPER,true);
@@ -1134,8 +1157,10 @@ class OK_Panel
   int count = list.matches.Count();
   string info = "No matches";
   if (count > 0) info = string.Format("%1 - %2   /   %3",list.first + 1, Math.Min(list.first+9,count),count);
+  if (!count && list.Loading()) info="Checking...";
   SortBar(list,title,info);
-  if (count == 0) Line("Try a shorter name, clear the search or select a category.",300,219,709,24,PAPER);
+  if (count==0 && list.Loading()) Line("Checking more items...",300,219,709,24,PAPER);
+  else if (count == 0) Line("Try a shorter name, clear the search or select a category.",300,219,709,24,PAPER);
   for (int j=0; j<9 && list.first+j<count; j++)
   {
    int idx = list.first+j;
@@ -1148,6 +1173,12 @@ class OK_Panel
    if (idx == list.selected) Box(x,y,234,4,ACCENT);
    Picture(list,entry,x,y);
    CardText(list,entry,x,y);
+   if (list.multiWord && idx>=list.allWords)
+   {
+    Box(x+6,y+7,64,23,INK,3);
+    TextWidget badge=Line("PARTIAL",x+6,y+7,64,15,PAPER,true,false,true,23,1);
+    badge.SetZOrder(4);
+   }
   }
   Tile(1026,142,22,619,80,TILE);
   float thumb = Math.Max(36.0,619.0*3/(list.LastRow()+3));
@@ -1396,9 +1427,9 @@ class OK_Panel
    Draw(kit);
    return;
   }
-  if (action==PACK_MAPS || action==PACK_AMBIENT)
+  if (action==PACK_MAPS)
   {
-   list.packs.ToggleFilter(kit,action==PACK_AMBIENT);
+   list.packs.ToggleMaps(kit);
    Draw(kit);
    return;
   }

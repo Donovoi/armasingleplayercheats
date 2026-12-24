@@ -24,11 +24,12 @@ DARC = "689EDED542F881AF"
 CORE = "631EE12D448D7FCC"
 BRIDGE = "72EF9596CA7BD829"
 MATTOCK = "5B3ED33ADA805340"
+COMMOTIO = ("6B21542902D66761", "6B2154031EDEB5E5", "6B130C7A1D0FCE0D")
 INDEX = b"FORM" + struct.pack(">I", 24) + b"RDBC" + struct.pack("<IQII", 7, 32, 0, 0)
 
 
 def run(home, mode, root=ROOT, *, try_all=False, inspect=False, stock_maps=False):
-    switches = {1: [], 2: ["--skywatch"], 3: ["--atlas"], 4: ["--recover"], 5: ["--gear"], 6: ["--stock-maps"], 7: ["--no-commotio"]}
+    switches = {1: [], 2: ["--skywatch"], 3: ["--atlas"], 4: ["--recover"], 5: ["--gear"], 6: ["--stock-maps"]}
     args = ["--try-all"] if try_all else switches[mode]
     result = subprocess.run(
         [os.environ["COMSPEC"], "/d", "/c", "call", "Play Omega Kit.cmd", "--check", *args],
@@ -171,11 +172,11 @@ def test(home):
 
     # Stale profiles can still select retired mods or packs requiring an old dependency.
     retired = ("6B2AD6725E657A37", "A392BDBB82E3211F", "6AEB2761B0E507BD", "5EE2A8E344EB84B6",
-               "632C2B734029A75B", "6088438E8ED8BB2A")
+               "632C2B734029A75B", "6088438E8ED8BB2A", *COMMOTIO)
     for key in retired:
         install(key)
     manifest.write_text("".join(f"{key}|Old title||Misc\n" for key in retired)
-                        + f"{other}|Needs retired winter terrain|{retired[-1]}|Misc\n", encoding="ascii")
+                        + f"{other}|Needs a retired pack|{retired[-1]}|Misc\n", encoding="ascii")
     choices.write_text("\n".join([RIS, other, *retired]) + "\n", encoding="ascii")
     original = choices.read_bytes()
     assert run(home, 1) == run(home, 1, try_all=True) == {KIT, RIS}
@@ -250,28 +251,26 @@ def test_metadata(home):
     assert run(home, 1, try_all=True) == {KIT, RIS, map_id}
     pref.write_text("0\n", encoding="ascii")
     assert run(home, 1) == {KIT, RIS, map_id}
-    # Skipping optional background AI leaves all saved choices and needed parents intact.
-    ai = ("6B21542902D66761", "6B2154031EDEB5E5", "6B130C7A1D0FCE0D")
+    # Existing profiles can still have all three Commotio projects installed,
+    # listed, selected and explicitly set to load in the previous release.
     with manifest.open("a", encoding="ascii") as out:
-        for key in ai:
+        for key in COMMOTIO:
             install(key)
             out.write(f"{key}|Commotio||Other\n")
-    select(map_id, RIS, *ai)
+    select(map_id, RIS, *COMMOTIO)
     saved = choices.read_bytes()
-    ids, rows, _ = run(home, 7, inspect=True)
-    assert set(ids) == {KIT, RIS, map_id} and {f"{k}|Ambient|{k}" for k in ai} == set(rows[1:])
     setting = choices.with_name("OmegaSkipCommotio.txt")
-    setting.write_text("1\n", encoding="ascii")
-    assert run(home, 1) == {KIT, RIS, map_id}
-    assert run(home, 6) == {KIT, RIS}
-    assert run(home, 1, try_all=True) == {KIT, RIS, map_id, *ai}
-    install(map_id, ai[-1])
-    assert run(home, 1) == {KIT, RIS, map_id, ai[-1]}
-    install(map_id)
     setting.write_text("0\n", encoding="ascii")
-    assert run(home, 1) == {KIT, RIS, map_id, *ai}
-    assert choices.read_bytes() == saved
-
+    ids, rows, _ = run(home, 1, inspect=True)
+    assert set(ids) == {KIT, RIS, map_id} and {f"{k}|Retired|{k}" for k in COMMOTIO} == set(rows[1:])
+    assert run(home, 6) == {KIT, RIS}
+    assert run(home, 1, try_all=True) == {KIT, RIS, map_id}
+    install(map_id, COMMOTIO[-1])
+    ids, rows, _ = run(home, 1, inspect=True)
+    assert ids == [KIT, RIS] and f"{map_id}|Retired|{COMMOTIO[-1]}" in rows
+    assert run(home, 1, try_all=True) == {KIT, RIS}
+    install(map_id)
+    assert choices.read_bytes() == saved and setting.read_text() == "0\n"
     # A single failed branch must not mount its partial dependencies or patch.
     select(top, RIS)
     revision(middle, "1.0", (BARRETT, "2.1"), (missing, "1.0"))
@@ -323,7 +322,7 @@ def test_metadata(home):
     assert not patches and not status.exists()
     # Exercise status writing directly in a scratch profile, without Arma.
     env = dict(os.environ, USERPROFILE=str(home), SAVES=str(saves), PACKS=str(packs),
-               CHOICES=str(choices), WORKSHOP=str(manifest), TESTED=str(ROOT / "Workshop/OmegaSets340.txt"))
+               CHOICES=str(choices), WORKSHOP=str(manifest), TESTED=str(ROOT / "Workshop/OmegaSets342.txt"))
     for key in ("CHECK", "PATROL", "ATLAS", "RECOVERY", "OMEGA_FILTER", "OMEGA_ALL"):
         env.pop(key, None)
     before = choices.read_bytes()
@@ -340,7 +339,7 @@ def test_presets(home):
     choices.parent.mkdir(parents=True)
     workshop = ROOT / "Workshop"
     shutil.copyfile(workshop / "OmegaWorkshop.txt", choices.with_name("OmegaWorkshop.txt"))
-    rows = [row.split("|") for row in (workshop / "OmegaSets340.txt").read_text().splitlines()]
+    rows = [row.split("|") for row in (workshop / "OmegaSets342.txt").read_text().splitlines()]
     catalog = {row[0] for row in rows}
     keys = set(catalog)
     for row in (workshop / "OmegaWorkshop.txt").read_text().splitlines():
@@ -379,10 +378,10 @@ def test_presets(home):
     verify({RIS, "6BB5803AA1E87B9F", "60CC94C046837439"}, {RIS, "6BB5803AA1E87B9F"}, 5)
     verify(set(), set(), 5)
     assert {code: len(items) for code, items in presets.items()} == {
-        "M": 143, "R": 129, "B": 135, "V": 140, "C": 106,
+        "M": 140, "R": 129, "B": 132, "V": 140, "C": 106,
     }
     # Normal launch uses the full saved B-2 set after filtering retired packs.
-    verify(presets["B"], presets["B"])
+    verify(presets["B"] | set(COMMOTIO), presets["B"])
     previous = choices.read_bytes()
     assert run(home, 5) & catalog == presets["B"] & gear
     assert run(home, 1) & catalog == presets["B"]

@@ -15,6 +15,8 @@ def samples(log):
             done = True
         if "Virtual Machine Exception" in line or "Can't compile" in line:
             raise ValueError("engine reported a script failure")
+        if "[OKTest] search passed " in line and line.split()[-1] not in ("1", "true"):
+            raise ValueError("catalog search regression")
         if "[OKBench] " not in line:
             continue
         values = tuple(map(int, line.split("[OKBench] ", 1)[1].split()))

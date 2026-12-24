@@ -63,7 +63,7 @@ A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow
 
 | Action | Control |
 | --- | --- |
-| Browse 2,209 base entries | Click a category, then a picture. Up to 4,811 entries with all 35 Workshop packs and Rally. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
+| Browse 2,209 base entries | Click a category, then a picture. Up to 4,811 indexed entries with the 35 packs and Rally, plus checked extras. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
 | Find something | Type words in any order, including spaces. Try `team fire US` or `M-16 4x20`. Backspace edits and Delete clears. |
 | Sort the grid | Click **Name**, **Type**, **Calibre** or **Pack** above the cards. Click the same option again to reverse it. **Default** restores the original order. Calibre groups pistol, intermediate, rifle and heavy rounds. Within a group it compares diameter then case length. Unknown sizes stay last. |
 | Inspect an item | Hover or select to see the name and summary at the bottom of F8. Right-click for details. Click **Acronyms** for the glossary. Esc or right-click returns to your search. |
@@ -79,6 +79,10 @@ A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow
 | Other field controls | Click infinite items, AI concealment, enemy markers, aim guide, detection or objectives. |
 
 ### Item guide
+
+F8 checks extra Workshop and local items in small batches while you browse. Closing F8 pauses these checks. After the counter finishes, new entries join the current search and bulk add becomes available.
+
+Separate words with spaces. For `medic team`, results matching both words appear first. **Partial** marks the remaining results matching either word. Each group follows the chosen sort. Bulk add only includes portable items matching every word. Double-click a partial match to add or place it individually.
 
 The quick summary also appears below the grid for keyboard users. Search includes caliber, ammunition, role and roster text. For example, try `5.56 tracer` or `medic team`. The guide links 741 of 750 weapon variants to inventory items using their configured magazines or matching magazine wells. Nine have no separate catalog round. Caliber alone does not establish compatibility. The links only resolve to active items.
 
@@ -254,7 +258,7 @@ Check the area for friendlies before firing. **Cease fire** stops pending rounds
 
 ### Air support
 
-Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. When no strike is pending, this opens the game map. Pan and zoom, then **click** or press **F9** to mark a fixed location. The green ring shows the 35 m HE exclusion distance, red the 250 m nuclear blast and amber the 400 m radiation zone. Marking a point opens the orders page. Choose a strike or **Cover mark** there. Use **Choose on map** to adjust the mark.
+Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. When no strike is pending, this opens the game map. Pan and zoom, then **click** or press **F9** to mark a fixed location. The green ring shows the 35 m HE exclusion distance, red the 500 m nuclear blast and amber the 650 m radiation zone. Marking a point opens the orders page. Choose a strike or **Cover mark** there. Use **Choose on map** to adjust the mark.
 
 While picking, **F6** selects the saved pin, **F7** selects the pre-map aim point or confirmed F10 lock and **F8** goes straight to the controls. These keys leave travel, the saved pin and the pilot's orbit unchanged. Use **Aim / F10** to track a moving person, vehicle or object. An active request opens the orders page directly for **Abort strike**.
 
@@ -263,7 +267,7 @@ The radio acknowledges an order or cancellation. One aircraft pass plays on fina
 - **HE strike** sends three explosive rounds from overhead after three seconds. The release point follows a moving mark. The rounds can hit cover. A friendly mark or a mark within 35 m is refused. **Abort strike** cancels pending releases.
 - **Cover mark** sends an armed AI helicopter to the selected area. **Cover me** lets the same helicopter follow you. **Recall helicopter** dismisses that flight. Patrols are independent. Turn **Friendly** or **Hostile** on to fly over the mark or the current area. Turn one off or use **Recall both patrols**.
 - Select **AI helicopter crew** under **F8 → Mods**, then relaunch. This requires [DarcChopper](https://reforger.armaplatform.com/workshop/689EDED542F881AF) and [DarcCore](https://reforger.armaplatform.com/workshop/631EE12D448D7FCC). The launcher adds OmegaAirCrew automatically. US units use armed UH-1Hs. FIA and USSR units use armed Mi-8s. The scenario must define a matching friendly or hostile faction. Allow a few seconds for pilots and gunners to board. DarcChopper controls flight, and the crew and vehicle weapons engage contacts. Visibility, geometry, ammo and faction relations affect firing.
-- **Nuclear** requires a second click to confirm. You have eight seconds to abort. **F9** shows a red 250 m blast circle and an amber 400 m radiation zone. The blast can destroy damageable units, vehicles and mission objects on any side. Indestructible scenery can remain. Radiation damages unprotected characters every two seconds for ten minutes of game time. God mode and faction protection still apply. Up to three zones can be active. **Clear radiation** ends all active zones. Zones are local to this session.
+- **Nuclear** produces a large, stylized mushroom cloud and requires a second click to confirm. You have eight seconds to abort. **F9** shows a red 500 m blast circle and an amber 650 m radiation zone. The blast can destroy damageable units, vehicles and mission objects on any side. The strike clears standard US, Soviet and FIA field tent frames, fabric, canvas covers and camouflage nets for the current session. It leaves their floors and the parent command post in place. Other scenery and custom shelters may survive. Radiation damages unprotected characters every two seconds for ten minutes of game time. God mode and faction protection still apply. Up to three zones can be active. **Clear radiation** ends all active zones. Zones are local to this session.
 
 These are fictional effects for offline scenarios. A strike can fail a mission. Save before testing it near objectives.
 
@@ -320,15 +324,15 @@ Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles.
 
 **Skip extra maps** under **Loading** omits optional map packs on the next normal launch. A required map can still load as a dependency. Turn this off and restart before resuming a save that uses those packs. Use `"Play Omega Kit.cmd" --stock-maps` for one session. The preference is separate from **Enable all**, **Presets** and **Undo bulk**.
 
-**Skip Commotio AI** leaves out Commotio Core, Europe and FIA on restart. This removes their background civilians, traffic and encounters. It leaves mission AI and your saved pack list alone. For a one-off trial, run `"Play Omega Kit.cmd" --no-commotio`. Both Loading switches start off. Packs required by other selected mods still load. Turn both switches off and restart before resuming saves that require those packs.
+The launcher and presets exclude Commotio Core, Europe and FIA, including from old selections. Saves that require them may fail to load.
 
 The launcher checks the catalog, project GUIDs, local Workshop metadata and resource index headers. Missing, invalid, duplicate or circular dependencies hold back the affected packs. Verify flagged installations in Workshop. A version difference is advisory. Run `"Play Omega Kit.cmd" --check` for a dry run without starting the game or writing settings.
 
 | Preset | Full library | Choose it for |
 | --- | ---: | --- |
-| Max | 143 | Includes WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
-| Creatures | 140 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
-| B-2 bomber | 135 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
+| Max | 140 | Includes WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
+| Creatures | 140 | Max with COC Variety Creatures in place of Aethyr Dynamic Weather |
+| B-2 bomber | 132 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
 | Redline | 129 | All 106 Classic mods plus 23 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
 | Classic | 106 | The previous Everon preset, without the new gameplay changes |
 
@@ -469,7 +473,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.41.zip
+python tools/build.py --zip Omega-Kit-3.42.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

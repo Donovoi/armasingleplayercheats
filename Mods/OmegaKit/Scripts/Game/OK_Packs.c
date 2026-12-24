@@ -6,7 +6,7 @@ class OK_Packs
  static const string WORKSHOP="$profile:OmegaWorkshop.txt";
  static const string DARC="689EDED542F881AF";
  static const string AIR_CREW="72EF9596CA7BD829";
- static const string SETS="$profile:OmegaSets340.txt";
+ static const string SETS="$profile:OmegaSets342.txt";
  static const string SECOND_COPY="6AE154B835197EE7";
  static const string BOMBER="6BB5803AA1E87B9F";
  static const string UNDO="$profile:OmegaKitModsBeforeBulk.txt";
@@ -43,7 +43,8 @@ class OK_Packs
  protected bool Retired(string id)
  {
   return id=="6B2AD6725E657A37" || id=="A392BDBB82E3211F" || id=="6AEB2761B0E507BD" || id=="5EE2A8E344EB84B6" ||
-   id=="632C2B734029A75B" || id=="6088438E8ED8BB2A";
+   id=="632C2B734029A75B" || id=="6088438E8ED8BB2A" ||
+   id=="6B21542902D66761" || id=="6B2154031EDEB5E5" || id=="6B130C7A1D0FCE0D";
  }
 
  protected bool WorkshopID(string id)
@@ -88,9 +89,8 @@ class OK_Packs
  }
 
  static const string FILTER="$profile:OmegaStockMaps.txt";
- static const string AMBIENT_FILTER="$profile:OmegaSkipCommotio.txt";
  static const string REPORT="$profile:OmegaModStatus.txt";
- bool stockMaps,skipCommotio;
+ bool stockMaps;
  string summary="Launch report unavailable";
  ref array<string> reportNames={};
  ref array<string> reportNotes={};
@@ -98,10 +98,10 @@ class OK_Packs
  ref array<string> skipped={};
  int warnings;
 
- protected bool ReadFilter(string path)
+ protected bool ReadFilter()
  {
-  if (!FileIO.FileExists(path)) return false;
-  FileHandle file=FileIO.OpenFile(path,FileMode.READ);
+  if (!FileIO.FileExists(FILTER)) return false;
+  FileHandle file=FileIO.OpenFile(FILTER,FileMode.READ);
   if (!file) return false;
   string value;
   file.ReadLine(value);
@@ -110,22 +110,18 @@ class OK_Packs
   return value=="1";
  }
 
- void ToggleFilter(OK_Kit kit,bool ambient)
+ void ToggleMaps(OK_Kit kit)
  {
   if (!kit.Local()) return;
-  string path=FILTER;
-  bool previous=stockMaps;
-  if (ambient) {path=AMBIENT_FILTER;previous=skipCommotio;}
-  FileHandle file=FileIO.OpenFile(path,FileMode.WRITE);
+  FileHandle file=FileIO.OpenFile(FILTER,FileMode.WRITE);
   if (file)
   {
-   if (previous) file.WriteLine("0");
+   if (stockMaps) file.WriteLine("0");
    else file.WriteLine("1");
    file.Close();
-   if (FileIO.FileExists(path) && ReadFilter(path)!=previous)
+   if (FileIO.FileExists(FILTER) && ReadFilter()!=stockMaps)
    {
-    if (ambient) skipCommotio=!previous;
-    else stockMaps=!previous;
+    stockMaps=!stockMaps;
     kit.Notice("Saved. Restart Arma to apply.");
     return;
    }
@@ -148,8 +144,7 @@ class OK_Packs
  // This explains the launcher's decisions. Only the engine can confirm a mount.
  protected void ReadLaunch()
  {
-  stockMaps=ReadFilter(FILTER);
-  skipCommotio=ReadFilter(AMBIENT_FILTER);
+  stockMaps=ReadFilter();
   if (!FileIO.FileExists(REPORT)) return;
   FileHandle file=FileIO.OpenFile(REPORT,FileMode.READ);
   if (!file) return;
@@ -189,7 +184,6 @@ class OK_Packs
    {
     if (active.Contains(id)) continue;
     if (reason=="Map") note="Skipped by stock maps setting";
-    else if (reason=="Ambient") note="Skipped by Commotio setting";
     else if (reason=="Gear") note="Skipped by gear filter";
     else if (reason=="Conflict") note="Held by conflict rules";
     else if (reason=="Duplicate") note="Duplicate  /  "+PackTitle(other);

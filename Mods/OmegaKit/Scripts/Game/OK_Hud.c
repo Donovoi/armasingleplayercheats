@@ -185,7 +185,7 @@ class OK_Hud
   {
    caption="AIR SUPPORT    /    Outside map";
    if (air.cursorValid)
-    caption=string.Format("AIR SUPPORT     E %1   N %2     /     HE 35 m    NUC 250 m    Fallout 400 m",Math.Round(air.cursor[0]),Math.Round(air.cursor[2]));
+    caption=string.Format("AIR SUPPORT     E %1   N %2     /     HE 35 m    NUC %3 m    Fallout %4 m",Math.Round(air.cursor[0]),Math.Round(air.cursor[2]),Math.Round(OK_Fallout.BLAST),Math.Round(OK_Fallout.RANGE));
    if (air.groundPick)
    {
     caption="GROUND SUPPORT    /    Outside map";

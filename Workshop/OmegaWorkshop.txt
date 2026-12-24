@@ -105,9 +105,6 @@ C366A9C3069FF9C0|COP Worthy Islands|596CB4A0AE84C08E 14EA6C9A4F1BBC03|Terrains
 6A9CBC799B31C8F9|Guns cut trees||Vegetation
 6A9010CCA9ED86C8|TanksVanillaPropsRemix||Vegetation
 6B3A71C2E5D90F48|PEREDOK - Radar de Contra-Bate||Compositions
-6B21542902D66761|Commotio - Europe|6B130C7A1D0FCE0D|Solo scenarios
-6B2154031EDEB5E5|Commotio - FIA|6B130C7A1D0FCE0D|Solo scenarios
-6B130C7A1D0FCE0D|Commotio - Core||Solo scenarios
 6B2D7129D55DD12C|Wombat Ops - Greifswerder 1986||Systems
 7C1E5A93D40B6F28|BUSHWAR Casualty Carry||Systems
 EAB0B168B4367C10|Aethyr Dynamic Weather System||Effects

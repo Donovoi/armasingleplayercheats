@@ -338,7 +338,7 @@ if '--validate-packs' in sys.argv:
         print(f'{addon.name}: {len(expected)} references verified.')
 # The optional lists contain Workshop IDs and resource references only.
 retired = {'6B2AD6725E657A37', 'A392BDBB82E3211F', '6AEB2761B0E507BD', '5EE2A8E344EB84B6',
-           '632C2B734029A75B', '6088438E8ED8BB2A'}
+           '632C2B734029A75B', '6088438E8ED8BB2A', '6B21542902D66761', '6B2154031EDEB5E5', '6B130C7A1D0FCE0D'}
 assert all(key in resolver and key in packs for key in retired)
 workshop={}
 for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
@@ -355,7 +355,7 @@ assert '689EDED542F881AF' in workshop
 catalog = set(ids_enabled[:-1]) | set(workshop)
 sets = {code: set() for code in 'MRBVC'}
 space_core, listed, gear = set(), set(), set()
-for row in (root/'Workshop/OmegaSets340.txt').read_text(encoding='ascii').splitlines():
+for row in (root/'Workshop/OmegaSets342.txt').read_text(encoding='ascii').splitlines():
     key, flags, dependency = row.split('|')
     assert key in catalog and key not in listed and dependency in ('-', 'WCS'), row
     if flags.endswith('G'):
@@ -383,7 +383,7 @@ for code, selected in sets.items():
         key, _, deps, _ = row.split('|')
         if key in selected:
             assert (set(deps.split()) & catalog) <= selected, (code, key, deps)
-assert 'OmegaSets340.txt' in launcher and 'OmegaSets340.txt' in packs
+assert 'OmegaSets342.txt' in launcher and 'OmegaSets342.txt' in packs
 print('Verified presets', {code:len(ids) for code,ids in sets.items()})
 for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').splitlines():
     key,kind,category,name,prefab,image=row.split('|')
@@ -404,8 +404,8 @@ while pending:
     pending.extend(missing)
 assert gear == gear_expected, gear ^ gear_expected
 assert '-omegaPackFilter %OMEGA_FILTER%' in launcher and 'omegaPackFilter' in packs
-assert '--no-commotio' in launcher and 'OMEGA_NO_COMMOTIO' in resolver
-for filename in ('OmegaModStatus.txt','OmegaStockMaps.txt','OmegaSkipCommotio.txt'):
+assert '--no-commotio' not in launcher and 'OmegaSkipCommotio.txt' not in resolver + packs
+for filename in ('OmegaModStatus.txt','OmegaStockMaps.txt'):
     assert filename in resolver and filename in packs
 if '--validate-packs' in sys.argv:
     for key,resources in workshop.items():
@@ -456,7 +456,7 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for doc in ('README.md','GUIDE.md','Controls.txt','TESTING.md'):
             archive.write(root/doc,release+'/'+doc)
-        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets340.txt'):
+        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets342.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
         for script in ('omega_gpt.py', 'resolve_mods.ps1'):
             archive.write(root/'tools'/script,release+'/tools/'+script)

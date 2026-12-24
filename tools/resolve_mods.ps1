@@ -23,15 +23,12 @@ if (!$filter -and !$env:OMEGA_ALL -and [IO.File]::Exists($preference) -and [IO.F
     $filter = 'S'
 }
 if ($filter -eq 'S') { 'FILTER=S' }
-$commotio = @('6B21542902D66761','6B2154031EDEB5E5','6B130C7A1D0FCE0D')
-$aiPreference = Join-Path $profileDir 'OmegaSkipCommotio.txt'
-$skipCommotio = !$env:OMEGA_ALL -and $filter -ne 'G' -and ($env:OMEGA_NO_COMMOTIO -or
-    ([IO.File]::Exists($aiPreference) -and [IO.File]::ReadAllText($aiPreference).Trim() -ceq '1'))
 
 $hex = '\A[A-F0-9]{16}\z'
 $versionPattern = '\A(?=.{1,32}\z)[0-9]+(?:\.[0-9]+)*\z'
 $internal = @('58D0FB3206B6F859', '5614BBCCBB55ED1C', '6566A2D70498DA6B')
-$retired = @('6B2AD6725E657A37','A392BDBB82E3211F','6AEB2761B0E507BD','5EE2A8E344EB84B6','632C2B734029A75B','6088438E8ED8BB2A')
+$retired = @('6B2AD6725E657A37','A392BDBB82E3211F','6AEB2761B0E507BD','5EE2A8E344EB84B6','632C2B734029A75B','6088438E8ED8BB2A',
+             '6B21542902D66761','6B2154031EDEB5E5','6B130C7A1D0FCE0D')
 $acm = '6A213917891BFA8E'
 $rhs = '595F2BF2F44836FB'
 $darc = '689EDED542F881AF'
@@ -115,7 +112,7 @@ $maxSize = 0
 if ([IO.File]::Exists($env:TESTED)) {
     foreach ($row in [IO.File]::ReadLines($env:TESTED)) {
         $fields = $row.Split('|')
-        if ($fields.Count -ne 3 -or $fields[0] -cnotmatch $hex) { continue }
+        if ($fields.Count -ne 3 -or $fields[0] -cnotmatch $hex -or $fields[0] -in $retired) { continue }
         $presets[$fields[0]] = $fields[1]
         if ($fields[1].StartsWith('M')) { $maxSize++ }
         if ($fields[2] -eq 'WCS') { $spaceCore[$fields[0]] = 1 }
@@ -241,7 +238,6 @@ $known = 0
 foreach ($id in ($requested.Keys | Sort-Object)) {
     if ($id -in $retired) { $skips[$id] = "Retired|$id" }
     elseif (!$catalog.Contains($id)) { $skips[$id] = "Unknown|$id" }
-    elseif ($skipCommotio -and $id -in $commotio) { $skips[$id] = "Ambient|$id" }
     elseif ($filter -eq 'S' -and $maps[$id]) { $skips[$id] = "Map|$id" }
     elseif ($filter -eq 'G' -and $presets[$id] -notlike '*G*') { $skips[$id] = "Gear|$id" }
     else {

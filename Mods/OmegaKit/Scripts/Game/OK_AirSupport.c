@@ -88,8 +88,8 @@ class OK_Gunship
 // to this solo session. Damage respects the kit and mission protections.
 class OK_Fallout
 {
- static const float BLAST=250;
- static const float RANGE=400;
+ static const float BLAST=500;
+ static const float RANGE=650;
  static const float DURATION=600;
  vector origin;
  float remaining=DURATION;
@@ -97,41 +97,122 @@ class OK_Fallout
  protected ref array<IEntity> affected={};
  protected int cursor;
  protected ChimeraCharacter caller;
+ protected ref array<vector> cells={};
+ protected int cellIndex,plumeStep;
+ protected float plumeDelay;
+ protected static const string SMOKE="{B0D882F853DE2783}Particles/Enviroment/Building_Explosion_Smoke.ptc";
+ protected static const string FIRE="{69766E33781FC23F}Particles/Logistics/Explosion/Fuel/Explosion_Fuel_Large.ptc";
+
+ // Conflict command posts can be parented compositions with disabled
+ // building damage. Only collapse the matching fabric and frame meshes.
+ // Leave their floors, services, capture areas and flags in the world.
+ protected bool Shelter(IEntity entity)
+ {
+  VObject model=entity.GetVObject();
+  if (!model) return false;
+  ResourceName asset=model.GetResourceName();
+  if (asset.IsEmpty()) return false;
+  string path=asset.GetPath();
+  if (!path.StartsWith("Assets/Structures/Military/")) return false;
+  if (path.Contains("/Dst/") || path.Contains("Folded") || path.Contains("AssemblyKit")) return false;
+  if (path.Contains("/CamoNets/") || path.Contains("/Camps/Canvas_Cover/")) return true;
+  return path.Contains("/Camps/Tent") && !path.Contains("Floor") && !path.Contains("floor");
+ }
+
+ protected void Impact(IEntity entity)
+ {
+  if (Shelter(entity))
+  {
+   Physics body=entity.GetPhysics();
+   if (body && !body.IsDynamic()) body.ChangeSimulationState(SimulationState.NONE);
+   entity.ClearFlags(EntityFlags.VISIBLE | EntityFlags.TRACEABLE);
+   return;
+  }
+  Damage(entity,1);
+ }
 
  protected bool Collect(IEntity entity)
  {
-  if (entity && !entity.IsDeleted() && !entity.GetParent() && entity.FindComponent(DamageManagerComponent))
-   affected.Insert(entity);
+  if (!entity || entity.IsDeleted() || SCR_ChimeraCharacter.Cast(entity)) return true;
+  vector pos=entity.GetOrigin();
+  if (vector.DistanceSq(origin,pos)>BLAST*BLAST) return true;
+  // A building's bounds may touch several cells. Only its pivot owns it.
+  vector cellOffset=pos-cells[cellIndex];
+  if (cellOffset[0]<-72 || cellOffset[0]>=72 || cellOffset[2]<-72 || cellOffset[2]>=72) return true;
+  if ((!entity.GetParent() && entity.FindComponent(DamageManagerComponent)) || Shelter(entity)) affected.Insert(entity);
   return true;
  }
 
- static void Cloud(ResourceName effect,vector position)
+ static void Cloud(ResourceName effect,vector position,float size=1)
  {
   ParticleEffectEntitySpawnParams p=new ParticleEffectEntitySpawnParams();
   p.TransformMode=ETransformMode.WORLD;
   p.Transform[3]=position;
   p.TargetWorld=GetGame().GetWorld();
-  ParticleEffectEntity.SpawnParticleEffect(effect,p);
+  ParticleEffectEntity puff=ParticleEffectEntity.SpawnParticleEffect(effect,p);
+  if (!puff || size<=1) return;
+  Particles particles=puff.GetParticles();
+  if (!particles) return;
+  // Larger sprites with fewer births. Shorten the stock two-minute
+  // building smoke so successive strikes do not pile up long-lived FX.
+  particles.MultParam(-1,EmitterParam.SIZE,size);
+  particles.MultParam(-1,EmitterParam.BIRTH_RATE,0.24);
+  particles.MultParam(-1,EmitterParam.BIRTH_RATE_RND,0.24);
+  if (effect==SMOKE) particles.MultParam(-1,EmitterParam.EMITTING_TIME,0.16);
+ }
+
+ // All three effects are finite with automatic deletion. At most one new
+ // emitter group per update, even after a frame hitch or a long pause.
+ protected void GrowCloud(float dt)
+ {
+  if (plumeStep>=28) return;
+  plumeDelay-=dt;
+  if (plumeDelay>0) return;
+  int step=plumeStep;
+  plumeStep++;
+  plumeDelay=0.12;
+  if (step<3)
+  {
+   Cloud(FIRE,origin+vector.Up*(8+step*17),4.2-step*0.4);
+   return;
+  }
+  if (step<11)
+  {
+   int layer=step-3;
+   plumeDelay=0.22;
+   Cloud(SMOKE,origin+vector.Up*(5+layer*22),2.3+Math.AbsInt(layer-3)*0.25);
+   return;
+  }
+  if (step==11)
+  {
+   Cloud(SMOKE,origin+vector.Up*194,4.6);
+   return;
+  }
+  // Stagger the lobes around the crown, then curl the wider rim down.
+  int lobe=step-12;
+  float angle=lobe*2.39996;
+  float radius=36;
+  float height=183;
+  if (lobe>=6) {radius=80;height=164;}
+  vector offset=Vector(Math.Cos(angle)*radius,height+Math.Sin(angle*3)*6,Math.Sin(angle)*radius);
+  Cloud(SMOKE,origin+offset,3.8);
  }
 
  void Begin(vector centre,ChimeraCharacter player)
  {
   origin=centre;
   caller=player;
-  GetGame().GetWorld().QueryEntitiesBySphere(origin,BLAST,Collect);
-  // Occupants can be absent from the world's collision query.
+  // Cover the gameplay radius from the centre out. Spread expensive
+  // scenery queries across frames, including in dense towns.
+  for (int ring=0;ring<=3;ring++)
+   for (int x=-ring;x<=ring;x++)
+    for (int z=-ring;z<=ring;z++)
+     if (Math.AbsInt(x)==ring || Math.AbsInt(z)==ring)
+      cells.Insert(origin+Vector(144*x,0,144*z));
+  // Include vehicle occupants and avoid counting them again in Collect.
   foreach (SCR_ChimeraCharacter unit : OK_Support.soldiers)
-   if (unit && vector.DistanceSq(origin,unit.GetOrigin())<=BLAST*BLAST && !affected.Contains(unit)) affected.Insert(unit);
+   if (unit && !unit.IsDeleted() && vector.DistanceSq(origin,unit.GetOrigin())<=BLAST*BLAST) affected.Insert(unit);
   Cloud("{79ED2EDBC38185AB}Particles/Logistics/Explosion/TNT/Explosion_TNT_Large.ptc",origin);
-  for (int i=0;i<9;i++)
-  {
-   float a=i*0.698132;
-   vector rim=Vector(Math.Cos(a),0,Math.Sin(a));
-   Cloud("{69766E33781FC23F}Particles/Logistics/Explosion/Fuel/Explosion_Fuel_Large.ptc",origin+rim*14+vector.Up*6);
-   Cloud("{B0D882F853DE2783}Particles/Enviroment/Building_Explosion_Smoke.ptc",origin+rim*24+vector.Up*56);
-  }
-  for (int j=0;j<6;j++)
-   Cloud("{B0D882F853DE2783}Particles/Enviroment/Building_Explosion_Smoke.ptc",origin+vector.Up*(j*10));
  }
 
  protected void Damage(IEntity entity,float amount)
@@ -146,12 +227,21 @@ class OK_Fallout
  void Update(float dt)
  {
   remaining-=dt;
+  GrowCloud(dt);
+  if (cellIndex<cells.Count())
+  {
+   vector extent=Vector(72,BLAST,72);
+   vector centre=cells[cellIndex];
+   GetGame().GetWorld().QueryEntitiesByAABB(centre-extent,centre+extent,Collect);
+   cellIndex++;
+   if (cellIndex==cells.Count()) cells.Clear();
+  }
   // Never damage or delete entities from inside the world query.
-  int end=Math.Min(cursor+20,affected.Count());
+  int end=Math.Min(cursor+4,affected.Count());
   while (cursor<end)
   {
    IEntity entity=affected[cursor++];
-   if (entity && vector.DistanceSq(origin,entity.GetOrigin())<=BLAST*BLAST) Damage(entity,1);
+   if (entity && !entity.IsDeleted() && vector.DistanceSq(origin,entity.GetOrigin())<=BLAST*BLAST) Impact(entity);
   }
   if (cursor>0 && cursor==affected.Count()) {affected.Clear();cursor=0;}
   pulse-=dt;
@@ -591,7 +681,7 @@ class OK_AirSupport
   countdown=0.28;
   if (remaining>0 && released) return;
   request=null;
-  if (nuclear) kit.Notice("Radiation active    /    400 m for 10 minutes");
+  if (nuclear) kit.Notice(string.Format("Radiation active    /    %1 m for 10 minutes",Math.Round(OK_Fallout.RANGE)));
   else if (released) kit.Notice("Strike delivered");
   else kit.Notice("Air support unavailable");
  }

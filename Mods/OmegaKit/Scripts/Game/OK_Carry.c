@@ -140,8 +140,10 @@ class OK_BagFill
   set<string> seen=new set<string>();
   ReadContents(seen);
   OK_Stock list=kit.stock;
-  foreach (int entry : list.matches)
+  if (list.Loading()) return;
+  for (int i=0;i<list.allWords;i++)
   {
+   int entry=list.matches[i];
    if (list.kinds[entry]!=0) continue;
    ResourceName prefab=list.items[entry];
    if (OK_Kit.UnsafeLoadout(prefab)) {failed++;continue;}

@@ -61,6 +61,28 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.42 Catalog, search and air support
+
+The 2026 [i3D shooter study](https://web.cs.wpi.edu/~claypool/papers/frame-stutter-graphics-i3d-26/) found that longer frame spikes reduced smoothness and accuracy. [QoMEX](https://web.cs.wpi.edu/~claypool/papers/frame-stutter-qomex-25/) also found that timing mattered, especially during targeting. F8 therefore checks extra items only while browsing, between preview updates. Each pass stops after 48 rows or about 6 ms. A single engine request can take longer. All compatibility and entitlement checks remain in place.
+
+[Counting the Wait](https://arxiv.org/abs/2602.04138) studied longer waits in a different task. It motivated showing actual progress without predicting a finish time. The kit publishes the extra rows together to avoid reordering the grid on every check.
+
+- Windows launcher tests covered old selections, presets, blocked dependencies and recovery. The installed set resolved to 132 choices and 30 dependencies without Commotio. Stock maps resolved to 120 plus 24.
+- On Combat Ops Everon, the diagnostic closed F8 at 14 of 692 rows and verified that checking paused. Reopening preserved the query and selected item. The catalog grew from 4,599 to 5,267 entries. Seven searches covered word order, punctuation, duplicates, sorting, no results, partial results and pack filtering. M16 4x20 returned 11 full and 137 partial matches. Seven full matches qualified for the bag.
+- In Conflict Everon, the test marked a Soviet command post on the airfield and confirmed a strike. After 49 seconds all 21 tent, cover and net pieces were invisible and nonblocking. Seven floor or folded pieces, the command-post parent and a tent 515 m away survived. The test cleared the zone. It did not play through a live base capture. Native warnings about deleting some shop and house attachments remained.
+- The final cloud test finished 49 spatial queries and produced the visible plume in 5.5 s. Its longest interval to that capture was 56 ms. Parallel tests saw much larger stalls under GPU pressure. One Game Master test stalled in preload and one parallel effects test reached its timeout. Use isolated runs for performance comparisons.
+
+### Menu timings
+
+The 3.41 solo quick run with Commotio omitted and the final 3.42 quick run mounted the same 173 project IDs including the engine and test projects. Each measurement used Conflict Everon at 1280 × 720 with no other game client during sampling. The second client was exiting during 3.42 mission startup. See the [timing method](#timing-method).
+
+| F8 scrolling, 30 seconds | Updates/s | Median window p95 (ms) | Worst (ms) | Intervals ≥50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 3.41 | 58.74 | 19 | 696 | 1 |
+| 3.42 | 58.90 | 20 | 127 | 4 |
+
+The 3.42 open call took 65 ms. The complete catalog was available in 1.73 s. The largest stall fell by 82% in this comparison, with more smaller hitches and little difference in average rate. The counter is visible while the grid is usable. A separate heavily loaded run took 9.09 s to finish checking. Check the [OKTiming] and [OKSearch] lines for opening and search details. The frame report rejects a failing search check.
+
 ## 3.41 Dependency loading and compatibility
 
 - Run `python tools/test_launcher.py` on Windows. It builds a temporary library and checks preset membership, direct and transitive ordering, duplicate installs, missing or invalid metadata, truncated resource indexes, cycles, filter precedence, version gates and recovery. `--check` must leave the player profile untouched.
