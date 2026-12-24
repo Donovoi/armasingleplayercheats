@@ -80,11 +80,6 @@
 622120A5448725E3|5|Teams|Zombie patrol MIL USSR Medium|{D692B6DBEE53C65A}622120A5448725E3/Prefabs/Groups/AmbientPatrol/Group_Zombies_AmbientPatrol_MIL_USSR_Medium.et|-
 622120A5448725E3|5|Teams|Zombie patrol MIL USSR Small|{6F33D69F7DCBD50F}622120A5448725E3/Prefabs/Groups/AmbientPatrol/Group_Zombies_AmbientPatrol_MIL_USSR_Small.et|-
 645AAE6848D75398|3|Crates|ArsenalBox EVERYTHING|{A97EDE8C0375CA9D}PrefabsEditable/Auto/Props/Military/Compositions/CIV/E_ArsenalBox_EVERYTHING.et|-
-6522EAB7461F248C|4|People|RobotGrunt|{D23046FBE20447F9}6522EAB7461F248C/Prefabs/Characters/RobotGrunt.et|-
-6522EAB7461F248C|4|People|RobotGrunt Shield|{D59196A5DBB2B27D}6522EAB7461F248C/Prefabs/Characters/RobotGrunt_Shield.et|-
-6522EAB7461F248C|4|People|RobotGruntBig|{02F31EE49091F12C}6522EAB7461F248C/Prefabs/Characters/RobotGruntBig.et|-
-6522EAB7461F248C|4|People|RobotRocket|{1E7595E6CD7D7BC1}6522EAB7461F248C/Prefabs/Characters/RobotRocket.et|-
-6522EAB7461F248C|4|People|RobotSword|{DE35467F47688864}6522EAB7461F248C/Prefabs/Characters/RobotSword.et|-
 68A8AA174952D233|0|Grenades & flares|Grenade Duckie|{59E009D7912CD33A}68A8AA174952D233/Prefabs/Grenade_Duckie.et|-
 68A8AA174952D233|0|Grenades & flares|Grenade Duckie Impact|{DE4A01D750DECD2B}68A8AA174952D233/Prefabs/Grenade_Duckie_Impact.et|-
 68A8AA174952D233|0|Grenades & flares|Grenade Duckie Normal|{A484E62F4B64B738}68A8AA174952D233/Prefabs/Grenade_Duckie_Normal.et|-
@@ -110,12 +105,8 @@
 5C822ED58257DD56|1|Vehicles|Stryker CROWS Cage Tan|{46A5E64726FCE76C}Prefabs/Vehicles/Wheeled/Stryker/Stryker_CROWS_Cage_Tan.et|{F2C1830317E4A53C}UI/Textures/EditorPreviews/Vehicles/Wheeled/Stryker/Stryker_CROWS_Cage_Tan.edds
 5C822ED58257DD56|1|Vehicles|Stryker CROWSMini Cage Tan|{46A5E64726FCE76B}Prefabs/Vehicles/Wheeled/Stryker/Stryker_CROWSMini_Cage_Tan.et|-
 5C822ED58257DD56|1|Vehicles|Stryker Tan|{04D025A270E60388}Prefabs/Vehicles/Wheeled/Stryker/Stryker_Tan.et|{819BC25DDF297447}UI/Textures/EditorPreviews/Vehicles/Wheeled/Stryker/Stryker_Tan.edds
-5614E482BF83E310|1|Vehicles|SampleCar 01|{1398A24AB596FFE1}Prefabs/Vehicles/Wheeled/SampleCar_01/SampleCar_01.et|{2B7A318E99BC6411}UI/Textures/EditorPreviews/Vehicles/Wheeled/SampleCar_01/SampleCar_01.edds
-5614E482BF83E310|1|Vehicles|SampleCar 01 white|{EA4402E038B96F6C}Prefabs/Vehicles/Wheeled/SampleCar_01/SampleCar_01_white.et|{AF71BC7D7677DD8B}UI/Textures/EditorPreviews/Vehicles/Wheeled/SampleCar_01/SampleCar_01_white.edds
 5614E482B628B28D|0|Magazines|Magazine AK74 30rnd Modded|{A4317E2621586AE3}Prefabs/Weapons/Magazines/Magazine_AK74_30rnd_Modded.et|-
 5614E482B628B28D|0|Rifles|Rifle AK74 Modded|{3C399F23FE9B2E7F}Prefabs/Weapons/Rifles/Rifle_AK74_Modded.et|-
-5A78300A9F2D7A65|1|Vehicles|J3RHIB|{BB6140AD15AE0AE0}Prefabs/Vehicles/Naval/J3RHIB.et|-
-5A78300A9F2D7A65|9|Structures|HMAS Adelaide|{98FE7FDB84B147BD}PrefabsEditable/Auto/Structures/Military/Vessels/VessleHMAS_Adelaide_01/E_VessleHMAS_Adelaide_01.et|-
 5B1CD0C293D38C98|7|Fortifications|RW 16m|{31B46D2E5C334E16}Prefabs/ZBK/RetainingWall/RW_16m.et|-
 5B1CD0C293D38C98|7|Fortifications|RW 18mStair|{3E6295C44D36031E}Prefabs/ZBK/RetainingWall/RW_18mStair.et|-
 5B1CD0C293D38C98|7|Fortifications|RW 24mCorn30Ext|{80AB4E0CAE1A384A}Prefabs/ZBK/RetainingWall/RW_24mCorn30Ext.et|-
@@ -657,7 +648,6 @@ CEF6B32B8A898973|0|Radios & navigation|BWC Compass MkIII|{319973445F5F2571}Prefa
 6BAA2C5E771C2001|4|People|ANZAC Character CIV Turtleneck 1|{6BEA5A1012230103}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_Turtleneck_1.et|-
 6BAA2C5E771C2001|4|People|ANZAC Character CIV Turtleneck 2|{6BEA5A1012230104}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_Turtleneck_2.et|-
 6BAA2C5E771C2001|4|People|ANZAC Character CIV Turtleneck 3|{6BEA5A1012230105}Prefabs/ANZAC/Civilians/ANZAC_Character_CIV_Turtleneck_3.et|-
-67D80D968268D1D7|2|Helicopters|Mi26 SweetieFox|{8E526EFA49B9E25B}Prefabs/Vehicles/Helicopters/Mi26/Mi26_SweetieFox.et|-
 5978F798A5FB3F78|0|Magazines|Magazine Ak 30 Assault|{ECE1706E874CEE13}Prefabs/Weapons/Magazines/AkVars/Magazine_Ak_30_Assault.et|-
 5978F798A5FB3F78|0|Magazines|Magazine Ak 30 CQB|{8D450CD79189B274}Prefabs/Weapons/Magazines/AkVars/Magazine_Ak_30_CQB.et|-
 5978F798A5FB3F78|0|Magazines|Magazine Ak 30 Defensive|{92EC454CBD79B08D}Prefabs/Weapons/Magazines/AkVars/Magazine_Ak_30_Defensive.et|-
@@ -689,4 +679,3 @@ CEF6B32B8A898973|0|Radios & navigation|BWC Compass MkIII|{319973445F5F2571}Prefa
 5614E481506D2979|8|Props|EquipmentBoxWodden SampleWeapon|{EEA866D6E77051C8}PrefabsEditable/Auto/Props/Military/AmmoBoxes/US/E_EquipmentBoxWodden_SampleWeapon.et|-
 6AB43A4839DFC1E1|1|Vehicles|TMP REF UAZ|{317FE7E50B010629}Prefabs/Vehicles/Wheeled/UAZ469/TMP_REF_UAZ.et|-
 6A9010CCA9ED86C8|8|Props|Duckboard 01|{D6F8A419B10274F3}PrefabsEditable/Auto/Props/Military/Camps/E_Duckboard_01.et|-
-6BB5803AA1E87B9F|1|Vehicles|B2 Spirit|{CC631CC4B0963D15}Prefabs/B2_Spirit.et|-

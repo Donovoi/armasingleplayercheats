@@ -25,6 +25,7 @@ CORE = "631EE12D448D7FCC"
 BRIDGE = "72EF9596CA7BD829"
 MATTOCK = "5B3ED33ADA805340"
 COMMOTIO = ("6B21542902D66761", "6B2154031EDEB5E5", "6B130C7A1D0FCE0D")
+RETIRED = COMMOTIO + ("5A78300A9F2D7A65", "6BB5803AA1E87B9F", "6522EAB7461F248C", "5614E482BF83E310", "67D80D968268D1D7")
 INDEX = b"FORM" + struct.pack(">I", 24) + b"RDBC" + struct.pack("<IQII", 7, 32, 0, 0)
 
 
@@ -172,7 +173,7 @@ def test(home):
 
     # Stale profiles can still select retired mods or packs requiring an old dependency.
     retired = ("6B2AD6725E657A37", "A392BDBB82E3211F", "6AEB2761B0E507BD", "5EE2A8E344EB84B6",
-               "632C2B734029A75B", "6088438E8ED8BB2A", *COMMOTIO)
+               "632C2B734029A75B", "6088438E8ED8BB2A", *RETIRED)
     for key in retired:
         install(key)
     manifest.write_text("".join(f"{key}|Old title||Misc\n" for key in retired)
@@ -213,12 +214,12 @@ def test_metadata(home):
         choices.write_text("\n".join(keys) + "\n", encoding="ascii")
 
     top, middle, map_id, missing, invalid, unknown, custom = (f"EA{i:014X}" for i in range(7))
-    hmas, bw, rhs = "5A78300A9F2D7A65", "607890C143259412", "595F2BF2F44836FB"
+    bw, rhs = "607890C143259412", "595F2BF2F44836FB"
     copy, duplicate = "60CC94C046837439", "6AE154B835197EE7"
     manifest.write_text(
         f"{map_id}|Map||Terrains\n{top}|Custom||Gear\n{invalid}|Invalid||Gear\n"
         f"{custom}|Another|{duplicate}|Other\n{copy}|First||Other\n{duplicate}|Second||Other\n"
-        f"{hmas}|Adelaide||Water\n{bw}|BW||Gear\n", encoding="ascii")
+        f"{bw}|BW||Gear\n", encoding="ascii")
     install(top, middle, "58D0FB3206B6F859", "")
     install(middle)
     install(RIS)
@@ -251,23 +252,22 @@ def test_metadata(home):
     assert run(home, 1, try_all=True) == {KIT, RIS, map_id}
     pref.write_text("0\n", encoding="ascii")
     assert run(home, 1) == {KIT, RIS, map_id}
-    # Existing profiles can still have all three Commotio projects installed,
-    # listed, selected and explicitly set to load in the previous release.
+    # Old profiles can still have retired projects installed, listed and selected.
     with manifest.open("a", encoding="ascii") as out:
-        for key in COMMOTIO:
+        for key in RETIRED:
             install(key)
-            out.write(f"{key}|Commotio||Other\n")
-    select(map_id, RIS, *COMMOTIO)
+            out.write(f"{key}|Old pack||Other\n")
+    select(map_id, RIS, *RETIRED)
     saved = choices.read_bytes()
     setting = choices.with_name("OmegaSkipCommotio.txt")
     setting.write_text("0\n", encoding="ascii")
     ids, rows, _ = run(home, 1, inspect=True)
-    assert set(ids) == {KIT, RIS, map_id} and {f"{k}|Retired|{k}" for k in COMMOTIO} == set(rows[1:])
+    assert set(ids) == {KIT, RIS, map_id} and {f"{k}|Retired|{k}" for k in RETIRED} == set(rows[1:])
     assert run(home, 6) == {KIT, RIS}
     assert run(home, 1, try_all=True) == {KIT, RIS, map_id}
-    install(map_id, COMMOTIO[-1])
+    install(map_id, RETIRED[-1])
     ids, rows, _ = run(home, 1, inspect=True)
-    assert ids == [KIT, RIS] and f"{map_id}|Retired|{COMMOTIO[-1]}" in rows
+    assert ids == [KIT, RIS] and f"{map_id}|Retired|{RETIRED[-1]}" in rows
     assert run(home, 1, try_all=True) == {KIT, RIS}
     install(map_id)
     assert choices.read_bytes() == saved and setting.read_text() == "0\n"
@@ -305,18 +305,17 @@ def test_metadata(home):
     assert ids == [KIT, copy] and rows == ["SUMMARY|1|0", f"{custom}|Conflict|{duplicate}"]
     assert run(home, 1, try_all=True) == {KIT, copy, custom, duplicate}
     # Apply build-specific fixes only to complete, mounted version pairs.
-    select(hmas, bw, rhs)
-    for key in (hmas, bw, rhs, "1337C0DE5DABBEEF"):
+    select(bw, rhs)
+    for key in (bw, rhs, "1337C0DE5DABBEEF"):
         install(key)
-    revision(hmas, "1.0.5")
     revision(bw, "3.0.0")
     revision(rhs, "0.17.5335")
     ids, rows, patches = run(home, 1, inspect=True)
-    assert patches == ["HMAS"] and rhs not in ids and "72EF9596CA7BD817" not in ids
+    assert not patches and rhs not in ids and "72EF9596CA7BD817" not in ids
     install("BADC0DEDABBEDA5E")
     ids, rows, patches = run(home, 1, inspect=True)
-    assert patches == ["HMAS", "BWRHS"] and rhs in ids and "72EF9596CA7BD817" in ids
-    revision(hmas, "1.0.5 & echo BAD")
+    assert patches == ["BWRHS"] and rhs in ids and "72EF9596CA7BD817" in ids
+    revision(rhs, "0.17.5335 & echo BAD")
     revision(bw, "3.0.1")
     ids, rows, patches = run(home, 1, inspect=True)
     assert not patches and not status.exists()
@@ -364,7 +363,7 @@ def test_presets(home):
         assert actual == expected, (expected - actual, actual - expected)
         assert choices.read_bytes() == original
 
-    presets = {code: {key for key, flags, dep in rows if code in flags} for code in "MRBVC"}
+    presets = {code: {key for key, flags, dep in rows if code in flags} for code in "MRVC"}
     for selected in presets.values():
         verify(selected, selected)
     maximum = presets["M"]
@@ -374,23 +373,24 @@ def test_presets(home):
     gear = {key for key, flags, dep in rows if "G" in flags}
     for selected in presets.values():
         verify(selected, selected & gear, 5)
-    verify(catalog, maximum & gear, 5)
-    verify({RIS, "6BB5803AA1E87B9F", "60CC94C046837439"}, {RIS, "6BB5803AA1E87B9F"}, 5)
+    # Without the B-2 conflict, gear-only mode can mount all four Redline vehicles.
+    verify(catalog, gear, 5)
+    verify({RIS, "6BB5803AA1E87B9F", "60CC94C046837439"}, {RIS}, 5)
     verify(set(), set(), 5)
     assert {code: len(items) for code, items in presets.items()} == {
-        "M": 140, "R": 129, "B": 132, "V": 140, "C": 106,
+        "M": 136, "R": 127, "V": 136, "C": 104,
     }
-    # Normal launch uses the full saved B-2 set after filtering retired packs.
-    verify(presets["B"] | set(COMMOTIO), presets["B"])
+    # Normal launch uses the full saved Redline set after filtering retired packs.
+    verify(presets["R"] | set(RETIRED), presets["R"])
     previous = choices.read_bytes()
-    assert run(home, 5) & catalog == presets["B"] & gear
-    assert run(home, 1) & catalog == presets["B"]
+    assert run(home, 5) & catalog == presets["R"] & gear
+    assert run(home, 1) & catalog == presets["R"]
     assert choices.read_bytes() == previous
     verify(catalog, catalog, try_all=True)
     for extra in ("59B657D731E2A11D", "C0CD1A05D1E5A11E", "59D64ADD6FC59CBF"):
         verify(maximum | {extra}, maximum)
     bomber, jltv, arms = "6BB5803AA1E87B9F", "5C721177A220B42F", "629B2BA37EFFD577"
-    verify({bomber, arms}, {bomber, arms})
+    verify({bomber, arms}, {arms})
     verify({bomber, arms, jltv}, {arms, jltv})
 
 

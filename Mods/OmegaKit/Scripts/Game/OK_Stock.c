@@ -16,7 +16,6 @@ class OK_Stock
  int packFilter=-1;
  ref OK_Guide guide=new OK_Guide();
  ref OK_Packs packs=new OK_Packs();
- protected ref OK_Compatibility compatibility;
 
  static const int PAGE = 9;
  ref array<string> tabs = {"All","Weapons","Ammunition","Attachments","Explosives","Medical","Gear","Clothing","Vehicles","Aircraft","Crates","People","Teams","Emplacements","Fortifications","Props","Structures","Compositions"};
@@ -104,7 +103,6 @@ class OK_Stock
 
  void Load()
  {
-  compatibility=new OK_Compatibility(packs);
   packCounts.Resize(packs.ids.Count());
   OK_Catalog.Load(this);
   OK_WorldCatalog.Load(this);
@@ -176,7 +174,6 @@ class OK_Stock
    item=fields[4];
   }
   if (!item.StartsWith("{") || item.IndexOf("}")!=17 || !item.EndsWith(".et") || item.Contains("..") || item.Contains(":")) return false;
-  if (compatibility.Held(item)) return false;
   ResourceName prefab=item;
   if (prefab.Length()<18 || guide.Registered(prefab)) return false;
   int start=System.GetTickCount();

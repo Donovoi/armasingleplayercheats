@@ -8,11 +8,9 @@ class OK_Packs
  static const string AIR_CREW="72EF9596CA7BD829";
  static const string SETS="$profile:OmegaSets342.txt";
  static const string SECOND_COPY="6AE154B835197EE7";
- static const string BOMBER="6BB5803AA1E87B9F";
  static const string UNDO="$profile:OmegaKitModsBeforeBulk.txt";
  // One membership table is shared by F8 and the launcher.
  protected ref map<string,string> presets=new map<string,string>();
- protected ref array<string> spaceCore={};
  string conflictReason;
  int maxSize;
  bool canUndo;
@@ -44,7 +42,9 @@ class OK_Packs
  {
   return id=="6B2AD6725E657A37" || id=="A392BDBB82E3211F" || id=="6AEB2761B0E507BD" || id=="5EE2A8E344EB84B6" ||
    id=="632C2B734029A75B" || id=="6088438E8ED8BB2A" ||
-   id=="6B21542902D66761" || id=="6B2154031EDEB5E5" || id=="6B130C7A1D0FCE0D";
+   id=="6B21542902D66761" || id=="6B2154031EDEB5E5" || id=="6B130C7A1D0FCE0D" ||
+   id=="5A78300A9F2D7A65" || id=="6BB5803AA1E87B9F" || id=="6522EAB7461F248C" ||
+   id=="5614E482BF83E310" || id=="67D80D968268D1D7";
  }
 
  protected bool WorkshopID(string id)
@@ -297,7 +297,6 @@ class OK_Packs
    if (fields.Count()!=3 || !WorkshopID(fields[0]) || presets.Contains(fields[0])) continue;
    presets.Set(fields[0],fields[1]);
    if (fields[1].Contains("M")) maxSize++;
-   if (fields[2]=="WCS") spaceCore.Insert(fields[0]);
   }
   file.Close();
  }
@@ -320,11 +319,6 @@ class OK_Packs
  {
   if (enabled.Contains("60CC94C046837439") && enabled.Contains(SECOND_COPY))
    conflictReason="Two Copy Paste mods conflict.";
-  else if (enabled.Contains(BOMBER))
-  {
-   foreach (string id : spaceCore)
-    if (enabled.Contains(id)) {conflictReason="B-2 conflicts with WCS vehicles.";break;}
-  }
   // Count known packs only. Custom Workshop lists and Rally are separate.
   if (maxSize>0 && conflictReason.IsEmpty() && enabled.Count()>maxSize)
   {

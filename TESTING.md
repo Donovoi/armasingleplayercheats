@@ -61,6 +61,12 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.46 Workshop removals
+
+- Retired HMAS Adelaide, ACM B-2 Spirit, Bacon Robots, Sample Mod - New Car and Mi-26 Sweetie Fox. Removed the B-2 preset and 11 catalogue rows. One of those rows was already blocked by the HMAS compatibility rule.
+- Verified that old selections, indirect requirements and `--try-all` cannot reactivate these packs. The normal launch retained 127 selections and 29 dependencies, including ACM Flight Core and Strike Package. The standalone Mil Mi-26 was no longer required.
+- An isolated Conflict Arland run mounted all 163 regular add-ons plus the temporary test add-on. F8 listed 5,257 items. The longest of 658 timed Workshop permission checks was 20 ms, compared with 101 ms for HMAS Adelaide in the previous run. This comparison covers one menu opening per build. It does not measure a sustained FPS change.
+
 ## 3.45 Mod activity and frame drops
 
 - Conflict Arland, retail 1.9.0.42, separate test desktop and profiles, 1600 by 900, 54 FPS limit. The final run recorded 42 windows across three positions. It loaded 132 selections, 30 dependencies, seven kit add-ons and a temporary test add-on. The exit scan indexed every regular add-on. Of those, 119 contained scripts. This does not show whether the scripts ran.

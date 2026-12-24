@@ -1,4 +1,4 @@
-OMEGA KIT 3.45    /    Arma Reforger for Windows
+OMEGA KIT 3.46    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -541,13 +541,12 @@ pages. Disable all clears them. Undo bulk restores the previous choices.
 Presets shows how many mods you have for each set. Pick one and
 restart Arma. Counts assume the full pack library.
 
-  Max          140   Includes WCS vehicles and RHS.
-  Creatures    140   Adds COC creatures. Drops Aethyr.
-  B-2 bomber   132   Keeps the F-35B. Drops WCS SpaceCore vehicles.
-  Redline      129   All Classic mods plus 23 more. Includes UH-60.
-  Classic      106   Original set with normal movement.
+  Max          136   Includes WCS vehicles and RHS.
+  Creatures    136   Adds COC creatures. Drops Aethyr.
+  Redline      127   All Classic mods plus 23 more. Includes UH-60.
+  Classic      104   Original set with normal movement.
 
-All four expanded sets include tripping, camera shake and restricted
+All three expanded sets include tripping, camera shake and restricted
 third-person view. Switch off unwanted mods individually and restart.
 For known conflicts the launcher loads the Max subset automatically.
 Held mods stay selected. To recover, run "Play Omega Kit.cmd" --recover

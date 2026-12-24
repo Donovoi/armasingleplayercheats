@@ -178,7 +178,7 @@ resolver=(root/'tools/resolve_mods.ps1').read_text(encoding='ascii')
 assert 'tools\\start_game.ps1' in launcher and '-omegaMemory' in (root/'tools/start_game.ps1').read_text()
 assert (root/'tools/omega_memory.exe').read_bytes().startswith(b'MZ')
 assert 'tools\\resolve_mods.ps1' in launcher and '--stock-maps' in launcher
-assert '-omegaHmasRevision 1.0.5' in launcher and '-omegaBwRhs 1' in launcher
+assert '-omegaBwRhs 1' in launcher
 # Keep the GitHub quick start and the plain-text Windows copy in sync.
 readme=(root/'README.md').read_text(encoding='utf-8')
 release=re.search(r'^title (Omega Kit [0-9.]+) - ',launcher,re.M).group(1)
@@ -350,7 +350,8 @@ if '--validate-packs' in sys.argv:
         print(f'{addon.name}: {len(expected)} references verified.')
 # The optional lists contain Workshop IDs and resource references only.
 retired = {'6B2AD6725E657A37', 'A392BDBB82E3211F', '6AEB2761B0E507BD', '5EE2A8E344EB84B6',
-           '632C2B734029A75B', '6088438E8ED8BB2A', '6B21542902D66761', '6B2154031EDEB5E5', '6B130C7A1D0FCE0D'}
+           '632C2B734029A75B', '6088438E8ED8BB2A', '6B21542902D66761', '6B2154031EDEB5E5', '6B130C7A1D0FCE0D',
+           '5A78300A9F2D7A65', '6BB5803AA1E87B9F', '6522EAB7461F248C', '5614E482BF83E310', '67D80D968268D1D7'}
 assert all(key in resolver and key in packs for key in retired)
 workshop={}
 for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
@@ -365,7 +366,7 @@ for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').split
 assert '689EDED542F881AF' in workshop
 # The launcher and F8 use the same preset membership and WCS dependency flags.
 catalog = set(ids_enabled[:-1]) | set(workshop)
-sets = {code: set() for code in 'MRBVC'}
+sets = {code: set() for code in 'MRVC'}
 space_core, listed, gear = set(), set(), set()
 for row in (root/'Workshop/OmegaSets342.txt').read_text(encoding='ascii').splitlines():
     key, flags, dependency = row.split('|')
@@ -382,15 +383,13 @@ for row in (root/'Workshop/OmegaSets342.txt').read_text(encoding='ascii').splitl
             sets[code].add(key)
 assert listed == catalog
 assert len(space_core)==12
+assert 'return "MRVC".Substring(index,1)' in allcode and 'action<PACK_SELECT+4' in allcode
 assert sets['C'] == set((root/'Workshop/OmegaTested333.txt').read_text(encoding='ascii').splitlines())
 assert sets['C'] <= sets['R'] and set(ids_enabled[:-1]) <= sets['C']
-assert sets['M'] - sets['B'] == sets['M'] & space_core
-assert sets['B'] - sets['M'] == {'6BB5803AA1E87B9F'}
 assert sets['V'] - sets['M'] == {'C0CD1A05D1E5A11E'}
 assert sets['R'] - sets['M'] == {'59D64ADD6FC59CBF','5C822ED58257DD56','5B2E2C68B6C88874','5C424C45BB14BC8A'}
 for code, selected in sets.items():
     assert '60CC94C046837439' in selected and '6AE154B835197EE7' not in selected
-    assert not ('6BB5803AA1E87B9F' in selected and selected & space_core)
     for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
         key, _, deps, _ = row.split('|')
         if key in selected:
@@ -405,7 +404,7 @@ for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').
         assert re.match(r'^\{[A-F0-9]{16}\}',resource) and resource.endswith(ext)
         assert not any(x in resource for x in ('..',':',chr(92)))
         workshop[key].append(resource)
-# G filters a saved selection. It is not a standalone set, since the B-2 and WCS vehicles conflict.
+# G filters saved choices to gear and required dependencies.
 gear_expected = set(ids_enabled[:-1]) | {key for key in workshop if workshop[key]} | {'689EDED542F881AF'}
 dependencies = {k: set(d.split()) & catalog for k, _, d, _ in
                 (row.split('|') for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines())}

@@ -28,11 +28,11 @@ $hex = '\A[A-F0-9]{16}\z'
 $versionPattern = '\A(?=.{1,32}\z)[0-9]+(?:\.[0-9]+)*\z'
 $internal = @('58D0FB3206B6F859', '5614BBCCBB55ED1C', '6566A2D70498DA6B')
 $retired = @('6B2AD6725E657A37','A392BDBB82E3211F','6AEB2761B0E507BD','5EE2A8E344EB84B6','632C2B734029A75B','6088438E8ED8BB2A',
-             '6B21542902D66761','6B2154031EDEB5E5','6B130C7A1D0FCE0D')
+             '6B21542902D66761','6B2154031EDEB5E5','6B130C7A1D0FCE0D',
+             '5A78300A9F2D7A65','6BB5803AA1E87B9F','6522EAB7461F248C','5614E482BF83E310','67D80D968268D1D7')
 $acm = '6A213917891BFA8E'
 $rhs = '595F2BF2F44836FB'
 $darc = '689EDED542F881AF'
-$bomber = '6BB5803AA1E87B9F'
 $crewCore = '631EE12D448D7FCC'
 $selected = @{}
 if ([IO.File]::Exists($env:CHOICES)) {
@@ -107,7 +107,6 @@ if ([IO.File]::Exists($workshop)) {
 if ($catalog.Contains($darc)) { $catalog[$darc] += $crewCore }
 
 $presets = @{}
-$spaceCore = @{}
 $maxSize = 0
 if ([IO.File]::Exists($env:TESTED)) {
     foreach ($row in [IO.File]::ReadLines($env:TESTED)) {
@@ -115,7 +114,6 @@ if ([IO.File]::Exists($env:TESTED)) {
         if ($fields.Count -ne 3 -or $fields[0] -cnotmatch $hex -or $fields[0] -in $retired) { continue }
         $presets[$fields[0]] = $fields[1]
         if ($fields[1].StartsWith('M')) { $maxSize++ }
-        if ($fields[2] -eq 'WCS') { $spaceCore[$fields[0]] = 1 }
     }
 } elseif ($filter -eq 'G') {
     throw 'Missing gear preset.'
@@ -253,9 +251,6 @@ foreach ($id in ($requested.Keys | Sort-Object)) {
 # Apply Max to conflicting selections, also when a custom pack would
 # reintroduce a conflicting project through a transitive dependency.
 $limit = ($maxSize -gt 0 -and $known -gt $maxSize) -or ($all['60CC94C046837439'] -and $all['6AE154B835197EE7'])
-if ($all[$bomber]) {
-    foreach ($id in $spaceCore.Keys) { if ($all[$id]) { $limit = $true; break } }
-}
 $limit = $limit -and !$env:OMEGA_ALL
 if ($limit) { 'TESTED=1' }
 $mounted = [ordered]@{}
@@ -313,7 +308,6 @@ if ($mounted.Contains($acm) -and $bridges.OmegaFlight) {
     if ($mounted.Contains('6F35B2C0C0F35B01') -and $bridges.OmegaRescue) { $load.Add('72EF9596CA7BD828') }
 }
 if ($env:ATLAS) { $load.Add('72EF9596CA7BD821') }
-if ($mounted.Contains('5A78300A9F2D7A65') -and $versions['5A78300A9F2D7A65'] -ceq '1.0.5') { 'PATCH=HMAS' }
 if ($mounted.Contains('607890C143259412') -and $versions['607890C143259412'] -ceq '3.0.0' -and
     $mounted.Contains($rhs) -and $versions[$rhs] -ceq '0.17.5335') { 'PATCH=BWRHS' }
 # Leave room for both directories and switches within cmd.exe's line limit.

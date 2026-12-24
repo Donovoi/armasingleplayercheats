@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.45 - Arma Reforger
+title Omega Kit 3.46 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -13,7 +13,6 @@ set "RECOVERY="
 set "OMEGA_FILTER="
 set "USE_TESTED="
 set "OMEGA_ALL="
-set "OMEGA_HMAS="
 set "OMEGA_BWRHS="
 set "TESTED=%~dp0Workshop\OmegaSets342.txt"
 rem A double-click goes straight to the Arma menu with the saved selection.
@@ -98,7 +97,6 @@ for /f "tokens=1,* delims==" %%A in ('powershell.exe -NoLogo -NoProfile -NonInte
   if "%%A"=="ADDONS" set "LOAD=%%B"
   if "%%A"=="TESTED" set "USE_TESTED=1"
   if "%%A"=="FILTER" set "OMEGA_FILTER=S"
-  if "%%A"=="PATCH" if "%%B"=="HMAS" set "OMEGA_HMAS=1"
   if "%%A"=="PATCH" if "%%B"=="BWRHS" set "OMEGA_BWRHS=1"
   if defined CHECK if "%%A"=="PATCH" echo PATCH=%%B
   if defined CHECK if "%%A"=="STATUS" echo STATUS=%%B
@@ -126,7 +124,6 @@ if defined CHECK (
   echo EXTRA=%EXTRA%
   exit /b 0
 )
-if defined OMEGA_HMAS set "EXTRA=%EXTRA% -omegaHmasRevision 1.0.5"
 if defined OMEGA_BWRHS set "EXTRA=%EXTRA% -omegaBwRhs 1"
 if defined ATLAS echo Loading Atlas. Choose Start speed run or fly manually.
 if defined PATROL if not defined ATLAS echo Loading Skywatch. Choose Fly route on the briefing screen.

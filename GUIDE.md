@@ -2,8 +2,6 @@
 
 [Quick start](README.md) · [Controls](#controls) · [Building](#building) · [Ground support](#ground-support) · [Mods](#mods)
 
-For **Bacon Robots** alongside RHS, choose the **Max** preset in [Mods](#mods).
-
 ## Startup and recovery
 
 Double-click **Play Omega Kit.cmd** to open Arma with your saved mods. For Conflict Arland, resume from **Scenarios**. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again.
@@ -368,21 +366,20 @@ Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles.
 
 **Skip extra maps** under **Loading** omits optional map packs on the next normal launch. A required map can still load as a dependency. Turn this off and restart before resuming a save that uses those packs. Use `"Play Omega Kit.cmd" --stock-maps` for one session. The preference is separate from **Enable all**, **Presets** and **Undo bulk**.
 
-The launcher and presets exclude Commotio Core, Europe and FIA, including from old selections. Saves that require them may fail to load.
+Version 3.46 retires HMAS Adelaide, ACM B-2 Spirit, Bacon Robots, Sample Mod - New Car and Mi-26 Sweetie Fox. The B-2 preset is gone. The ACM F-35B remains available. The launcher skips retired packs, including Commotio Core, Europe and FIA, even in old selections. Saves that require removed packs may fail to load.
 
 The launcher checks the catalog, project GUIDs, local Workshop metadata and resource index headers. Missing, invalid, duplicate or circular dependencies hold back the affected packs. Verify flagged installations in Workshop. A version difference is advisory. Run `"Play Omega Kit.cmd" --check` for a dry run without starting the game or writing settings.
 
 | Preset | Full library | Choose it for |
 | --- | ---: | --- |
-| Max | 140 | Includes WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
-| Creatures | 140 | Max with COC Variety Creatures in place of Aethyr Dynamic Weather |
-| B-2 bomber | 132 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
-| Redline | 129 | All 106 Classic mods plus 23 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
-| Classic | 106 | The previous Everon preset, without the new gameplay changes |
+| Max | 136 | Includes WCS vehicles, RHS and the ACM F-35B |
+| Creatures | 136 | Max with COC Variety Creatures in place of Aethyr Dynamic Weather |
+| Redline | 127 | All 104 Classic mods plus 23 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
+| Classic | 104 | The previous Everon preset, without the new gameplay changes |
 
-**Disable Building** is excluded even when an old profile still lists it. All four expanded presets include **Third Person Vehicle Only**, **Clumsy Characters**, extra damage and camera shake. Disable those rows if you want third person on foot or standard movement and effects. Loading a scenario pack makes it available in Scenarios. It does not run every mission at once.
+**Disable Building** is excluded even when an old profile still lists it. All three expanded presets include **Third Person Vehicle Only**, **Clumsy Characters**, extra damage and camera shake. Disable those rows if you want third person on foot or standard movement and effects. Loading a scenario pack makes it available in Scenarios. It does not run every mission at once.
 
-**Enable all** saves every eligible pack. If the Copy Paste projects clash, the B-2 conflicts with WCS vehicles or the selection exceeds Max, the launcher automatically loads the selected packs in Max. The others stay selected and appear as **Held**.
+**Enable all** saves every eligible pack. If the Copy Paste projects clash or the selection exceeds Max, the launcher automatically loads the selected packs in Max. The others stay selected and appear as **Held**.
 
 Use one Copy Paste project at a time. Try **Overthrow** separately with **Disable all** followed by its own toggle. Large mixes with Overthrow crashed in testing. The launcher cannot predict every script limit or gameplay interaction. See [test results](TESTING.md#334-mod-presets) for the combinations checked.
 
@@ -517,7 +514,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.45.zip
+python tools/build.py --zip Omega-Kit-3.46.zip
 ```
 
 To rebuild the included unsigned monitor with Zig 0.14.1, run the following from the repository root. The self-test exercises the growth windows, single spikes, recovery and Windows counters.

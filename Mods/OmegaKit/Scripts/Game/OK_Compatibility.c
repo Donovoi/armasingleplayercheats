@@ -1,12 +1,8 @@
 // Never apply a known-bad revision rule to an unverified or newer release.
 class OK_Compatibility
 {
- protected static const string ADELAIDE="5A78300A9F2D7A65";
- protected static const string RHIB="{BB6140AD15AE0AE0}";
  protected static const string BUNDESWEHR="607890C143259412";
  protected static const string RHS="595F2BF2F44836FB";
- protected bool holdBoat;
- protected bool reported;
 
  protected static string LocalVersion(string addon)
  {
@@ -17,15 +13,6 @@ class OK_Compatibility
   Revision rev=item.GetCurrentLocalRevision();
   if (!rev) return "";
   return rev.GetVersion();
- }
-
- void OK_Compatibility(OK_Packs packs)
- {
-  if (!packs.active.Contains(ADELAIDE)) return;
-  string version=LocalVersion(ADELAIDE);
-  // External addon directories may not be indexed by the Workshop UI.
-  if (version.IsEmpty()) System.GetCLIParam("omegaHmasRevision",version);
-  holdBoat=version=="1.0.5";
  }
 
  static bool LegacyAllies()
@@ -40,21 +27,6 @@ class OK_Compatibility
   if (!bwVersion.IsEmpty() && !rhsVersion.IsEmpty()) return true;
   string marker;
   return System.GetCLIParam("omegaBwRhs",marker) && marker=="1";
- }
-
- // Check raw references before CanUseResource asks the engine to parse them.
- bool Held(string resourcePath)
- {
-  if (!holdBoat || resourcePath.Length()<18) return false;
-  string id=resourcePath.Substring(0,18);
-  id.ToUpper();
-  if (id!=RHIB) return false;
-  if (!reported)
-  {
-   Print("[Omega Kit] F8 held J3RHIB from HMAS Adelaide 1.0.5 due to obsolete entry and exit classes. Carrier retained.");
-   reported=true;
-  }
-  return true;
  }
 }
 

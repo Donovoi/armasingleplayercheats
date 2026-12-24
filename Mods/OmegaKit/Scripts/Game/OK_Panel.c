@@ -129,7 +129,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.45",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.46",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -372,7 +372,7 @@ class OK_Panel
 
  protected string PresetCode(int index)
  {
-  return "MRBVC".Substring(index,1);
+  return "MRVC".Substring(index,1);
  }
 
  protected void PresetRow(OK_Packs packs,int index,string name,string help)
@@ -388,11 +388,10 @@ class OK_Panel
   Choice(1,PACK_PRESETS,false,"<   Back to mods",1078,308);
   PresetRow(packs,0,"Max","Includes WCS vehicles, tripping and camera shake.");
   PresetRow(packs,1,"Redline","Keeps all Classic packs, the UH-60 and three other vehicle packs.");
-  PresetRow(packs,2,"B-2 bomber","ACM B-2 and F-35B. Leaves out vehicles that load WCS SpaceCore.");
-  PresetRow(packs,3,"Creatures","COC Variety Creatures without Aethyr Weather.");
-  PresetRow(packs,4,"Classic","Original Everon selection. Keeps building and normal on-foot views.");
-  Line("Choose a set, then restart Arma.",1078,ControlY(17),308,18,GREEN,true);
-  Line("Undo bulk restores your saved list.",1078,ControlY(18),308,17,PAPER);
+  PresetRow(packs,2,"Creatures","COC Variety Creatures without Aethyr Weather.");
+  PresetRow(packs,3,"Classic","Original Everon selection. Keeps building and normal on-foot views.");
+  Line("Choose a set, then restart Arma.",1078,ControlY(14),308,18,GREEN,true);
+  Line("Undo bulk restores your saved list.",1078,ControlY(15),308,17,PAPER);
  }
 
  protected int ReportPages(OK_Packs packs)
@@ -514,7 +513,7 @@ class OK_Panel
  {
   if (!memoryBadge) return;
   int tint=GREEN;
-  string badge="3.45     /     SOLO";
+  string badge="3.46     /     SOLO";
   if (mem.level>0)
   {
    tint=ACCENT;
@@ -1674,7 +1673,7 @@ class OK_Panel
    Draw(kit);
    return;
   }
-  if (action>=PACK_SELECT && action<PACK_SELECT+5)
+  if (action>=PACK_SELECT && action<PACK_SELECT+4)
   {
    presetPage=false;
    list.packs.SetAll(kit,true,PresetCode(action-PACK_SELECT));
