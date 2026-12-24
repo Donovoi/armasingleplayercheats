@@ -11,6 +11,8 @@ class OK_Hud
  protected CanvasWidget ring;
  protected ref array<ref CanvasWidgetCommand> ringLines={};
  protected int ringSize=-1;
+ protected Widget ramBox;
+ protected TextWidget ramLine;
  protected Widget flightBox;
  protected TextWidget navigationTape,altitudeTape;
  protected Widget root, bar, track, noticeBox, objectiveBox;
@@ -102,6 +104,8 @@ class OK_Hud
   FrameSlot.SetSize(root,width,height);
   afterglow=Rect(0,0,width,height,0xFFFFE1AE);
   afterglow.SetVisible(false);
+  ramBox=Rect(32,25,448,36,DARK);
+  ramLine=Text(430,18,WHITE);
   flightBox=Rect(32,95,448,70,DARK);
   navigationTape=Text(430,20,GREEN);
   altitudeTape=Text(430,19,WHITE);
@@ -604,7 +608,7 @@ class OK_Hud
   bool flying=!mapUI && !kit.open && kit.flight.Update(kit.player,dt);
   bool showRapid=!mapUI && !flying && kit.lockOn.rapidFire && kit.lockOn.showCount>0;
   bool support=kit.air.request || !kit.air.zones.IsEmpty() || kit.orders.ground.guns.Active();
-  if (kit.open || (!support && !showRapid && !flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
+  if (kit.open || (!kit.memory.ShowHud() && !support && !showRapid && !flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;
@@ -621,6 +625,16 @@ class OK_Hud
   height=h;
   if (!root) Build();
   if (!root.IsVisible()) root.SetVisible(true);
+  bool showRAM=kit.memory.ShowHud();
+  ramBox.SetVisible(showRAM);
+  ramLine.SetVisible(showRAM);
+  if (showRAM)
+  {
+   int ramTint=WHITE;
+   if (kit.memory.level==1) ramTint=ORANGE;
+   else if (kit.memory.level>1) ramTint=RED;
+   At(ramLine,256,43,kit.memory.hudText,ramTint);
+  }
   bool showSupport=mapUI || support || kit.air.picking;
   // One last pass hides outstanding pins when leaving the map or ending support.
   if (showSupport || supportVisible) AirOverlay(kit,mapUI);

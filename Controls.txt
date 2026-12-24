@@ -1,4 +1,4 @@
-OMEGA KIT 3.43    /    Arma Reforger for Windows
+OMEGA KIT 3.44    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -12,6 +12,15 @@ START PLAYING
    For the campaign, open Campaign > Operation Omega.
    Wait until you control your soldier. Open the kit with F8 or Insert.
    Laptop keyboards may need Fn. The mission keeps running.
+
+MEMORY
+
+F8 > Mods > Memory shows Windows and engine readings when available.
+Live memory HUD shows ongoing readings for this scenario. Warnings
+appear automatically. Save if growth continues and restart the game.
+Release kit caches pauses thumbnails until you leave the memory page.
+A warning also pauses previews until readings settle.
+See GUIDE.md for the log location and limits.
 
 The first launch enables god mode, ammo refill, detection and objectives.
 Previous settings from Omega Kit are read automatically. Use the same

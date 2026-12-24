@@ -175,6 +175,8 @@ assert len(ids_enabled)==len(set(ids_enabled))==optional.count('if (packs.Visibl
 assert all(f'if (packs.Visible({i})) Pack{i}(stock);' in optional for i in range(len(ids_enabled)))
 launcher=(root/'Play Omega Kit.cmd').read_text()
 resolver=(root/'tools/resolve_mods.ps1').read_text(encoding='ascii')
+assert 'tools\\start_game.ps1' in launcher and '-omegaMemory' in (root/'tools/start_game.ps1').read_text()
+assert (root/'tools/omega_memory.exe').read_bytes().startswith(b'MZ')
 assert 'tools\\resolve_mods.ps1' in launcher and '--stock-maps' in launcher
 assert '-omegaHmasRevision 1.0.5' in launcher and '-omegaBwRhs 1' in launcher
 # Keep the GitHub quick start and the plain-text Windows copy in sync.
@@ -468,7 +470,7 @@ if '--zip' in sys.argv:
             archive.write(root/doc,release+'/'+doc)
         for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets342.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
-        for script in ('omega_gpt.py', 'resolve_mods.ps1'):
+        for script in ('omega_gpt.py', 'resolve_mods.ps1', 'start_game.ps1', 'omega_memory.cpp', 'omega_memory.exe'):
             archive.write(root/'tools'/script,release+'/tools/'+script)
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:

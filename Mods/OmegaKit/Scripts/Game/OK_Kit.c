@@ -21,6 +21,8 @@ modded class SCR_PlayerController
   }
   OK_Support.soldiers.Clear();
   OK_Support.vehicles.Clear();
+  OK_Support.soldiers.Compact();
+  OK_Support.vehicles.Compact();
  }
 
  OK_Kit OK_LocalVisionKit()
@@ -57,6 +59,7 @@ modded class SCR_PlayerController
    {
     if (m_OK_Kit.player) m_OK_Kit.Release();
     m_OK_Kit.air.UpdateZones(timeSlice);
+    m_OK_Kit.memory.Update(m_OK_Kit);
    }
    return;
   }
@@ -107,6 +110,7 @@ class OK_Kit
  ref OK_AirSupport air=new OK_AirSupport();
  bool protectedByKit;
  ChimeraCharacter player;
+ ref OK_Memory memory=new OK_Memory();
  ref OK_Stock stock;
  ref OK_Panel panel;
  ref OK_Keys keys;
@@ -370,6 +374,7 @@ class OK_Kit
    welcome = 1.25;
    Print("[Omega Kit] Offline character ready. F8 opens the kit.");
   }
+  memory.Update(this);
   bool blockingClick=lockOn.BeginFrame(ch,dt,open || placement.overhead);
   Protect();
   field.WatchLanding(this,dt);

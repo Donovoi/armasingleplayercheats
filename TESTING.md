@@ -61,6 +61,17 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.44 Memory monitoring
+
+Tested on Reforger 1.9.0.42 with separate local profiles.
+
+- **Conflict Arland, retail client** loaded 132 selections and 30 dependencies, spawned 29 squads, ran three strikes and made a shutdown save. The client returned to the menu and both processes closed successfully. One-second sampling measured a 5.70 GB peak in private memory. The monitor read 5,287 MiB near scenario exit and 2,000 MiB in its last sample. Nine stale entries were removed. The test did not reproduce the earlier runaway growth. Existing resupply catalog warnings occurred on shutdown.
+- **Controlled allocation, diagnostic client** reserved 4,194,304 integer slots in the results list. The engine counter moved from 1,285,624 to 1,301,998 KiB and back to 1,285,600 KiB after a trim. All 2,209 items survived and the name index rebuilt. This measures a deliberately oversized kit buffer. No fixed amount is guaranteed during play.
+- **F8 checks** used simulated readings to verify an alert on the HUD and Mods page, one automatic trim, preview suppression and recovery, the manual button, prior warning display, session mismatch rejection and eight-second stale fallback. Retail returned zero for the script allocation counter. The Windows monitor supplied the process totals.
+- **Native tests** run with `tools\omega_memory.exe --self-test`. To test file output too, pass an unused directory as the next argument. Test cases cover warmup, isolated jumps, rapid growth modelled on the earlier shutdown rate, gradual growth over one and five minutes, low commit, sample gaps and recovery. The older incident supplied sparse working-set readings and only one private total, so the test uses synthetic data.
+
+For a repeat check, launch a new scenario with the normal shortcut. Toggle **Live memory HUD** under **F8 > Mods > Memory**, close F8 and compare the HUD to the current profile trace. Reopen F8, release the caches and return to Mods. Check that thumbnails return. Leave the scenario, exit Arma and confirm the monitor and temporary session file are gone.
+
 ## 3.43 Shutdown and terrain
 
 Conflict Arland, Windows 1.9.0.42. The original 3.41 shutdown save completed. Logging stopped 2.4 seconds later during world teardown. The working set rose from 14.56 to 36.55 GB over roughly 78 seconds. The final private memory reading was 41.66 GB. SDRC shutdown and missing resupply catalog warnings also occurred on successful exits. No allocation trace identified a culprit.

@@ -225,6 +225,8 @@ class OK_Stock
   packIndex=-1;
   approved.Clear();
   queued.Clear();
+  approved.Compact();
+  queued.Compact();
   checkedRows=0;
   CountTabs();
   int keep=-1;
@@ -336,6 +338,27 @@ class OK_Stock
   else if (length>0 && length<=30) tier="1";
   else if (length>30 && length<50) tier="2";
   return tier+" "+diameter.ToString(6)+" "+length.ToString(4)+" "+value;
+ }
+
+ // Only the intermediate name index is disposable. The displayed order,
+ // in-flight checks and item IDs stay valid through a trim.
+ void Trim()
+ {
+  alphabetical.Clear();
+  alphabetical.Compact();
+  matches.Compact();
+  order.Compact();
+  if (Loading()) return;
+  items.Compact();
+  labels.Compact();
+  keywords.Compact();
+  pictures.Compact();
+  groups.Compact();
+  packIDs.Compact();
+  kinds.Compact();
+  categories.Compact();
+  types.Compact();
+  calibres.Compact();
  }
 
  protected void BuildOrder()

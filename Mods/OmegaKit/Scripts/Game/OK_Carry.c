@@ -112,6 +112,9 @@ class OK_BagFill
   dropping=false;
   settle=0;
   existing.Clear();
+  pending.Compact();
+  retry.Compact();
+  existing.Compact();
   failed=0;
  }
 

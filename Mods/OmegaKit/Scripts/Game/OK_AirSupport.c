@@ -301,12 +301,20 @@ class OK_Fallout
  protected vector islandMin,islandMax,tileCentre;
  protected int column,row;
 
- void BeginIsland()
+ void ReleaseScan()
  {
-  outlying=true;
   affected.Clear();
   scenery.Clear();
   cells.Clear();
+  affected.Compact();
+  scenery.Compact();
+  cells.Compact();
+ }
+
+ void BeginIsland()
+ {
+  outlying=true;
+  ReleaseScan();
   GenericTerrainEntity terrain=GetGame().GetWorldEntity().GetTerrain(0,0);
   if (terrain) terrain.GetTerrainBoundBox(islandMin,islandMax);
  }
@@ -633,6 +641,7 @@ class OK_AirSupport
 
  void EndWorld()
  {
+  sound.Stop();
   island=null;
   sweeps.Clear();
   zones.Clear();
@@ -936,10 +945,15 @@ class OK_AirSupport
      island=sweeps[0];
      island.BeginIsland();
     }
+    else sweeps[0].ReleaseScan();
     sweeps.Remove(0);
    }
   }
-  else if (island && island.Sweep(scars,System.GetTickCount(),dt)) island=null;
+  else if (island && island.Sweep(scars,System.GetTickCount(),dt))
+  {
+   island.ReleaseScan();
+   island=null;
+  }
   for (int i=zones.Count()-1;i>=0;i--)
   {
    zones[i].Update(dt);

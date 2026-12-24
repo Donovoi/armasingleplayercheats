@@ -157,6 +157,20 @@ class OK_Orders
   return agent.GetParentGroup();
  }
 
+ int Prune(bool trim)
+ {
+  int count=groups.Count();
+  for (int i=count-1;i>=0;i--)
+   if (!groups[i] || !issued[i]) Remove(i);
+  if (trim)
+  {
+   groups.Compact();
+   issued.Compact();
+   following.Compact();
+  }
+  return count-groups.Count();
+ }
+
  protected void Remove(int i)
  {
   AIWaypoint wp=issued[i];

@@ -193,6 +193,8 @@ class OK_HeadLock
   shooter=null;
   precisionGun=null;
   boundMuzzle=null;
+  payload=null;
+  payloadName="";
   awaitShot=0;
  }
 

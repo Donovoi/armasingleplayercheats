@@ -169,6 +169,24 @@ class OK_Support
   }
  }
 
+ // Registries are weak. Refresh is optional, but cleanup must run even
+ // with all faction controls off. Leave live and unconscious units alone.
+ static int Prune(bool trim)
+ {
+  int count=soldiers.Count()+vehicles.Count();
+  for (int i=soldiers.Count()-1;i>=0;i--)
+   if (!soldiers[i] || soldiers[i].IsDeleted()) soldiers.Remove(i);
+  for (int j=vehicles.Count()-1;j>=0;j--)
+   if (!vehicles[j] || vehicles[j].IsDeleted()) vehicles.Remove(j);
+  int expired=count-soldiers.Count()-vehicles.Count();
+  if (trim || expired>=128)
+  {
+   soldiers.Compact();
+   vehicles.Compact();
+  }
+  return expired;
+ }
+
  protected void Refresh(ChimeraCharacter player)
  {
   wanted.Clear();

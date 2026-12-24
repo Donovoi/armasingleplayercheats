@@ -9,16 +9,23 @@ class OK_Panel
  protected static const int INK = 0xFF010405;
  protected static const int FLAGS = WidgetFlags.VISIBLE | WidgetFlags.IGNORE_CURSOR | WidgetFlags.NOFOCUS;
 
- void Clear()
+ void DropPreviews()
  {
   if (previewManager)
    foreach (ItemPreviewWidget item : livePreviews)
-    if (item) previewManager.SetPreviewItem(item,null);
+    if (item) previewManager.SetPreviewItem(item,null,null,false,250);
   livePreviews.Clear();
   previewManager=null;
   previewNames.Clear();
   previewSlots.Clear();
   previewIndex=0;
+ }
+
+ void Clear()
+ {
+  DropPreviews();
+  memoryBadge=null;
+  memoryRows.Clear();
   groundMark=null;
   tankState=null;
   samState=null;
@@ -119,7 +126,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.43",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.44",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -313,6 +320,13 @@ class OK_Panel
  static const int PACK_SELECT=720;
  static const int PACK_LOADING=725;
  static const int PACK_MAPS=726;
+ static const int MEMORY_PAGE=727;
+ static const int MEMORY_HUD=728;
+ static const int MEMORY_TRIM=729;
+ bool memoryPage,previewsPaused;
+ protected bool released;
+ protected TextWidget memoryBadge;
+ protected ref array<TextWidget> memoryRows={};
  protected bool loadingPage;
  protected int reportPage;
  protected bool presetPage;
@@ -325,7 +339,7 @@ class OK_Panel
 
  protected void ChangePage(OK_Kit kit,int delta)
  {
-  if (presetPage) return;
+  if (presetPage || memoryPage) return;
   if (loadingPage)
   {
    int pages=ReportPages(kit.stock.packs);
@@ -395,10 +409,77 @@ class OK_Panel
   Line("Restart to apply. Restore skipped mods before opening saves that need them.",1082,ControlY(18),300,16,MUTED,false,false,false,36,2);
  }
 
+ protected string MiB(int value,bool valid)
+ {
+  if (!valid) return "--";
+  return value.ToString()+" MiB";
+ }
+
+ void RefreshMemory(OK_Memory mem)
+ {
+  if (!memoryBadge) return;
+  int tint=GREEN;
+  string badge="3.44     /     SOLO";
+  if (mem.level>0)
+  {
+   tint=ACCENT;
+   badge=mem.status+"   /   Mods";
+  }
+  memoryBadge.SetText(badge);
+  memoryBadge.SetColor(Color.FromInt(tint));
+  if (memoryRows.Count()!=10) return;
+  memoryRows[0].SetText(mem.status);
+  memoryRows[0].SetColor(Color.FromInt(tint));
+  memoryRows[1].SetText(mem.Trend());
+  memoryRows[2].SetText(MiB(mem.privateMiB,mem.online));
+  memoryRows[3].SetText(MiB(mem.resident,mem.online));
+  memoryRows[4].SetText(MiB(mem.engine,mem.engine>0));
+  memoryRows[5].SetText(MiB(mem.available,mem.online));
+  memoryRows[6].SetText(MiB(mem.headroom,mem.online));
+  memoryRows[7].SetText(string.Format("Cleanups %1    /    Stale entries %2",mem.trims,mem.expired));
+  string note="Growth can be temporary during loading.";
+  string advice="Warnings appear even with live HUD off.";
+  if (released) note="Back to mods restores previews.";
+  if (mem.level>0)
+  {
+   note="Previews paused. Save your progress.";
+   advice="Restart Arma if growth continues.";
+  }
+  memoryRows[8].SetText(note);
+  memoryRows[9].SetText(advice);
+ }
+
+ protected void DrawMemory(OK_Memory mem)
+ {
+  Choice(1,MEMORY_PAGE,false,"<   Back to mods",1078,308);
+  memoryRows.Insert(Line("",1078,ControlY(2),308,21,GREEN,true));
+  memoryRows.Insert(Line("",1078,ControlY(3),308,18,PAPER));
+  array<string> labels={"Arma private","Arma resident","Engine allocation","Available RAM","Commit left"};
+  foreach (int i,string caption : labels)
+  {
+   int y=ControlY(4+i);
+   Box(1078,y,308,36,TILE);
+   Line(caption,1088,y,168,17,PAPER);
+   memoryRows.Insert(Line("",1258,y,118,18,PAPER,true,true));
+  }
+  Choice(9,MEMORY_HUD,mem.live,"Live memory HUD    "+State(mem.live),1078,308);
+  Choice(10,MEMORY_TRIM,false,"Release kit caches",1078,308);
+  memoryRows.Insert(Line("",1078,ControlY(11),308,17,PAPER));
+  memoryRows.Insert(Line("",1078,ControlY(12),308,16,ACCENT));
+  memoryRows.Insert(Line("",1078,ControlY(13),308,16,PAPER));
+  Line("LAST ALERT BEFORE SCENARIO",1078,ControlY(15),308,17,GREEN,true);
+  string stamp=mem.previous;
+  if (stamp.IsEmpty()) stamp="None recorded";
+  Line(stamp,1078,ControlY(16),308,16,PAPER,false,false,false,62,2);
+  Line("Diagnostics   /   OmegaMemory.csv",1078,ControlY(18),308,16,MUTED);
+  RefreshMemory(mem);
+ }
+
  protected void ModPage(OK_Kit kit)
  {
   OK_Stock stock=kit.stock;
   OK_Packs packs=stock.packs;
+  if (memoryPage) {DrawMemory(kit.memory);return;}
   if (loadingPage) {Loading(packs);return;}
   if (presetPage) {Presets(packs);return;}
   modPage=Math.Clamp(modPage,0,ModPages(packs)-1);
@@ -447,7 +528,8 @@ class OK_Panel
   int loaded=0;
   for (int j=0;j<packs.ids.Count();j++)
    if (packs.Visible(j)) loaded++;
-  Line(string.Format("%1 of %2 selected    /    %3 ready",packs.enabled.Count(),packs.ids.Count(),loaded),1078,ControlY(15),308,18,PAPER,true);
+  Line(string.Format("%1/%2 on   /   %3 ready",packs.enabled.Count(),packs.ids.Count(),loaded),1078,ControlY(15),198,17,PAPER,true);
+  Choice(15,MEMORY_PAGE,kit.memory.level>0,"Memory",1280,106);
   Choice(16,PACK_PRESETS,false,"Presets",1078,94);
   Choice(16,PACK_LOADING,false,"Loading",1176,100);
   if (packs.canUndo) Choice(16,PACK_UNDO,false,"Undo bulk",1280,106);
@@ -693,11 +775,16 @@ class OK_Panel
  protected void Picture(OK_Stock list, int entry, int x, int y,int scale=1)
  {
   WorkspaceWidget ws = GetGame().GetWorkspace();
+  if (previewsPaused || released)
+  {
+   Line("Preview paused",x+10*scale,y+48*scale,212*scale,18*scale,MUTED,true,false,true);
+   return;
+  }
   ResourceName art = list.pictures[entry];
   if (!art.IsEmpty())
   {
    ImageWidget img = ImageWidget.Cast(ws.CreateWidget(WidgetType.ImageWidgetTypeID, FLAGS | WidgetFlags.STRETCH | WidgetFlags.BLEND,Color.White,2,root));
-   if (img.LoadImageTexture(0,art))
+   if (img.LoadImageTexture(0,art,true))
    {
     img.SetImage(0);
     int iw,ih;
@@ -753,7 +840,7 @@ class OK_Panel
   ItemPreviewWidget preview = ItemPreviewWidget.Cast(holder.FindAnyWidget("Preview"));
   if (!preview) return;
   preview.SetOpacity(1);
-  manager.SetPreviewItemFromPrefab(preview,name,null,false,5000);
+  manager.SetPreviewItemFromPrefab(preview,name,null,false,2500);
   previewManager=manager;
   livePreviews.Insert(preview);
  }
@@ -1124,10 +1211,12 @@ class OK_Panel
  {
   if (!kit.open) return;
   if (!Start(1420,928,0.5,0)) return;
+  if (kit.tab!=3 || !memoryPage) released=false;
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.43     /     SOLO",32,55,208,17,GREEN,true);
+  memoryBadge=Line("",32,55,226,17,GREEN,true);
+  RefreshMemory(kit.memory);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -1422,10 +1511,25 @@ class OK_Panel
    kit.air.confirm=false;
    presetPage=false;
    loadingPage=false;
+   memoryPage=false;
    kit.tab=action-30;
    if (action==46) kit.tab=4;
    if (kit.tab==2) kit.orders.Refresh(kit.player);
    kit.messageTime=0;
+   Draw(kit);
+   return;
+  }
+  if (action==MEMORY_PAGE || action==MEMORY_HUD || action==MEMORY_TRIM)
+  {
+   if (action==MEMORY_PAGE) memoryPage=!memoryPage;
+   if (action==MEMORY_HUD) kit.memory.live=!kit.memory.live;
+   if (action==MEMORY_TRIM)
+   {
+    kit.memory.Clean(kit);
+    released=true;
+    Draw(kit);
+    return;
+   }
    Draw(kit);
    return;
   }

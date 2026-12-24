@@ -20,3 +20,6 @@
 *.edds binary
 *.ent text eol=lf
 *.layer text eol=lf
+*.cpp text eol=lf
+*.exe binary
+tools/start_game.ps1 text eol=lf

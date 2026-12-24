@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.43 - Arma Reforger
+title Omega Kit 3.44 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -133,9 +133,17 @@ if defined PATROL if not defined ATLAS echo Loading Skywatch. Choose Fly route o
 if defined RECOVERY echo Open a fresh solo scenario. Use F8 Mods to change your selection, then relaunch.
 if defined OMEGA_FILTER echo F8 Mods shows packs held for this session. Your saved selection stays intact.
 if not defined PATROL if not defined RECOVERY echo Choose a solo scenario. Press F8 for the kit and F9 for the map.
+if defined RECOVERY goto plain
+if not exist "%~dp0tools\omega_memory.exe" goto plain
+if not exist "%~dp0tools\start_game.ps1" goto plain
+powershell.exe -NoLogo -NoProfile -NonInteractive -File "%~dp0tools\start_game.ps1"
+if errorlevel 1 goto problem
+goto started
+:plain
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD% %EXTRA%
 if errorlevel 1 goto problem
-rem The watcher is idle until the solo player opts in under F8, Orders.
+:started
+rem The GPT watcher is idle until the solo player opts in under F8, Orders.
 set "GPTSCRIPT=%~dp0tools\omega_gpt.py"
 if not exist "%GPTSCRIPT%" exit /b 0
 set "GPTPY=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\pythonw.exe"

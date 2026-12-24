@@ -12,6 +12,24 @@ If startup fails, open Command Prompt in the kit folder and run `"Play Omega Kit
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
 
+## Memory
+
+**F8 > Mods > Memory** shows Arma's private committed memory, its resident working set, available physical RAM and the remaining system commit budget. A dash means the reading is unavailable. **Live memory HUD** lasts for this scenario. Warnings appear automatically. Save your progress if a warning persists and restart Arma if usage keeps climbing. Large loads can resemble a leak.
+
+The standard launcher starts the included Windows x64 C++ monitor with the game PID. Every two seconds it reads [process counters](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex) and [system totals](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-performance_information). It stays active through scenario shutdown and exits with Arma. It has no network or game-control functions. The monitor can log a freeze even when the game cannot update its HUD. Recovery mode skips it. Without a current reading for eight seconds, the kit checks rapid growth using the engine allocation counter if the build exposes it.
+
+| Warning | Trigger |
+|---|---|
+| Sustained growth | Repeated increases totalling at least 512 MiB in about one minute or 384 MiB in five minutes |
+| Possible leak | At least 1,024 MiB of growth in about 12 seconds, with five substantial increases |
+| Low system commit | At most 1,024 MiB of system commit space left in two successive samples |
+
+Growth checks start after 45 seconds. A warning pauses new thumbnails. Rising alerts trigger kit cleanup at most once per minute. **Release kit caches** runs it manually. Return to the mods list to resume previews when the warning clears. The kit also prunes stale unit and order references every 30 seconds and releases completed scan and inventory buffers.
+
+Enfusion's [native array compaction](https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/interfacearray-1-g.html) frees unused kit storage. The game can reuse that memory without an immediate drop in Windows counters. Omega cannot collect arbitrary C++ allocations from other mods or the engine. Reforger's [GarbageSystem](https://community.bistudio.com/wikidata/external-data/arma-reforger/ArmaReforgerScriptAPIPublic/interfaceGarbageSystem.html) manages world entities. The kit leaves that system alone.
+
+If the game freezes, the HUD may stop updating. Check `Documents\My Games\ArmaReforger-OmegaKit\profile\OmegaMemory.csv` and `OmegaMemoryPrevious.csv` (512 KiB each). The monitor records UTC times, a random launch ID, sample numbers, memory readings and warning levels 0 through 3 in the order above, with 0 for normal. `OmegaMemoryLast.txt` retains the latest warning for the next scenario.
+
 ## Atlas · Earth flight range
 
 Run `"Play Omega Kit.cmd" --atlas` from Command Prompt in the kit folder and choose **Start speed run**. Reforger loads a solo world and seats you in an ACM F-35B at a fictional Pacific airfield. The launcher loads the same three ACM Workshop dependencies as Skywatch for this session. Your regular mod selection stays intact.
@@ -487,7 +505,14 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.43.zip
+python tools/build.py --zip Omega-Kit-3.44.zip
+```
+
+To rebuild the included unsigned monitor with Zig 0.14.1, run the following from the repository root. The self-test exercises the growth windows, single spikes, recovery and Windows counters.
+
+```powershell
+zig cc -x c++ -target x86_64-windows-gnu -std=c++17 -O2 -DNDEBUG -municode -Werror -Wall -Wextra -fno-exceptions -fno-rtti -s tools/omega_memory.cpp -o tools/omega_memory.exe
+.\tools\omega_memory.exe --self-test
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.
