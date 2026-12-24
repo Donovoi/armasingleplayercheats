@@ -12,7 +12,7 @@ class OK_Keys
  protected ref array<KeyCode> controls = {
   KeyCode.KC_F1, KeyCode.KC_F2, KeyCode.KC_F3, KeyCode.KC_F4, KeyCode.KC_F5,
   KeyCode.KC_LEFT, KeyCode.KC_RIGHT, KeyCode.KC_UP, KeyCode.KC_DOWN, KeyCode.KC_PRIOR,
-  KeyCode.KC_NEXT, KeyCode.KC_BACK, KeyCode.KC_DELETE, KeyCode.KC_RETURN, KeyCode.KC_TAB,
+  KeyCode.KC_NEXT, KeyCode.KC_BACK, KeyCode.KC_DELETE, KeyCode.KC_RETURN,
   KeyCode.KC_ESCAPE, KeyCode.KC_NUMPADENTER
  };
  protected ref map<int,string> bindings = new map<int,string>();
@@ -84,7 +84,6 @@ class OK_Keys
   bindings.Insert(KeyCode.KC_BACK, "OK_BACK");
   bindings.Insert(KeyCode.KC_DELETE, "OK_DELETE");
   bindings.Insert(KeyCode.KC_RETURN, "OK_RETURN");
-  bindings.Insert(KeyCode.KC_TAB, "OK_TAB");
   bindings.Insert(KeyCode.KC_ESCAPE, "OK_ESCAPE");
   bindings.Insert(KeyCode.KC_NUMPADENTER, "OK_NUMPADENTER");
   bindings.Insert(KeyCode.KC_F8, "OK_F8");
@@ -209,7 +208,6 @@ class OK_Keys
   }
   kit.panel.Pointer(kit);
   if (!kit.open || kit.panel.ShowingInfo()) return;
-  if (Press(KeyCode.KC_RETURN) || Press(KeyCode.KC_NUMPADENTER)) kit.Spawn(false);
-  else if (Press(KeyCode.KC_TAB)) kit.Spawn(true);
+  if (Press(KeyCode.KC_RETURN) || Press(KeyCode.KC_NUMPADENTER)) kit.Spawn();
  }
 }

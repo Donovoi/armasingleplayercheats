@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.39 - Arma Reforger
+title Omega Kit 3.40 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -12,7 +12,7 @@ set "CHECK="
 set "RECOVERY="
 set "OMEGA_FILTER="
 set "USE_TESTED="
-set "TESTED=%~dp0Workshop\OmegaSets339.txt"
+set "TESTED=%~dp0Workshop\OmegaSets340.txt"
 rem A double-click goes straight to the Arma menu with the saved selection.
 rem Dry runs use the same argument handling and never launch Steam or the game.
 if /I "%~1"=="--check" (
@@ -90,7 +90,7 @@ if not defined CHECK if not exist "%WORKSHOP%" if exist "%~dp0Workshop\OmegaWork
 rem The packaged preset is versioned separately from the user's saved choices.
 if not defined CHECK if exist "%TESTED%" (
   if not exist "%SAVES%\profile\" mkdir "%SAVES%\profile"
-  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets339.txt" >nul
+  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets340.txt" >nul
 )
 if defined RECOVERY goto mounted
 if exist "%CHOICES%" if exist "%TESTED%" if /I not "%~1"=="--try-all" call :conflicts
@@ -231,7 +231,7 @@ for /f "tokens=1,2 delims==" %%A in ('powershell.exe -NoLogo -NoProfile -NonInte
   " if (![IO.Directory]::Exists($root)) {continue};" ^
   " foreach ($dir in Get-ChildItem -LiteralPath $root -Directory) {" ^
   "  if ($dir.Name -cnotmatch '_([A-F0-9]{16})$' -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {continue};" ^
-  "  $id=$Matches[1]; if ($id -in '6B2AD6725E657A37','A392BDBB82E3211F','6AEB2761B0E507BD','5EE2A8E344EB84B6') {continue}; if ($installed.ContainsKey($id)) {$installed[$id]=$false; continue}; $installed[$id]=$false;" ^
+  "  $id=$Matches[1]; if ($id -in '6B2AD6725E657A37','A392BDBB82E3211F','6AEB2761B0E507BD','5EE2A8E344EB84B6','632C2B734029A75B','6088438E8ED8BB2A') {continue}; if ($installed.ContainsKey($id)) {$installed[$id]=$false; continue}; $installed[$id]=$false;" ^
   "  try {" ^
   "   $projects=@(Get-ChildItem -LiteralPath $dir.FullName -File -Force -Filter '*.gproj');" ^
   "   if ($projects.Count -ne 1 -or $projects[0].Extension -ne '.gproj' -or $projects[0].Length -gt 1048576) {continue};" ^

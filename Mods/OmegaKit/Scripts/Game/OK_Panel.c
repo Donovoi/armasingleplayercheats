@@ -101,13 +101,14 @@ class OK_Panel
   gptPage=false;
   detailEntry=-1;
   bookPage=-1;
+  loadoutPage=false;
   CancelClick();
  }
 
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.39",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.40",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -450,9 +451,9 @@ class OK_Panel
   Choice(13,961,false,"82 mm barrage",1233,153);
   Choice(14,962,false,"Smoke screen",1078,152);
   Choice(14,963,false,"Cease fire",1233,153);
-  Line("MINIMUM DISTANCE TO MARK",1078,ControlY(15),308,17,GREEN,true);
-  Line("81 mm   75 m     /     82 mm   125 m",1078,ControlY(16),308,17,PAPER);
-  Line("Smoke   35 m     /     Fixed impact area",1078,ControlY(17),308,17,PAPER);
+  Line("ARTILLERY RANGE",1078,ControlY(15),308,17,GREEN,true);
+  Line("82 mm barrage    /    No minimum",1078,ControlY(16),308,17,PAPER);
+  Line("81 mm   75 m min    /    Smoke   35 m min",1078,ControlY(17),308,17,PAPER);
   Choice(18,964,false,"Recall all ground support",1078,308);
   UpdateAir(kit);
  }
@@ -705,6 +706,10 @@ class OK_Panel
  protected static const int FLIGHT=907;
  protected static const int EQUIP_BLOCK=908;
  protected static const int WORDS=18;
+ protected bool loadoutPage;
+ protected static const int LOADOUTS=910;
+ protected static const int SAVE_SLOT=911;
+ protected static const int LOAD_SLOT=914;
  protected int bookPage=-1, detailEntry=-1, ammoPage;
  protected ref array<int> ammoChoices={};
  protected int lastCard=-1, lastPress;
@@ -715,7 +720,7 @@ class OK_Panel
 
  bool ShowingInfo()
  {
-  return detailEntry>=0 || bookPage>=0;
+  return loadoutPage || detailEntry>=0 || bookPage>=0;
  }
 
  void CancelClick()
@@ -790,9 +795,41 @@ class OK_Panel
   Line("Scroll or use PgUp / PgDn      |      Esc or right-click to return",240,855,940,21,MUTED,false,false,true);
  }
 
+ protected void DrawLoadouts(OK_Kit kit)
+ {
+  Line("LOADOUTS",34,30,600,33,PAPER,true);
+  Button(1196,23,190,BACK,"Back");
+  Line("Save what you are wearing and carrying. Load replaces your gear, including mission items.",35,86,1332,23,MUTED);
+  Line("SLOT",48,148,200,18,MUTED,true);
+  Line("EQUIPMENT",282,148,640,18,MUTED,true);
+  for (int i=0;i<=OK_Loadouts.UNDO;i++)
+  {
+   int y=188+i*142;
+   string description,status;
+   bool ready=kit.loadouts.Describe(i,description,status);
+   Box(34,y,1352,125,TILE);
+   string slot="Loadout "+(i+1).ToString();
+   if (i==OK_Loadouts.UNDO) slot="Before last load";
+   Line(slot,50,y+43,212,24,PAPER,true);
+   Line(description,282,y+22,628,23,PAPER,true,false,false,36,1);
+   int tint=MUTED;
+   if (ready) tint=GREEN;
+   Line(status,282,y+64,628,20,tint,false,false,false,36,1);
+   string action="Load";
+   if (i==OK_Loadouts.UNDO) action="Undo";
+   else Button(954,y+35,186,SAVE_SLOT+i,"Save current");
+   if (ready) Button(1164,y+35,196,LOAD_SLOT+i,action,true);
+  }
+  Line("Use the same mods in each scenario. A new game keeps its starting gear until you choose Load.",36,770,1340,21,MUTED);
+  Box(0,824,1420,104,0xF2080A09);
+  if (kit.messageTime>0) Line(kit.message,34,857,1346,23,GREEN,true);
+  else Line("Esc or right-click to return",34,857,900,22,MUTED);
+ }
+
  protected void DrawInfo(OK_Kit kit)
  {
   OK_Stock list=kit.stock;
+  if (loadoutPage) {DrawLoadouts(kit);return;}
   if (bookPage>=0) {DrawBook(list.guide);return;}
   int entry=detailEntry;
   string one,two,extra;
@@ -842,7 +879,7 @@ class OK_Panel
    if (list.categories[entry]==12) note="Use Orders after placement to command friendly soldiers.";
    else if (list.kinds[entry]==0) note="Enter adds this to your inventory. If it is full, the kit looks for a nearby drop point.";
    if (list.categories[entry]==1) note="There is no matching loose round in your active catalog.";
-   if (list.items[entry].Contains("/DemoBlock_M112.et")) note="Follow the placement hint in the game. Drop nearby leaves the item loose.";
+   if (list.items[entry].Contains("/DemoBlock_M112.et")) note="Follow the placement hint in the game. Use Overhead view for a loose block.";
    Line(note,62,594,1280,23,PAPER);
    if (list.items[entry].Contains("/DemoBlock_M112.et"))
    {
@@ -868,7 +905,15 @@ class OK_Panel
  void InfoAction(OK_Kit kit,int action)
  {
   kit.messageTime=0;
-  if (action==BOOK) bookPage=0;
+  if (loadoutPage)
+  {
+   if (action==BACK) {loadoutPage=false;Draw(kit);}
+   else if (action>=SAVE_SLOT && action<LOAD_SLOT) kit.loadouts.Store(kit,action-SAVE_SLOT);
+   else if (action>=LOAD_SLOT && action<=LOAD_SLOT+OK_Loadouts.UNDO) kit.loadouts.Restore(kit,action-LOAD_SLOT);
+   return;
+  }
+  if (action==LOADOUTS) loadoutPage=true;
+  else if (action==BOOK) bookPage=0;
   else if (action==BACK)
   {
    if (bookPage>=0) bookPage=-1;
@@ -892,11 +937,11 @@ class OK_Panel
    return;
   }
   else if (action==FLIGHT && bookPage<0 && detailEntry>=0) kit.flight.Toggle();
-  else if (action==TAKE && bookPage<0 && detailEntry>=0) {kit.Spawn(false);return;}
+  else if (action==TAKE && bookPage<0 && detailEntry>=0) {kit.Spawn();return;}
   else if (action==AMMO && bookPage<0 && ammoChoices.IsIndexValid(ammoPage))
   {
    int entry=ammoChoices[ammoPage];
-   kit.Give(kit.stock.items[entry],kit.stock.labels[entry],false);
+   kit.Give(kit.stock.items[entry],kit.stock.labels[entry]);
    return;
   }
   else return;
@@ -1005,7 +1050,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.39     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.40     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);
@@ -1071,6 +1116,8 @@ class OK_Panel
   if (kit.tab==1) TeamPage(kit);
   if (kit.tab==2) OrdersPage(kit);
   Box(0,850,1420,78,0xF2080A09);
+  Tile(824,865,264,49,LOADOUTS,HOT);
+  Line("Loadouts",834,871,244,22,PAPER,true,false,true);
   string caption = "Select an entry";
   bool gear = false;
   if (count > 0)
@@ -1080,18 +1127,12 @@ class OK_Panel
    if (OK_Kit.UnsafeLoadout(list.items[item]))
    {
     Line(caption,33,872,610,24,PAPER,true);
-    Line("Requires Omega Sight   /   Restart with the kit launcher",675,872,715,23,ACCENT,true,true);
+    Line("Requires Omega Sight",1098,872,287,22,ACCENT,true,true);
     return;
    }
    gear = list.kinds[item] == 0;
    Tile(613,865,201,49,76,HOT);
    Line("Overhead view",618,871,191,22,GREEN,true,false,true);
-   if (gear)
-   {
-    Tile(824,865,264,49,74,HOT);
-    Line("TAB    Drop nearby",852,871,224,22,PAPER,true);
-   }
-   else Line("Nearest clear spot",828,871,255,21,MUTED,true,false,true);
    string action = "ENTER    Auto place";
    if (gear) action = kit.delivery.Action(kit,list.items[item]);
    Tile(1098,865,287,49,75,ACCENT);
@@ -1149,7 +1190,7 @@ class OK_Panel
   int card=-1;
   if (action>=200 && action<=208 && !dragging) card=action-200;
   if (inspect || wheel!=0 || (click && card<0)) CancelClick();
-  if (click && action==BOOK) {InfoAction(kit,BOOK);return;}
+  if (click && (action==BOOK || action==LOADOUTS)) {InfoAction(kit,action);return;}
   if (card>=0 && (inspect || click))
   {
    list.selected=list.first+card;
@@ -1163,7 +1204,7 @@ class OK_Panel
    else if (entry==lastCard && System.GetTickCount(lastPress)<=425 && Math.AbsFloat(x-lastX)<=12 && Math.AbsFloat(y-lastY)<=12)
    {
     CancelClick();
-    kit.Spawn(false);
+    kit.Spawn();
     return;
    }
    else
@@ -1257,7 +1298,7 @@ class OK_Panel
   }
   if (action==70) {kit.Close(); return;}
   if (action==76 && !list.matches.IsEmpty()) {kit.placement.Begin(kit,list.matches[list.selected],true);return;}
-  if (action==74 || action==75) {kit.Spawn(action==74); return;}
+  if (action==75) {kit.Spawn(); return;}
   if ((action>=636 && action<636+OK_HeadLock.RATE_COUNT) || OK_HeadLock.IsChoice(action) || (action>=81 && action<=88) || action<=29 || (action>=60 && action<=66) || (action>=90 && action<=99)) {kit.Command(action); return;}
   if ((action>=30 && action<=33) || action==46)
   {

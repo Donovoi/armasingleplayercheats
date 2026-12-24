@@ -245,8 +245,8 @@ class OK_Stock
   return sections[groups[entry]];
  }
 
- // Sort by nominal diameter, then case length, then cartridge name.
- // Keep the original labels (including gauge and inch designations).
+ // Group cartridges before comparing diameter. A 9x19 pistol round
+ // belongs below a 7.62x51 rifle round, while 9x39 is intermediate.
  protected string CalibreKey(string value)
  {
   if (value.IsEmpty()) return "";
@@ -263,7 +263,12 @@ class OK_Stock
   int length=0;
   int separator=value.IndexOf("x");
   if (separator>=0 && separator+1<value.Length()) length=value.ToInt(0,separator+1);
-  return diameter.ToString(6)+" "+length.ToString(4)+" "+value;
+  string tier="3"; // Full-size rifle rounds, including .338 Norma Magnum
+  if (value==".50 AE") tier="1"; // Pistol cartridge with the same bore as .50 BMG
+  else if (diameter>=12700) tier="4"; // Heavy ammunition, shells and launchers
+  else if (length>0 && length<=30) tier="1";
+  else if (length>30 && length<50) tier="2";
+  return tier+" "+diameter.ToString(6)+" "+length.ToString(4)+" "+value;
  }
 
  protected void BuildOrder()

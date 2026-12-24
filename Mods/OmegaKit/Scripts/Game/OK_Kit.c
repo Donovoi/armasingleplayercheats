@@ -66,6 +66,7 @@ class OK_Kit
  ref OK_Pace pace=new OK_Pace();
  ref OK_Disposable disposable=new OK_Disposable();
  ref OK_Carry carry=new OK_Carry();
+ ref OK_Loadouts loadouts=new OK_Loadouts();
  ref OK_Delivery delivery=new OK_Delivery();
  ref OK_BagFill batch=new OK_BagFill();
  ref OK_Support team = new OK_Support();
@@ -700,7 +701,7 @@ class OK_Kit
     ResourceName prefab = mag.GetOwner().GetPrefabData().GetPrefabName();
     if (!prefab.IsEmpty() && mag.GetOwner() != mgr.GetCurrentWeapon().GetOwner())
     {
-     Give(prefab, "Matching magazine", false);
+     Give(prefab, "Matching magazine");
      return;
     }
    }
@@ -708,20 +709,20 @@ class OK_Kit
   Notice("Hold a weapon with a loaded magazine first");
  }
 
- void Spawn(bool floor)
+ void Spawn()
  {
   if (stock.matches.IsEmpty()) return;
   int entry = stock.matches[stock.selected];
   if (UnsafeLoadout(stock.items[entry])) {Notice("Load Omega Sight before using the Javelin");return;}
-  if (floor || stock.kinds[entry] > 0)
+  if (stock.kinds[entry] > 0)
   {
    placement.Begin(this,entry,false);
    return;
   }
-  Give(stock.items[entry], stock.labels[entry], floor);
+  Give(stock.items[entry], stock.labels[entry]);
  }
 
- void Give(ResourceName name, string label, bool floor)
+ void Give(ResourceName name, string label)
  {
   if (spawnDelay > 0 || RplSession.Mode() != RplMode.None || Replication.IsRunning()) return;
   if (!player || player != GetGame().GetPlayerController().GetControlledEntity()) return;
@@ -734,21 +735,8 @@ class OK_Kit
    return;
   }
   if (!OK_Packs.Permitted(player,name)) {Notice("Content unavailable    /    Check DLC ownership");return;}
-  if (!floor)
-  {
-   InventoryStorageManagerComponent bag = player.GetCharacterController().GetInventoryStorageManager();
-   if (bag && delivery.IsPack(name))
-   {
-    delivery.Equip(this,bag,resource,name,label);
-    return;
-   }
-   if (bag && delivery.Add(bag,name,label)) return;
-  }
-  int entry=-1;
-  if (stock) entry=stock.items.Find(name);
-  if (entry<0) {Notice("No room in inventory");return;}
-  spawnDelay=0;
-  placement.Begin(this,entry,false);
+  InventoryStorageManagerComponent bag=player.GetCharacterController().GetInventoryStorageManager();
+  delivery.Give(this,bag,resource,name,label);
  }
 
  void ~OK_Kit()

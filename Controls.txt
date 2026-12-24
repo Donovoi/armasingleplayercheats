@@ -1,4 +1,4 @@
-OMEGA KIT 3.39    /    Arma Reforger for Windows
+OMEGA KIT 3.40    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -79,7 +79,8 @@ Click Name, Type, Calibre or Pack above the pictures. Click the active
 option again to reverse the order. Default restores the original order.
 Your choice carries across categories and searches in this session.
 Type groups weapons by gun class and people by role. Calibre sorts
-weapons and ammunition by size. Items without a size come last.
+pistol, intermediate, rifle and heavy rounds separately. Within each
+group it uses diameter, then case length. Unknown sizes always come last.
 
 Hover or select a card to see its name and summary at the bottom of F8.
 Right-click for details and ammunition.
@@ -89,14 +90,20 @@ Double-click a card to do the same thing as Enter.
 
 On foot, use Enter or double-click to equip a backpack. Swap pack leaves
 your old bag and all its contents in Vicinity. Take what you need before
-walking away. Tab drops a separate pack nearby.
+walking away. If gear won't fit, check Vicinity. Overhead view lets you
+pick a place for a loose item.
+
+On foot, open F8 > Loadouts and choose Save current in one of three slots.
+Turn on Bottomless pack before loading oversized kits.
+Load replaces your equipment, including mission items. Use Undo for the
+previous kit. Loadouts need the same active mods in each scenario.
 
 Equip a backpack and enable Team > Bottomless pack. Select Weapons,
 Attachments or another category. For all portable items, select All.
 The button between Previous and Next includes every page. Search or
 browse a pack to narrow it down. Click once to start and use Stop to end
 early. The kit adds one of each item missing from the backpack. It skips
-unavailable items and never drops the extras nearby. Large batches can
+unavailable items and places overflow in Vicinity. Large batches can
 slow Arma and increase save size. Opening inventory pauses the batch.
 
 Search F35 or select Aircraft to find the ACM and Driftusy fighters.
@@ -240,7 +247,6 @@ Equip or refresh carried M112. Stand close and aim at a flat section
 of the cabinet. If the block is red, move away from dials or raised
 parts. Use the game's place control when the hint says Ready.
 Speed boosts and aiming aids pause while the item is in your hands.
-Drop nearby only moves the item to the ground.
 
 Scroll with the wheel or drag the orange scrollbar. Previous and Next
 move the selection one page. Type a name to search the entire catalog.
@@ -254,7 +260,6 @@ Click Clear to reset the search. Click any field control to use it.
   Up / Down           Select the previous / next entry
   Page Up / Down      Move the selection nine entries
   Enter               Add gear to your bag or place a world object
-  Tab                 Drop gear in front of you or place a world object
   Esc / Insert / F8   Close the kit
 
 If gear cannot fit, the kit looks for a clear spot nearby. Auto place
@@ -313,8 +318,8 @@ TEAM
   Movement speed     Use minus and plus beside Me, My faction or Enemies.
                      Choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x.
                      Reset all speeds returns everyone to Normal.
-                     Boosts cover stairs. All boosted speeds use the fast
-                     ladder animation when climbing or descending.
+                     Boosts cover stairs and walking through a scope.
+                     All boosts use the fast ladder animation up or down.
                      Boosts extend movement on foot. Obstacles, uneven
                      ground and low frame rates can limit actual speed.
                      Save first. At 16x you may skip a mission trigger.
@@ -406,7 +411,7 @@ Armour    Cover me or Hold mark calls or redirects one crewed M1A1
 SAM       Deploy here or at mark for a simulated 2 km interceptor.
           WCS adds a launcher operator. Otherwise a spotter directs it.
 Artillery 81 mm mortar fires 4 HE rounds at 75 m or farther.
-          82 mm barrage fires 9 HE rounds at 125 m or farther.
+          82 mm barrage fires 9 HE rounds with no minimum distance.
           Smoke screen fires 3 rounds at 35 m or farther.
 
 The off-map battery fires at a fixed point. Watch for friendlies.
@@ -506,11 +511,11 @@ pages. Disable all clears them. Undo bulk restores the previous choices.
 Presets shows how many mods you have for each set. Pick one and
 restart Arma. Counts assume the full pack library.
 
-  Max          144   Includes WCS vehicles and RHS.
-  Creatures    141   Adds COC creatures. Drops Commotio and Aethyr.
-  B-2 bomber   136   Keeps the F-35B. Drops WCS SpaceCore vehicles.
-  Redline      130   All Classic mods plus 23 more. Includes UH-60.
-  Classic      107   Original set with normal movement.
+  Max          143   Includes WCS vehicles and RHS.
+  Creatures    140   Adds COC creatures. Drops Commotio and Aethyr.
+  B-2 bomber   135   Keeps the F-35B. Drops WCS SpaceCore vehicles.
+  Redline      129   All Classic mods plus 23 more. Includes UH-60.
+  Classic      106   Original set with normal movement.
 
 All four expanded sets include tripping, camera shake and restricted
 third-person view. Switch off unwanted mods individually and restart.
@@ -569,7 +574,6 @@ the selectable Workshop packs and their IDs.
 
 ACM F-35B requires ACM Strike Package and ACM Flight CORE.
 Omega Barrett adds weapon controls for both Barrett M82 versions.
-Player boosts pause while aiming down sights and resume afterward.
 
 RHS PATROL-IR helmet thermal
   N lowers or raises the monocular. Wait for the image to settle.

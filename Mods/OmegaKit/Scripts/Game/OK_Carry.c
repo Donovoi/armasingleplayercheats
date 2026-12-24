@@ -69,20 +69,36 @@ class OK_Carry
  }
 }
 
-// A batch owns a snapshot of the filtered catalogue. Only the original
-// backpack can receive it. Never fall back to equipping or dropping gear.
+// Keep the actual engine receipt. An item removed from the pack by the
+// player or a mod must not be duplicated by a retry or a nearby drop.
+class OK_BagReceipt : ScriptedInventoryOperationCallback
+{
+ ResourceName prefab;
+ IEntity granted;
+ bool nearby;
+
+ override protected void OnComplete()
+ {
+  RplComponent component=RplComponent.Cast(Replication.FindItem(GetItem()));
+  if (component) granted=component.GetEntity();
+ }
+}
+
+// Only try storage on the pack the player chose. Settle and retry first,
+// then put remaining permitted items nearby one at a time.
 class OK_BagFill
 {
- protected ref array<ResourceName> pending={};
+ protected ref array<ref OK_BagReceipt> pending={};
  protected BaseInventoryStorageComponent destination;
  protected int cursor,failed;
  protected ref array<string> existing={};
- protected ref array<ResourceName> retry={};
+ protected ref array<OK_BagReceipt> retry={};
  protected float settle;
  protected int retryIndex=-1;
+ protected bool dropping;
  protected static bool registeringAmmo;
 
- static bool IsRegisteringAmmo() {return registeringAmmo;}
+ static bool IsRegisteringAmmo() {return registeringAmmo || OK_Loadouts.Packing(null);}
 
  bool Active() {return !pending.IsEmpty();}
 
@@ -93,6 +109,7 @@ class OK_BagFill
   cursor=0;
   retry.Clear();
   retryIndex=-1;
+  dropping=false;
   settle=0;
   existing.Clear();
   failed=0;
@@ -130,7 +147,9 @@ class OK_BagFill
    if (OK_Kit.UnsafeLoadout(prefab)) {failed++;continue;}
    string id=PrefabKey(prefab);
    if (!seen.Insert(id)) {existing.Insert(id);continue;}
-   pending.Insert(prefab);
+   OK_BagReceipt receipt=new OK_BagReceipt();
+   receipt.prefab=prefab;
+   pending.Insert(receipt);
   }
   if (!Active()) {Finish(kit);return;}
   kit.messageTime=0;
@@ -160,6 +179,7 @@ class OK_BagFill
 
  string Progress()
  {
+  if (dropping) return string.Format("Stop    /    Placing nearby %1 of %2",retryIndex,retry.Count());
   if (retryIndex>=0) return string.Format("Stop    /    Rechecking %1 of %2",retryIndex,retry.Count());
   return string.Format("Stop    /    Packing %1 of %2",cursor,pending.Count());
  }
@@ -168,17 +188,22 @@ class OK_BagFill
  {
   // A successful spawn request does not guarantee a stored item.
   int added=0;
+  int nearby=0;
   int alreadyPacked=0;
   if (destination)
   {
    set<string> received=new set<string>();
    ReadContents(received);
-   for (int i=0;i<cursor;i++) if (received.Contains(PrefabKey(pending[i]))) added++;
+   for (int i=0;i<cursor;i++)
+   {
+    if (received.Contains(PrefabKey(pending[i].prefab))) added++;
+    else if (pending[i].nearby) nearby++;
+   }
    // Some addons withdraw items after the initial storage callback.
    foreach (string key : existing) if (received.Contains(key)) alreadyPacked++;
   }
-  failed+=cursor-added+existing.Count()-alreadyPacked;
-  string result=string.Format("%1    /    %2 added    /    %3 already there    /    %4 skipped",reason,added,alreadyPacked,failed);
+  failed+=cursor-added-nearby+existing.Count()-alreadyPacked;
+  string result=string.Format("%1 / %2 added / %3 already there / %4 nearby / %5 skipped",reason,added,alreadyPacked,nearby,failed);
   Clear();
   kit.Notice(result);
  }
@@ -192,31 +217,43 @@ class OK_BagFill
   if (!manager) {Finish(kit,"Stopped");return;}
   // Give storage a chance to settle, then retry only entries which
   // were actually absent. Some packs need a tick between insertions.
-  if (cursor==pending.Count() && (retryIndex<0 || retryIndex==retry.Count()))
+  if (dropping)
+  {
+   settle-=dt;
+   if (settle>0) return;
+  }
+  else if (cursor==pending.Count() && (retryIndex<0 || retryIndex==retry.Count()))
   {
    settle+=dt;
    float delay=0.35;
    if (pending.Count()>150 && retryIndex>=0) delay=1.5;
    if (settle<delay) return;
-   if (retryIndex>=0) {Finish(kit);return;}
+   dropping=retryIndex>=0;
+   retry.Clear();
    set<string> received=new set<string>();
    ReadContents(received);
-   foreach (ResourceName key : pending) if (!received.Contains(PrefabKey(key))) retry.Insert(key);
+   foreach (OK_BagReceipt request : pending)
+    if (!received.Contains(PrefabKey(request.prefab))) retry.Insert(request);
    if (retry.IsEmpty()) {Finish(kit);return;}
    retryIndex=0;
    settle=0;
   }
   if (retryIndex>=0)
   {
-   Insert(manager,retry[retryIndex]);
+   Insert(kit,manager,retry[retryIndex]);
    retryIndex++;
+   if (dropping)
+   {
+    if (retryIndex==retry.Count()) {Finish(kit);return;}
+    settle=0.10;
+   }
   }
   else
   {
    int start=System.GetTickCount();
    for (int i=0;i<3 && cursor<pending.Count();i++)
    {
-    Insert(manager,pending[cursor]);
+    Insert(kit,manager,pending[cursor]);
     cursor++;
     if (System.GetTickCount(start)>=4) break;
    }
@@ -224,19 +261,33 @@ class OK_BagFill
   if (kit.open) kit.panel.UpdateBatch(this);
  }
 
- protected void Insert(InventoryStorageManagerComponent manager,ResourceName name)
+ protected void Insert(OK_Kit kit,InventoryStorageManagerComponent manager,OK_BagReceipt request)
  {
+  if (request.granted)
+  {
+   // The same entity may now be equipped, in another container or already loose.
+   InventoryItemComponent item=InventoryItemComponent.Cast(request.granted.FindComponent(InventoryItemComponent));
+   if (dropping && item && !item.GetParentSlot() && !request.granted.GetParent())
+    request.nearby=vector.Distance(kit.player.GetOrigin(),request.granted.GetOrigin())<3;
+   return;
+  }
+  ResourceName name=request.prefab;
   Resource resource=Resource.Load(name);
-  if (!resource || !resource.IsValid()) return;
+  if (!resource || !resource.IsValid() || !resource.GetResource()) return;
   IEntityComponentSource component=SCR_BaseContainerTools.FindComponentSource(resource,InventoryItemComponent);
   bool enabled;
   if (!component || !component.Get("Enabled",enabled) || !enabled) return;
   ResourceName resolved=resource.GetResource().GetResourceName();
-  if (resolved.IsEmpty() || !OK_Packs.Permitted(manager.GetOwner(),resolved)) return;
+  if (resolved.IsEmpty() || OK_Kit.UnsafeLoadout(resolved) || !OK_Packs.Permitted(manager.GetOwner(),resolved)) return;
   SCR_UniversalInventoryStorageComponent bag=SCR_UniversalInventoryStorageComponent.Cast(destination);
   registeringAmmo=true;
-  if (bag) bag.OK_InsertBatch(manager,resolved);
-  else if (manager.CanInsertResourceInStorage(resolved,destination)) manager.TrySpawnPrefabToStorage(resolved,destination);
+  if (dropping)
+  {
+   request.granted=OK_Delivery.CreateNearby(kit.player,resource);
+   request.nearby=OK_Delivery.Ground(kit.player,request.granted);
+  }
+  else if (bag) bag.OK_InsertBatch(manager,resolved,request);
+  else if (manager.CanInsertResourceInStorage(resolved,destination)) manager.TrySpawnPrefabToStorage(resolved,destination,cb:request);
   registeringAmmo=false;
  }
 }
@@ -263,23 +314,25 @@ modded class SCR_UniversalInventoryStorageComponent
 {
  protected ResourceName m_OK_Inserting;
 
- bool OK_InsertBatch(InventoryStorageManagerComponent manager,ResourceName name)
+ bool OK_InsertBatch(InventoryStorageManagerComponent manager,ResourceName name,InventoryOperationCallback receipt)
  {
   if (RplSession.Mode()!=RplMode.None || Replication.IsRunning() || manager!=GetHierarchyManager()) return false;
   m_OK_Inserting=name;
-  bool ok=manager.CanInsertResourceInStorage(name,this) && manager.TrySpawnPrefabToStorage(name,this);
+  bool ok=manager.CanInsertResourceInStorage(name,this) && manager.TrySpawnPrefabToStorage(name,this,cb:receipt);
   m_OK_Inserting="";
   return ok;
  }
 
  override bool CanStoreResource(ResourceName resourceName,int slotID)
  {
+  if (OK_Loadouts.Packing(GetOwner())) return true;
   if (!m_OK_Inserting.IsEmpty() && resourceName==m_OK_Inserting) return true;
   return super.CanStoreResource(resourceName,slotID);
  }
 
  override bool CanStoreItem(IEntity item,int slotID)
  {
+  if (OK_Loadouts.Packing(GetOwner())) return true;
   if (!m_OK_Inserting.IsEmpty() && item && item.GetPrefabData() && item.GetPrefabData().GetPrefabName()==m_OK_Inserting) return true;
   return super.CanStoreItem(item,slotID);
  }
@@ -477,22 +530,25 @@ class OK_Disposable
  }
 }
 
-// TrySpawnPrefabToStorage can acknowledge a request without attaching an
-// item. Compare real inventory instances after the engine settles.
+// Spawn one real item and follow that instance through insertion. If the
+// engine refuses it, the same item can stay in Vicinity without a clone.
 class OK_Delivery
 {
- protected ref array<IEntity> before={};
- protected string expected,label;
+ protected IEntity pending;
+ protected string label;
  protected float wait;
  protected ResourceName cached;
- protected bool wearable;
+ protected bool wearable,pack,swap;
+
+ bool Active() {return wait>0;}
 
  void Clear()
  {
-  before.Clear();
-  expected="";
+  pending=null;
   label="";
   wait=0;
+  pack=false;
+  swap=false;
  }
 
  bool IsPack(ResourceName name)
@@ -515,68 +571,84 @@ class OK_Delivery
   return "ENTER    Equip pack";
  }
 
- void Equip(OK_Kit kit,InventoryStorageManagerComponent bag,Resource model,ResourceName name,string title)
+ static IEntity CreateNearby(ChimeraCharacter ch,Resource model)
  {
+  EntitySpawnParams p=new EntitySpawnParams();
+  p.TransformMode=ETransformMode.WORLD;
+  p.Transform[3]=ch.GetOrigin()+ch.GetTransformAxis(2)*0.9+"0 0.45 0";
+  return GetGame().SpawnEntityPrefab(model,ch.GetWorld(),p);
+ }
+
+ static bool Ground(ChimeraCharacter ch,IEntity obj)
+ {
+  if (!obj || obj.GetParent()) return false;
+  InventoryItemComponent item=InventoryItemComponent.Cast(obj.FindComponent(InventoryItemComponent));
+  if (!item || item.GetParentSlot()) return false;
+  item.PlaceOnGround(ch);
+  return obj && !obj.GetParent() && item && !item.GetParentSlot();
+ }
+
+ void Give(OK_Kit kit,InventoryStorageManagerComponent bag,Resource model,ResourceName name,string title)
+ {
+  if (!kit.Local() || Active() || !model || !model.IsValid() || !model.GetResource()) return;
   ChimeraCharacter ch=kit.player;
-  if (kit.batch.Active()) {kit.Notice("Stop packing before changing bags");return;}
-  if (ch.IsInVehicle()) {kit.Notice("Step outside to change backpacks");return;}
-  EquipedLoadoutStorageComponent outfit=EquipedLoadoutStorageComponent.Cast(ch.FindComponent(EquipedLoadoutStorageComponent));
-  LoadoutSlotInfo slot;
-  if (outfit) slot=outfit.GetSlotFromArea(LoadoutBackpackArea);
-  if (!slot) {kit.Notice("No backpack slot    /    TAB to drop nearby");return;}
-  IEntity old=OK_Carry.Backpack(ch);
+  ResourceName resolved=model.GetResource().GetResourceName();
+  if (resolved.IsEmpty() || OK_Kit.UnsafeLoadout(resolved) || !OK_Packs.Permitted(ch,resolved))
+  {
+   kit.Notice("Item unavailable    /    "+title);
+   return;
+  }
+  pack=IsPack(name);
+  IEntity old;
+  if (pack) old=OK_Carry.Backpack(ch);
   if (old && old.GetPrefabData() && OK_BagFill.PrefabKey(old.GetPrefabData().GetPrefabName())==OK_BagFill.PrefabKey(name))
   {
    kit.Notice("Already equipped    /    "+title);
    return;
   }
-  EntitySpawnParams p=new EntitySpawnParams();
-  p.TransformMode=ETransformMode.WORLD;
-  p.Transform[3]=ch.GetOrigin()+ch.GetTransformAxis(2)*0.9+"0 0.22 0";
-  IEntity fresh=GetGame().SpawnEntityPrefab(model,ch.GetWorld(),p);
-  if (!fresh) {kit.Notice("Could not create backpack");return;}
-  // Keep the previous bag intact. Never recreate its contents as consumables.
-  kit.field.ClearSupply();
-  kit.carry.Release();
-  if (!old) bag.TryInsertItemInStorage(fresh,outfit,slot.GetID());
-  else if (bag.CanReplaceItem(fresh,outfit,slot.GetID())) bag.TryReplaceItem(fresh,outfit,slot.GetID());
-  kit.carry.Update(ch,1);
-  if (OK_Carry.Backpack(ch)!=fresh) {kit.Notice("Pack not equipped    /    Check Vicinity");return;}
-  if (old) kit.Notice("Equipped    /    Old bag and contents in Vicinity");
-  else kit.Notice("Equipped    /    "+title);
- }
-
- bool Add(InventoryStorageManagerComponent bag,ResourceName name,string title)
- {
-  Clear();
-  if (!bag.CanInsertResource(name)) return false;
-  bag.GetItems(before);
-  if (!bag.TrySpawnPrefabToStorage(name)) {Clear();return false;}
-  expected=OK_BagFill.PrefabKey(name);
+  pending=CreateNearby(ch,model);
+  if (!pending) {kit.Notice("Could not create item    /    "+title);return;}
   label=title;
   wait=0.18;
-  return true;
+  if (!bag) return;
+  if (!pack)
+  {
+   if (bag.CanInsertItem(pending)) bag.TryInsertItem(pending);
+   return;
+  }
+  if (kit.batch.Active() || ch.IsInVehicle()) return;
+  EquipedLoadoutStorageComponent outfit=EquipedLoadoutStorageComponent.Cast(ch.FindComponent(EquipedLoadoutStorageComponent));
+  if (!outfit) return;
+  LoadoutSlotInfo slot=outfit.GetSlotFromArea(LoadoutBackpackArea);
+  if (!slot || (old && !bag.CanReplaceItem(pending,outfit,slot.GetID()))) return;
+  // Never recreate contents from the old pack as consumed items.
+  kit.field.ClearSupply();
+  kit.carry.Release();
+  if (!old) bag.TryInsertItemInStorage(pending,outfit,slot.GetID());
+  else swap=bag.TryReplaceItem(pending,outfit,slot.GetID());
+  kit.carry.Update(ch,1);
  }
 
  void Update(OK_Kit kit,float dt)
  {
-  if (expected.IsEmpty()) return;
+  if (!Active()) return;
+  if (!kit.Local()) {Clear();return;}
   wait-=dt;
   if (wait>0) return;
-  InventoryStorageManagerComponent bag=kit.player.GetCharacterController().GetInventoryStorageManager();
-  array<IEntity> now={};
-  if (bag) bag.GetItems(now);
-  bool delivered;
-  foreach (IEntity obj : now)
+  ChimeraCharacter ch=kit.player;
+  InventoryStorageManagerComponent bag=ch.GetCharacterController().GetInventoryStorageManager();
+  InventoryItemComponent item;
+  BaseInventoryStorageComponent store;
+  if (pending) item=InventoryItemComponent.Cast(pending.FindComponent(InventoryItemComponent));
+  if (item && item.GetParentSlot()) store=item.GetParentSlot().GetStorage();
+  if (pending && pack && OK_Carry.Backpack(ch)==pending)
   {
-   if (!obj || !obj.GetPrefabData() || OK_BagFill.PrefabKey(obj.GetPrefabData().GetPrefabName())!=expected || before.Contains(obj)) continue;
-   InventoryItemComponent item=InventoryItemComponent.Cast(obj.FindComponent(InventoryItemComponent));
-   if (!item || !item.GetParentSlot()) continue;
-   BaseInventoryStorageComponent store=item.GetParentSlot().GetStorage();
-   if (store && store.GetHierarchyManager()==bag) {delivered=true;break;}
+   if (swap) kit.Notice("Equipped    /    Old bag and contents in Vicinity");
+   else kit.Notice("Equipped    /    "+label);
   }
-  if (delivered) kit.Notice("In inventory   /   "+label);
-  else kit.Notice("Not added    /    TAB to drop nearby");
+  else if (bag && store && store.GetHierarchyManager()==bag) kit.Notice("In inventory    /    "+label);
+  else if (Ground(ch,pending)) kit.Notice("Placed nearby    /    "+label);
+  else kit.Notice("Could not verify delivery    /    "+label);
   Clear();
  }
 }

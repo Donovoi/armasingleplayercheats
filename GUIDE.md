@@ -65,11 +65,11 @@ A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow
 | --- | --- |
 | Browse 2,209 base entries | Click a category, then a picture. Up to 4,811 entries with all 35 Workshop packs and Rally. Use the mouse wheel, drag the scrollbar or press Page Up / Down. |
 | Find something | Type words in any order, including spaces. Try `team fire US` or `M-16 4x20`. Backspace edits and Delete clears. |
-| Sort the grid | Click **Name**, **Type**, **Calibre** or **Pack** above the cards. Click the same option again to reverse it. **Default** restores the original order. Sorting keeps the current search or pack filter and returns to the first page. |
+| Sort the grid | Click **Name**, **Type**, **Calibre** or **Pack** above the cards. Click the same option again to reverse it. **Default** restores the original order. Calibre groups pistol, intermediate, rifle and heavy rounds. Within a group it compares diameter then case length. Unknown sizes stay last. |
 | Inspect an item | Hover or select to see the name and summary at the bottom of F8. Right-click for details. Click **Acronyms** for the glossary. Esc or right-click returns to your search. |
 | Fill a backpack | Equip a backpack and enable **Team → Bottomless pack**. Pick a category, **All**, a pack or a search. Click the bulk button between **Previous** and **Next** to start immediately. Click **Stop** to keep just what has been added so far. |
 | Find ammunition | Right-click the weapon. Browse linked rounds with the arrows or wheel and click **Add this ammo**. |
-| Give or place | Double-click or press Enter. This adds gear to inventory or automatically places a world object. Tab places the selection on the ground. Click **Overhead view** to pick a location. |
+| Give or place | Double-click or press Enter. This adds gear to inventory or automatically places a world object. Check **Vicinity** for overflow. Click **Overhead view** to pick a location. |
 | Protect, refill ammunition, restore stamina | F1, F2 and F3 in the kit |
 | Heal or add a matching magazine | F4 and F5 in the kit |
 | Remember position and return | F6 saves one position. F7 returns on the same map. |
@@ -172,7 +172,7 @@ For a sharper image, start with **100% render scale** at native resolution. If t
 
 ### Mission item placement
 
-In **Destroy the BARS electronics**, equip the mission M112 from your inventory. To equip it or restart the preview, press **F8**, search for **M112**, right-click **DemoBlock M112** and select **Equip or refresh carried M112**. Stand close and aim at a clear part of the cabinet. Shift away from dials or raised fittings if the block turns red. Use the game's placement control when the prompt says **Ready**. The kit suspends movement boosts, aim lock and weapon adjustments while you hold a placeable item. It reconnects a missing preview and reports when the surface is out of reach. The mission still validates placement. The catalog's **Drop nearby** action only drops equipment.
+In **Destroy the BARS electronics**, equip the mission M112 from your inventory. To equip it or restart the preview, press **F8**, search for **M112**, right-click **DemoBlock M112** and select **Equip or refresh carried M112**. Stand close and aim at a clear part of the cabinet. Shift away from dials or raised fittings if the block turns red. Use the game's placement control when the prompt says **Ready**. The kit suspends movement boosts, aim lock and weapon adjustments while you hold a placeable item. It reconnects a missing preview and reports when the surface is out of reach. The mission still validates placement.
 
 ### Placing objects
 
@@ -186,19 +186,23 @@ For a top-down view, select an entry and click **Overhead view**. Pan with **WAS
 
 **Faction ammo** includes you, friendly infantry and vehicle magazines. Compatible rocket pods receive their default rockets. **Ammo** refills an empty RPG-7 directly when its projectile slot allows it. Other reloadable launchers request a normal reload. The two RHS RPG-7 variants retain their optics and use Reforger's PG-7VL with its native impact effect and minimum travel distance. Single-use launchers get time to discard normally. If a spent launcher stays equipped, the kit requests a drop. With unlimited supplies enabled and free space, one replacement goes to inventory. The WCS Javelin has separate refill support.
 
+**F8 → Loadouts** has three slots in your Omega profile. On foot, choose **Save current** to write your equipped gear, attachments and inventory to a slot. **Load** requires the same active add-ons in any scenario. It replaces current gear, including mission items. **Undo** restores the equipment from before the last load. No slot loads automatically. Turn **Bottomless pack** on before restoring an oversized backpack.
+
+The kit uses Reforger's Arsenal storage format. Ammo counts, hotkeys and items in custom Workshop storage may differ. The kit checks saved items before loading and attempts to restore the previous equipment if a swap fails.
+
 **Infinite items** learns your revised inventory after you close the inventory screen. Items moved to the vicinity or another container while it is open stay removed.
 
-For a wearable backpack, **Enter** or double-click equips it on foot. **Swap pack** leaves the previous bag with its contents in **Vicinity**. Take any items you need before leaving. Choosing the same pack again keeps the one you are wearing. **Tab** places a separate pack nearby. Other single-item requests report success after the kit finds a newly attached item in your inventory.
+For a wearable backpack, **Enter** or double-click equips it on foot. **Swap pack** leaves the previous bag with its contents in **Vicinity**. Take any items you need before leaving. Choosing the same pack again keeps the one you are wearing. If the new pack cannot be equipped, check **Vicinity**. Use **Overhead view** to place a loose item yourself.
 
 **Bottomless pack** reduces the weight and space used by contents of your equipped backpack. Single-item transfers still use normal fit checks. Lighten the load before disabling this option or removing the pack.
 
-**Add all to bag** takes one of each portable item from every page of the current results. **Weapons** includes the loaded gun variants, **Attachments** includes the available sights and other parts, and **All** covers every inventory category. The button shows the eligible count before checking the bag. Existing copies in the backpack are skipped. The batch leaves equipped gear alone and never places vehicles, characters, structures or failed items on the ground.
+**Add all to bag** takes one of each portable item from every page of the current results. **Weapons** includes the loaded gun variants, **Attachments** includes the available sights and other parts, and **All** covers every inventory category. The button shows the eligible count before checking the bag. Existing copies in the backpack are skipped. The batch retries missing items and places permitted overflow nearby. It skips unavailable gear and excludes world objects.
 
-The batch keeps its original list while you browse. Progress pauses in the regular inventory screen. Removing or changing the backpack or disabling Bottomless pack stops the batch. Large collections can slow gameplay and increase save size. Use a narrower search for a smaller batch. The completion message shows items added, already present and skipped.
+The batch keeps its original list while you browse. Progress pauses in the regular inventory screen. Removing or changing the backpack or disabling Bottomless pack stops the batch. Large collections can slow gameplay and increase save size. Use a narrower search for a smaller batch. The completion message shows items added, already present, placed nearby and skipped.
 
 **Walk speed keys** work on foot with your weapon lowered. Tap **+** (the **=** key) or **-** on the number row or use the numeric keypad. Each press changes only **Me** by one step. Check the notice near the bottom of the screen. The keys pause for sights, raised weapons, item use, vehicles, menus and the map.
 
-**Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts run on the fixed simulation tick. The player returns to normal speed while aiming down sights, changing items and using placement previews. The boost returns automatically. The kit checks each stair tread for clearance. All boosted settings use the game’s fast ladder animation in both directions, so ladder speed is capped at the native fast climb. Aim lock keeps movement aligned with the view while preserving strafe and reverse inputs. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
+**Movement speed** changes how fast you, other soldiers on your side and enemies move on foot. Use minus or plus to choose Stop, 25%, 50%, 75%, Normal, 2x, 4x or 16x. **Reset all speeds** returns all three groups to Normal. Boosts run on the fixed simulation tick. Boosts pause during sight transitions, item changes and placement previews. They resume while walking with the scope up. The kit checks each stair tread for clearance. All boosted settings use the game’s fast ladder animation in both directions, so ladder speed is capped at the native fast climb. Aim lock keeps movement aligned with the view while preserving strafe and reverse inputs. Obstacles, slopes, low frame rates and AI pathfinding can reduce the actual speed. Save before using 16x near mission triggers.
 
 **AI combat skill** uses the game’s combat skill setting for each faction. In **F8 → Team**, use the arrows to choose a faction, then adjust it with minus and plus. The six levels are Beginner, Rookie, Regular, Veteran, Expert and Maximum. **Mission** restores the soldiers’ original ratings. **Reset all AI skills** clears all overrides, including other saved faction choices. The settings follow faction keys across sessions and also apply to newly spawned soldiers. The player is excluded. This setting does not replace mission orders or AI pathfinding.
 
@@ -244,7 +248,7 @@ Open **F8 → Orders → Ground support**. Select **Choose on map** and click a 
 | --- | --- |
 | Armour | **Cover me** or **Hold mark** calls one crewed vehicle. Use the same controls to redirect it. US crews prefer the M1A1, FIA and USSR crews prefer the T-72A. Without those packs the crew uses the LAV-25 or BTR-70. Terrain and AI pathfinding affect arrival. |
 | SAM | **Deploy here** or **Deploy at mark** sets up one air-defence post with a 2 km radius. It uses a simulated interceptor against hostile crewed aircraft. WCS Armaments supplies a launcher operator. The fallback uses a spotter. |
-| Artillery | **81 mm mortar** fires four HE rounds from at least 75 m away. **82 mm barrage** fires nine from at least 125 m. **Smoke screen** fires three smoke rounds from at least 35 m. The off-map battery uses game shells at a fixed point. |
+| Artillery | **81 mm mortar** fires four HE rounds from at least 75 m away. **82 mm barrage** fires nine with no minimum range and continues even if you approach the mark. **Smoke screen** fires three smoke rounds from at least 35 m. The off-map battery uses game shells at a fixed point. |
 
 Check the area for friendlies before firing. **Cease fire** stops pending rounds. Shells already in flight still land. **Recall all ground support** also withdraws the SAM post and armour. A vehicle carrying a passenger stays in the world.
 
@@ -315,11 +319,11 @@ Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles.
 
 | Preset | Full library | Choose it for |
 | --- | ---: | --- |
-| Max | 144 | Includes WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
-| Creatures | 141 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
-| B-2 bomber | 136 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
-| Redline | 130 | All 107 Classic mods plus 23 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
-| Classic | 107 | The previous Everon preset, without the new gameplay changes |
+| Max | 143 | Includes WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
+| Creatures | 140 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
+| B-2 bomber | 135 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
+| Redline | 129 | All 106 Classic mods plus 23 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
+| Classic | 106 | The previous Everon preset, without the new gameplay changes |
 
 **Disable Building** is excluded even when an old profile still lists it. All four expanded presets include **Third Person Vehicle Only**, **Clumsy Characters**, extra damage and camera shake. Disable those rows if you want third person on foot or standard movement and effects. Loading a scenario pack makes it available in Scenarios. It does not run every mission at once.
 
@@ -458,7 +462,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.39.zip
+python tools/build.py --zip Omega-Kit-3.40.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

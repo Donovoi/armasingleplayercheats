@@ -57,7 +57,7 @@ class OK_Artillery
  protected bool Safe(OK_Kit kit)
  {
   // Horizontal distance also protects a player moving downhill or in a vehicle.
-  return vector.DistanceXZ(kit.player.GetOrigin(),centre)>=minimum;
+  return minimum<=0 || vector.DistanceXZ(kit.player.GetOrigin(),centre)>=minimum;
  }
 
  protected void Begin(OK_Kit kit,vector mark,int type)
@@ -86,7 +86,7 @@ class OK_Artillery
    case BATTERY:
     shell="{98EC9C526AFBA282}Prefabs/Weapons/Ammo/Ammo_Shell_82mm_HE_O832DU.et";
     label="82 mm HE";
-    rounds=9; minimum=125; wait=6;
+    rounds=9; minimum=0; wait=6;
     break;
    case SCREEN:
     shell="{F7807293E94D3C88}Prefabs/Weapons/Ammo/Ammo_Shell_81mm_Smoke_M819.et";
@@ -96,8 +96,11 @@ class OK_Artillery
    default: return;
   }
   if (!Safe(kit)) {kit.Notice(string.Format("Too close   /   Mark at least %1 m away",Math.Round(minimum)));return;}
-  vector direction=centre-kit.player.GetOrigin();
-  across=Vector(direction[2],0,-direction[0]).Normalized();
+  if (type==SCREEN)
+  {
+   vector direction=centre-kit.player.GetOrigin();
+   across=Vector(direction[2],0,-direction[0]).Normalized();
+  }
   mode=type;
   fired=0;
   world=groundWorld;

@@ -116,6 +116,23 @@ modded class SCR_ChimeraCharacter
   }
  }
 
+ bool OK_HoldScope()
+ {
+  return m_OKStride && m_OKStride.localPlayer && m_OKStride.IsScopedStride() && RplSession.Mode()==RplMode.None && !Replication.IsRunning();
+ }
+
+ void OK_SightChange()
+ {
+  if (m_OKStride && m_OKStride.localPlayer && RplSession.Mode()==RplMode.None && !Replication.IsRunning())
+   m_OKStride.SightChange();
+ }
+
+ void OK_ApplyLadderInput()
+ {
+  if (m_OKStride && RplSession.Mode()==RplMode.None && !Replication.IsRunning())
+   m_OKStride.Climb();
+ }
+
  override void EOnFixedFrame(IEntity owner,float timeSlice)
  {
   super.EOnFixedFrame(owner,timeSlice);
@@ -129,6 +146,37 @@ modded class SCR_ChimeraCharacter
  }
 }
 
+// Player controls can replace the movement request after the fixed tick.
+// Reapply only the active ladder command, after native input is collected.
+modded class SCR_CharacterControllerComponent
+{
+ protected bool m_OKRequestedSight;
+
+ override void OnPrepareControls(IEntity owner,ActionManager am,float dt,bool player)
+ {
+  // Detect press and release before a position correction can swallow
+  // the sight command. Leave toggle and hold semantics to the game.
+  if (player && am)
+  {
+   bool held=am.GetActionValue("CharacterWeaponADSHold")>0.01 || am.GetActionValue("CharacterWeaponADS")>0.01;
+   if (held!=m_OKRequestedSight)
+   {
+    m_OKRequestedSight=held;
+    SCR_ChimeraCharacter ch=SCR_ChimeraCharacter.Cast(owner);
+    if (ch) ch.OK_SightChange();
+   }
+  }
+  super.OnPrepareControls(owner,am,dt,player);
+ }
+
+ protected override void OnApplyControls(IEntity owner,float timeSlice)
+ {
+  super.OnApplyControls(owner,timeSlice);
+  SCR_ChimeraCharacter ch=SCR_ChimeraCharacter.Cast(owner);
+  if (ch) ch.OK_ApplyLadderInput();
+ }
+}
+
 // A single correction before each fixed simulation step. Moving from the
 // render loop creates competing positions when several frames share a tick.
 // Work from the physics transform, never the interpolated render transform.
@@ -138,7 +186,9 @@ class OK_Stride : Managed
  SCR_ChimeraCharacter unit;
  int factor;
  bool localPlayer;
- protected float sightBlend;
+ protected float sightBlend,scopeSpeed,scopeCoast;
+ protected bool sighted;
+ protected CameraHandlerComponent camera;
  vector extraVelocity;
  protected vector last;
  protected bool ready;
@@ -164,7 +214,7 @@ class OK_Stride : Managed
  protected float RequestedSpeed(CharacterControllerComponent cc,CharacterAnimationComponent anim,vector input)
  {
   float request=cc.GetMovementSpeed();
-  if (request<=0 || input.LengthSq()<0.0001) {movingSpeed=0;return 0;}
+  if (request<=0 || input.LengthSq()<0.0001) {movingSpeed=0;scopeSpeed=0;return 0;}
   input.Normalize();
   int mode=EMovementType.WALK;
   if (request>1.01) mode=EMovementType.RUN;
@@ -176,30 +226,60 @@ class OK_Stride : Managed
   if (speed>0 || mode!=lastMode) movingSpeed=speed;
   lastMode=mode;
   speed=movingSpeed;
+  // The graph reports the unscoped run cap with optics up. Sample
+  // horizontal motion before the first correction clears the animation.
+  // A start from rest needs a lower bound until the first full stride.
+  if (sighted && mode==EMovementType.RUN && speed>0)
+  {
+   if (scopeSpeed<=0) scopeSpeed=Math.Clamp(anim.PhysicsGetLocalVelocityXZ().Length(),speed*0.55,speed);
+   speed=Math.Min(speed,scopeSpeed);
+  }
+  else scopeSpeed=0;
   if (request<1) speed*=request;
   return Math.Clamp(speed,0,10);
  }
 
  // The ladder command owns the position and end transitions. Select the
  // fast up/down animation in the stock player graph without moving the body.
- protected bool Climb()
+ bool Climb()
  {
+  if (!unit) return false;
   CharacterAnimationComponent anim=unit.GetAnimationComponent();
   if (!anim || !anim.GetCommandHandler() || !anim.GetCommandHandler().GetCommandLadder()) return false;
   ready=false;
-  if (!anim.PhysicsIsLinked()) return true;
+  movingSpeed=0;
   CharacterControllerComponent cc=unit.GetCharacterController();
-  vector input=cc.GetMovementInput();
-  if (Math.AbsFloat(input[2])>0.1 && !cc.GetDisableMovementControls())
+  if (!cc || cc.GetLifeState()!=ECharacterLifeState.ALIVE || cc.GetDisableMovementControls()) return true;
+  CharacterInputContext ctx=cc.GetInputContext();
+  float speed;
+  vector input;
+  if (ctx) ctx.GetMovement(speed,input);
+  if (!ctx || speed<=0 || Math.AbsFloat(input[2])<0.01)
+  {
+   speed=cc.GetMovementSpeed();
+   input=cc.GetMovementInput();
+  }
+  if (speed>0 && Math.AbsFloat(input[2])>=0.01)
   {
    cc.SetMovement(3,input);
-   if (cc.GetInputContext()) cc.GetInputContext().SetMovement(3,input);
+   if (ctx) ctx.SetMovement(3,input);
   }
   return true;
  }
 
+ bool IsScopedStride()
+ {
+  return sighted && sightBlend<=0 && ready && (movingSpeed>0 || scopeCoast>0);
+ }
+
+ void SightChange()
+ {
+  sightBlend=Math.Max(sightBlend,0.34);
+ }
+
  void Advance(float dt)
  {
+  scopeCoast=Math.Max(0,scopeCoast-dt);
   bool justMoved=extraVelocity.LengthSq()>0;
   extraVelocity=vector.Zero;
   if (unit && unit.GetCharacterController() && dt>0 && dt<=0.15 && Climb()) return;
@@ -210,12 +290,11 @@ class OK_Stride : Managed
   }
   CharacterControllerComponent cc=unit.GetCharacterController();
   CharacterAnimationComponent anim=unit.GetAnimationComponent();
-  // SetOrigin resets movement inertia and can restart the sight animation.
-  // Respect the player's ADS request before the camera has begun to blend.
-  // Keep native footwork through the exit blend, then sample a fresh step.
+  // Suspend corrections on the edges of ADS, never for the whole hold.
+  // Camera blending alone can cycle during a sustained scoped stride.
   if (localPlayer)
   {
-   if (cc.IsChangingItem() || cc.IsUsingItem() || OK_Placeable.Held(unit))
+   if (cc.IsChangingItem() || cc.IsUsingItem() || cc.GetIsWeaponDeployed() || OK_Placeable.Held(unit))
    {
     movingSpeed=0;
     ready=false;
@@ -223,11 +302,20 @@ class OK_Stride : Managed
    }
    InputManager inputManager=GetGame().GetInputManager();
    bool pressed=inputManager && (inputManager.GetActionTriggered("CharacterWeaponADS") || inputManager.GetActionTriggered("CharacterWeaponADSHold") || inputManager.GetActionTriggered("MouseRight"));
-   if (pressed || cc.GetWeaponADSInput() || cc.IsWeaponADS() || anim.IsWeaponADSTag() || (cc.GetInputContext() && cc.GetInputContext().IsWeaponADS()))
-    sightBlend=Math.Clamp(cc.GetADSTime(),0.12,1.0);
-   if (sightBlend>0)
+   // A position update briefly clears the animation tag. Preserve
+   // the ongoing request without forcing ADS or relatching on release.
+   bool ads=cc.IsWeaponADS() || anim.IsWeaponADSTag() || (sighted && cc.GetWeaponADSInput());
+   bool request=cc.GetWeaponADSInput() || (cc.GetInputContext() && cc.GetInputContext().IsWeaponADS());
+   if (sighted!=ads)
    {
-    sightBlend-=dt;
+    sighted=ads;
+    scopeSpeed=0;
+    sightBlend=Math.Max(sightBlend,Math.Clamp(cc.GetADSTime(),0.12,1.0));
+   }
+   if (!camera) camera=CameraHandlerComponent.Cast(unit.FindComponent(CameraHandlerComponent));
+   sightBlend=Math.Max(0,sightBlend-dt);
+   if (sightBlend>0 || (!sighted && (pressed || request)) || (!sighted && camera && camera.IsCameraBlending()))
+   {
     movingSpeed=0;
     ready=false;
     return;
@@ -278,12 +366,12 @@ class OK_Stride : Managed
   ground.LayerMask=body.LayerMask;
   // Sample each tread, even at 16x. A long diagonal sweep used to hit
   // the next riser before the feet could catch up with the stairs.
-  int steps=Math.Ceil(distance/0.24);
-  vector stride=dir*(distance/steps);
+  float stepSize=0.24;
   vector pos=origin;
-  for (int i=0;i<steps;i++)
+  while (distance>0.0001)
   {
-   vector dest=pos+stride;
+   float stride=Math.Min(stepSize,distance);
+   vector dest=pos+dir*stride;
    ground.Start=dest+"0 0.44 0";
    ground.End=dest-"0 0.55 0";
    float floor=world.TraceMove(ground,IgnoreGear);
@@ -302,8 +390,20 @@ class OK_Stride : Managed
    float clearance=0.36*(1.0/ground.TraceNorm[1]-1.0);
    if (ground.TraceNorm[1]<0.93) clearance+=0.095;
    dest[1]=ground.Start[1]-span*floor+clearance;
+   // Do not repeatedly snap a settled scope to the ground over tiny
+   // differences between the character capsule and the ray on flat ground.
+   if (sighted && ground.TraceNorm[1]>0.999 && Math.AbsFloat(dest[1]-origin[1])<0.035)
+    dest[1]=origin[1];
    float rise=dest[1]-pos[1];
-   if (rise>0.38 || rise< -0.36 || (inAir && rise< -0.25)) break;
+   if (rise>0.38 || rise< -0.36 || (inAir && rise< -0.25))
+   {
+    // At the first or last tread a single probe can include both a riser
+    // and the change in capsule clearance. Retry in shorter pieces rather
+    // than increasing the permitted height of an individual step.
+    if (stride<=0.06) break;
+    stepSize=stride*0.5;
+    continue;
+   }
    // Sweep overhead on the upward part of the step, then across it.
    // Ignore the foot-height riser only, keeping walls and railings solid.
    vector high=pos;
@@ -318,10 +418,48 @@ class OK_Stride : Managed
    body.End=dest;
    if (world.TraceMove(body,IgnoreGear)<1) break;
    pos=dest;
+   distance-=stride;
   }
   if (pos==origin) return;
+  // Let focus settle when movement stops with the sight still up.
+  if (sighted) scopeCoast=0.25;
   unit.SetOrigin(pos);
   last=pos;
   extraVelocity=(last-origin)/dt;
+ }
+}
+
+// A fixed-step move can clear ADS input while the sight is still active.
+// Preserve the native focus through that gap, including picture-in-picture.
+modded class SCR_CharacterCameraHandlerComponent
+{
+ protected bool OK_ScopedMotion()
+ {
+  SCR_ChimeraCharacter ch=SCR_ChimeraCharacter.Cast(m_OwnerCharacter);
+  if (!ch || !ch.OK_HoldScope() || ch.IsInVehicle() || !m_ControllerComponent) return false;
+  return m_ControllerComponent.GetLifeState()==ECharacterLifeState.ALIVE && !m_ControllerComponent.IsReloading() && !m_ControllerComponent.IsFreeLookEnabled();
+ }
+
+ override int CameraSelector()
+ {
+  int view=super.CameraSelector();
+  if ((view==CharacterCameraSet.CHARACTERCAMERA_1ST || view==CharacterCameraSet.CHARACTERCAMERA_1ST_READY) && OK_ScopedMotion() && m_ControllerComponent.GetWeaponADSInput())
+   return CharacterCameraSet.CHARACTERCAMERA_ADS;
+  return view;
+ }
+
+ override void OnBeforeCameraUpdate(float pDt,bool pIsKeyframe)
+ {
+  float focus=m_fFocusValue;
+  float progress=m_fADSProgress;
+  float autoFocus=m_fAutoFocusProgress;
+  super.OnBeforeCameraUpdate(pDt,pIsKeyframe);
+  if (OK_ScopedMotion() && !m_ControllerComponent.GetDisableViewControls())
+  {
+   m_fFocusValue=Math.Max(focus,m_fFocusValue);
+   m_fADSProgress=Math.Max(progress,m_fADSProgress);
+   m_fAutoFocusProgress=Math.Max(autoFocus,m_fAutoFocusProgress);
+   SetFocusMode(m_fFocusValue);
+  }
  }
 }
