@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Omega Kit 3.37 - Arma Reforger
+title Omega Kit 3.38 - Arma Reforger
 set "STEAMROOT=%ProgramFiles(x86)%\Steam"
 set "GAME=%STEAMROOT%\steamapps\common\Arma Reforger"
 set "MODS=%~dp0Mods"
@@ -12,32 +12,17 @@ set "CHECK="
 set "RECOVERY="
 set "OMEGA_FILTER="
 set "USE_TESTED="
-set "TESTED=%~dp0Workshop\OmegaSets337.txt"
+set "TESTED=%~dp0Workshop\OmegaSets338.txt"
+rem A double-click goes straight to the Arma menu with the saved selection.
+rem Dry runs use the same argument handling and never launch Steam or the game.
 if /I "%~1"=="--check" (
   set "CHECK=1"
-  if "%~2"=="2" set "PATROL=1"
-  if "%~2"=="3" set "ATLAS=1"
-  if "%~2"=="4" set "RECOVERY=1"
-  if "%~2"=="5" set "OMEGA_FILTER=G"
-  if "%~2"=="6" set "OMEGA_FILTER=A"
-  goto selected
+  shift /1
 )
-echo.
-echo   Choices 1 to 3 load your saved mods.
-echo   1   Arma menu - Conflict, Combat Ops and campaign
-echo   2   Skywatch - Everon air patrol in the F-35B
-echo   3   Atlas - playable Earth map in Arma with the F-35B
-echo   4   Recover - Omega Kit only. Keep saved mod choices.
-echo   5   Gear - items and vehicles only for stuck map loads
-echo   6   Arland - expanded mod selection for Conflict
-echo.
-choice /C 123456 /N /T 7 /D 1 /M "Press 1 to 6. Normal launch in 7 seconds. "
-if errorlevel 6 if not errorlevel 7 set "OMEGA_FILTER=A"
-if errorlevel 5 if not errorlevel 6 set "OMEGA_FILTER=G"
-if errorlevel 4 if not errorlevel 5 set "RECOVERY=1"
-if errorlevel 3 if not errorlevel 4 set "ATLAS=1"
-if errorlevel 2 if not errorlevel 3 set "PATROL=1"
-:selected
+if /I "%~1"=="--skywatch" set "PATROL=1"
+if /I "%~1"=="--atlas" set "ATLAS=1"
+if /I "%~1"=="--recover" set "RECOVERY=1"
+if /I "%~1"=="--gear" set "OMEGA_FILTER=G"
 if defined ATLAS set "PATROL=1"
 if defined OMEGA_FILTER (
   if not exist "%TESTED%" goto problem
@@ -105,20 +90,11 @@ if not defined CHECK if not exist "%WORKSHOP%" if exist "%~dp0Workshop\OmegaWork
 rem The packaged preset is versioned separately from the user's saved choices.
 if not defined CHECK if exist "%TESTED%" (
   if not exist "%SAVES%\profile\" mkdir "%SAVES%\profile"
-  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets337.txt" >nul
+  copy /Y /B "%TESTED%" "%SAVES%\profile\OmegaSets338.txt" >nul
 )
 if defined RECOVERY goto mounted
-if exist "%CHOICES%" if exist "%TESTED%" if /I not "%~3"=="all" call :conflicts
-if defined USE_TESTED if not defined OMEGA_FILTER if not defined CHECK (
-  echo.
-  if "%USE_TESTED%"=="COPY" echo   Both Copy Paste mods register the same project.
-  if "%USE_TESTED%"=="BOMBER" echo   ACM B-2 conflicts with WCS SpaceCore. Use the B-2 preset for the bomber.
-  if "%USE_TESTED%"=="LIMIT" echo   This selection is larger than the tested maximum.
-  echo   T loads the Max subset of your choices. A tries all and can fail to start.
-  echo   Your saved choices stay unchanged. F8 Mods has alternate presets.
-  choice /C TA /N /T 7 /D T /M "Press T or A. Max subset in 7 seconds. "
-  if errorlevel 2 if not errorlevel 3 set "USE_TESTED="
-)
+if exist "%CHOICES%" if exist "%TESTED%" if /I not "%~1"=="--try-all" call :conflicts
+if defined USE_TESTED if not defined CHECK echo Conflicting packs held for this session. See F8 Mods for details.
 if defined BASE_SELECTION goto scan
 if defined PATROL goto scan
 if not exist "%WORKSHOP%" goto mounted
@@ -157,7 +133,6 @@ if defined ATLAS echo Loading Atlas. Choose Start speed run or fly manually.
 if defined PATROL if not defined ATLAS echo Loading Skywatch. Choose Fly route on the briefing screen.
 if defined RECOVERY echo Open a fresh solo scenario. Use F8 Mods to change your selection, then relaunch.
 if defined OMEGA_FILTER echo F8 Mods shows packs held for this session. Your saved selection stays intact.
-if "%OMEGA_FILTER%"=="A" echo Choose Scenarios, Conflict - Arland, then resume your save.
 if not defined PATROL if not defined RECOVERY echo Choose a solo scenario. Press F8 for the kit and F9 for the map.
 start "Arma Reforger" /D "%GAME%" "%GAME%\ArmaReforgerSteam.exe" -profile "%SAVES%" -backendLocalStorage -addonsDir "%MODS%" -addons %LOAD% %EXTRA%
 if errorlevel 1 goto problem
@@ -256,7 +231,7 @@ for /f "tokens=1,2 delims==" %%A in ('powershell.exe -NoLogo -NoProfile -NonInte
   " if (![IO.Directory]::Exists($root)) {continue};" ^
   " foreach ($dir in Get-ChildItem -LiteralPath $root -Directory) {" ^
   "  if ($dir.Name -cnotmatch '_([A-F0-9]{16})$' -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {continue};" ^
-  "  $id=$Matches[1]; if ($id -in '6B2AD6725E657A37','A392BDBB82E3211F') {continue}; if ($installed.ContainsKey($id)) {$installed[$id]=$false; continue}; $installed[$id]=$false;" ^
+  "  $id=$Matches[1]; if ($id -in '6B2AD6725E657A37','A392BDBB82E3211F','6AEB2761B0E507BD') {continue}; if ($installed.ContainsKey($id)) {$installed[$id]=$false; continue}; $installed[$id]=$false;" ^
   "  try {" ^
   "   $projects=@(Get-ChildItem -LiteralPath $dir.FullName -File -Force -Filter '*.gproj');" ^
   "   if ($projects.Count -ne 1 -or $projects[0].Extension -ne '.gproj' -or $projects[0].Length -gt 1048576) {continue};" ^

@@ -61,6 +61,12 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.38 Direct launch
+
+Double-clicking the launcher uses the saved selection immediately. Known conflicts use the Max subset automatically. The [preset table](Workshop/OmegaSets338.txt) and Workshop catalog omit MMHs Realistic Trees. The launcher and F8 also exclude it from older profiles.
+
+The default startup list matched the 137 mods and load order from the earlier Arland tests. An isolated Steam 1.9.0.42 client restored the copied Arland savepoint, returned control to the soldier and shut down normally. F8 reported 137 ready, zero held, zero pending and 5,268 items. The missing particle class errors were absent. All four original savepoints matched their backups.
+
 ## 3.37 Arland mod isolation
 
 The Steam 1.9.0.42 client ran offline in a separate desktop with a fresh profile per trial. Each restore used a copy of the same Conflict Arland savepoint. A pass required the original savepoint, a controlled soldier, a responsive script callback and normal exit. A stall means the log stopped at `Wait for preloading data` for over 35 seconds. The audit and kit dependencies are excluded from mod counts.
@@ -75,7 +81,7 @@ The Steam 1.9.0.42 client ran offline in a separate desktop with a fresh profile
 | B-2 without MMHs Realistic Trees and More Damage | 136 | 1 | 0 |
 | B-2 without MMHs Realistic Trees | 137 | 4 | 0 |
 
-The 38 consist of the 35 held B-2 choices also in Classic, plus Dead Everon, COP Charg and COP Worthy Islands to keep their dependencies together. The two groups cover all 71 held choices. The [membership table](Workshop/OmegaSets337.txt) marks Gear with **G** and expanded Arland with **A**. Both filters keep saved choices intact.
+The 38 consist of the 35 held B-2 choices also in Classic, plus Dead Everon, COP Charg and COP Worthy Islands to keep their dependencies together. The two groups cover all 71 held choices. The [membership table](https://github.com/Donovoi/armasingleplayercheats/blob/ae1268509f7bb2d48cb9f2dc0acf52bf240e9086/Workshop/OmegaSets337.txt) marks Gear with **G** and expanded Arland with **A**. Both filters keep saved choices intact.
 
 Holding only MMHs Realistic Trees reduced logged `GetResourceObject` calls before the world preload from 835 to 44 and removed 613 `SCR_ParticleSpawnable` class errors. More Damage still produced one `m_fRegenerationDelay` warning. KunarProvince still logged missing menu art. These are repeatable differences. The underlying freeze is intermittent and the logs do not prove a unique cause. Earlier Everon stalls occurred without the particle errors.
 
@@ -85,7 +91,7 @@ Option **6** also loaded a fresh Arland world. The B-2 restore reported 137 read
 
 On Windows Steam 1.9.0.42 the 138-mod B-2 session stopped at `Wait for preloading data` while resuming a save. The same stall also occurred with a fresh world. The log did not identify a single failing add-on. Reducing the worker counts did not reliably prevent the stall. No worker overrides ship with the kit.
 
-Launcher option **5** intersects the saved selection with packs marked **G** in the [membership table](Workshop/OmegaSets337.txt). Build checks cover the base catalog, every Workshop item source, AI helicopter support and their dependencies. The existing WCS and B-2 exclusions still apply. Option **1** uses the full saved list.
+Launcher option **5** intersects the saved selection with packs marked **G** in the [membership table](https://github.com/Donovoi/armasingleplayercheats/blob/ae1268509f7bb2d48cb9f2dc0acf52bf240e9086/Workshop/OmegaSets337.txt). Build checks cover the base catalog, every Workshop item source, AI helicopter support and their dependencies. The existing WCS and B-2 exclusions still apply. Option **1** uses the full saved list.
 
 Three isolated Steam client runs resumed the same copied Arland savepoint with the reduced selection. Each reached a controlled soldier at the saved position. Preload took 3.4, 6.1 and 9.9 seconds, excluding later initialization. The last run used the option 5 command line and reported 67 ready, 71 held, zero pending and 5,268 F8 entries, matching the full selection’s item count. The diagnostic executable raised an allocation assertion on copied saves. Only the regular Steam client runs count as successful restores. Saves that rely on held packs need separate testing.
 
@@ -93,7 +99,7 @@ Three isolated Steam client runs resumed the same copied Arland savepoint with t
 
 The Steam 1.9.0.42 Conflict Arland crash log identified `ULET_Down` at `ULET_Lethality.c:77`. USASOC Lethality 1.0.0 calls the character damage manager from this delayed hit handler. The log also warns of a variable name conflict. It does not establish which interaction caused the access violation.
 
-The launcher and F8 exclude USASOC Lethality and MI-26 W.I.P, including from older profiles. The [current presets](Workshop/OmegaSets337.txt) contain 146 Max, 143 Creatures, 138 B-2 bomber, 132 Redline and 107 Classic choices. The launcher tests cover all five, old selections, explicit load-all and a mod depending on an excluded ID.
+The launcher and F8 exclude USASOC Lethality and MI-26 W.I.P, including from older profiles. The [3.37 presets](https://github.com/Donovoi/armasingleplayercheats/blob/ae1268509f7bb2d48cb9f2dc0acf52bf240e9086/Workshop/OmegaSets337.txt) contain 146 Max, 143 Creatures, 138 B-2 bomber, 132 Redline and 107 Classic choices. The launcher tests cover all five, old selections, explicit load-all and a mod depending on an excluded ID.
 
 In a fresh offline Conflict Arland session the diagnostic build loaded the B-2 selection with 138 enabled and zero pending. With rapid fire and direct assist enabled, seven M855 projectile events were recorded. Three successive opposing riflemen each went from full health to dead before the fallback damage check. The session exited normally. Undo restored the one valid mod from a three-entry test snapshot containing both excluded IDs. This run used a US rifleman and a disposable save. The original weapon and optic were not confirmed. One earlier diagnostic launch stalled at world preload before player control.
 
@@ -258,7 +264,7 @@ Scripted solo tests ran in the Windows diagnostic client on Everon in a separate
 
 ## 3.24 checks
 
-1. Run the Windows launcher test in tools/test_launcher.py. Use Play Omega Kit.cmd --check 1, --check 2 and --check 3 to inspect the real mounted list without starting Steam or the game. All three choices should include saved, installed Workshop packs. Choices 2 and 3 require ACM and Omega Flight. Only 3 adds Atlas. Recheck the selection file for changes.
+1. Run the Windows launcher test in tools/test_launcher.py. Use `"Play Omega Kit.cmd" --check`, `--check --skywatch` and `--check --atlas` to inspect the real mounted list without starting Steam or the game. All three choices should include saved, installed Workshop packs. Choices 2 and 3 require ACM and Omega Flight. Only 3 adds Atlas. Recheck the selection file for changes.
 2. Open Combat Ops Everon in solo mode. With all trial packs installed and selected, the stock catalog should show 36 visible packs including Rally, 4,811 items and zero pending. Switch off one active pack and turn it back on to check that no relaunch is requested. To test a pending load, start without a pack, then select it. Quit the game completely, launch through Skywatch, return to the menu and open Combat Ops Everon again.
 3. Start Atlas. Check the Pacific flight line, F9 chart, route and in-game coordinates. Select Start speed run. Wait for forward flight and the eastbound climb. Confirm that the terrain is visible looking down in the helmet. Check that the date line advances the pass count and that braking returns control and restores view distance. A change made by the player during the run should take precedence.
 4. In the aircraft, pan right about 34 degrees with the mouse. Check that the white cross responds immediately, the amber cross starts left and catches up, and the remaining time counts down. Confirm LIMIT aft of the yaw stop. Check that an off-screen camera is indicated at the edge, also at high zoom. Press Delete to clear the mark and restore 1× forward view.
@@ -268,7 +274,7 @@ Diagnostic results on Reforger 1.9.0.42 used isolated profiles and scripted inpu
 
 ## 3.22 checks
 
-1. Start with an empty optional pack list and repeat with all packs selected. Press 2 at the launcher. Check that it requests Omega Kit, ACM F-35B and Omega Flight, leaves the selection file unchanged and reports a missing dependency before starting Reforger. On a normal launch, the default remains 1. Starting an unrelated solo scenario with ACM enabled must leave Skywatch inactive.
+1. Start with an empty optional pack list and repeat with all packs selected. Run `"Play Omega Kit.cmd" --skywatch`. Check that it requests Omega Kit, ACM F-35B and Omega Flight, leaves the selection file unchanged and reports a missing dependency before starting Reforger. A normal launch opens the Arma menu directly. Starting an unrelated solo scenario with ACM enabled must leave Skywatch inactive.
 2. Check for the custom mission title and a seated pilot on the northern apron. Confirm that the briefing shows five legs, zero elapsed time and zero visuals. Check for a tanker, crew, repair truck and parked Huey beside the apron. Check the four survey locations for roofs, trees, water or object intersections.
 3. Select Fly route from a cold start. Watch the engine start and the vertical departure. Use F9 to check the complete route, return with F8, and confirm that the route continues without a designation. F5 or steering should allow manual flight. Setting a custom F9 orbit must stop automatic leg changes until Fly route is selected again.
 4. Survey each scene without opening the helmet and check that ordinary passes count. Repeat with Look at site. Confirm that the site stays centered as the aircraft turns, gives a visual after one second of clear view and counts only once. Test zoom, pan, exit and returning to normal flight. Confirm the existing F10 mark is preserved if Look at site is blocked.
@@ -597,9 +603,9 @@ All 33 Workshop packs loaded together and the non-Rally catalog contained 4,739 
 
 ## 3.23 flight and globe checks
 
-Use **2** in the launcher and choose **Fly route**. When the F-35B is moving forward, open F8 to check the X-15 and Earth switches. Take over with F5 and hold Left Shift to full power. Confirm the climb, global track and heat display. Check that leaving a local map at altitude continues the track without adding a teleport. Use Z, then wait for manual control. Repeat at 100% with Earth on. Above 30 km the heat meter should stop rising. Switch Earth off to restore the ordinary heat limit. X-15 off must give the regular throttle range after recovery.
+Run `"Play Omega Kit.cmd" --skywatch` and choose **Fly route**. When the F-35B is moving forward, open F8 to check the X-15 and Earth switches. Take over with F5 and hold Left Shift to full power. Confirm the climb, global track and heat display. Check that leaving a local map at altitude continues the track without adding a teleport. Use Z, then wait for manual control. Repeat at 100% with Earth on. Above 30 km the heat meter should stop rising. Switch Earth off to restore the ordinary heat limit. X-15 off must give the regular throttle range after recovery.
 
-Use **3** with and without a recorded file. Check the replay timeline, custom departures, steering, pause, zoom, chase view, KML and 1× to 256× controls. A developer with Node.js, Playwright and a WebGL 2 Chromium browser can run `node tools/test_earth.cjs` from the repository. Set `CHROME_PATH` to a local browser executable if needed. An optional first argument selects an extracted `Earth/index.html`. The viewer itself works offline without these test dependencies.
+Run `"Play Omega Kit.cmd" --atlas` with and without a recorded file. Check the replay timeline, custom departures, steering, pause, zoom, chase view, KML and 1× to 256× controls. A developer with Node.js, Playwright and a WebGL 2 Chromium browser can run `node tools/test_earth.cjs` from the repository. Set `CHROME_PATH` to a local browser executable if needed. An optional first argument selects an extracted `Earth/index.html`. The viewer itself works offline without these test dependencies.
 
 ### Observations on Windows, Reforger 1.9.0.42
 

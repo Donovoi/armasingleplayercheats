@@ -1,4 +1,4 @@
-OMEGA KIT 3.37    /    Arma Reforger for Windows
+OMEGA KIT 3.38    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -7,20 +7,9 @@ START PLAYING
    folder if you downloaded a ZIP. Keep Mods beside Play Omega Kit.cmd.
 2. Double-click Play Omega Kit.cmd. It starts Steam if needed. If your
    library is elsewhere, set GAME near the top of the launcher.
-3. Press 3 for Atlas, 2 for Skywatch or 1 for the Arma menu.
-   Choices 1 to 3 load the optional mods you selected in F8.
-   Press 4 to recover from a startup error. Only Omega Kit loads.
-   Open a fresh solo scenario and turn off the last pack in F8 > Mods.
-   Quit and relaunch normally before opening a modded save.
-   Press 6 for the expanded Conflict - Arland selection.
-   Press 5 for Gear mode if a stock map freezes while loading.
-   For Conflict - Arland, resume from Scenarios. F8 > Mods shows
-   Held for mods skipped this session. Press 1 next launch to restore
-   the full selection. Use 1 for saves that need held mods.
-   For Bacon Robots with RHS, try the Max preset.
-   For Combat Ops Everon, press 1 and open it from Scenarios.
-   After seven seconds the launcher selects 1 automatically.
-   For the campaign, choose 1 and open Campaign > Operation Omega.
+3. The Arma menu opens with your saved mods.
+   Open Scenarios for Conflict - Arland or Combat Ops Everon.
+   For the campaign, open Campaign > Operation Omega.
    Wait until you control your soldier. Open the kit with F8 or Insert.
    Laptop keyboards may need Fn. The mission keeps running.
 
@@ -30,7 +19,8 @@ launcher for each session. Your regular Steam profile remains separate.
 
 ATLAS    /    EARTH FLIGHT RANGE
 
-Press 3 in the launcher. The game loads the ACM F-35B in a new Arma
+Run "Play Omega Kit.cmd" --atlas from the kit folder in Command Prompt.
+The game loads the ACM F-35B in a new Arma
 world. You need the same three Workshop add-ons as Skywatch below.
 Keep the .Data folder inside Mods/OmegaAtlas/Worlds/Atlas.
 
@@ -62,7 +52,8 @@ lock and looks forward at 1x.
 
 SKYWATCH    /    EVERON AIR PATROL
 
-Press 2 in the launcher. This solo mission needs ACM F-35B, ACM Flight
+Run "Play Omega Kit.cmd" --skywatch from the kit folder in Command Prompt.
+This solo mission needs ACM F-35B, ACM Flight
 CORE and ACM Strike Package. It leaves your usual mod selection intact.
 
 Choose Fly route to start the engine and take off from Saint-Philippe.
@@ -515,17 +506,18 @@ pages. Disable all clears them. Undo bulk restores the previous choices.
 Presets shows how many mods you have for each set. Pick one and
 restart Arma. Counts below are from the tested installation.
 
-  Max          146   Largest selection. Includes Disable Building.
-  Creatures    143   Adds COC creatures. Drops Commotio and Aethyr.
-  B-2 bomber   138   Keeps the F-35B. Drops WCS SpaceCore vehicles.
-  Redline      132   All Classic mods plus 25 more. Includes UH-60.
+  Max          145   Largest selection. Includes Disable Building.
+  Creatures    142   Adds COC creatures. Drops Commotio and Aethyr.
+  B-2 bomber   137   Keeps the F-35B. Drops WCS SpaceCore vehicles.
+  Redline      131   All Classic mods plus 24 more. Includes UH-60.
   Classic      107   Original set. Use for building and normal movement.
 
 All four expanded sets include tripping, camera shake and restricted
 third-person view. Switch off unwanted mods individually and restart.
-For a known conflict, T loads the Max subset of your saved choices.
-Held mods stay selected. A tries all and can prevent startup.
-Use 4 to recover. Select Presets or Undo bulk in F8.
+For known conflicts the launcher loads the Max subset automatically.
+Held mods stay selected. To recover, run "Play Omega Kit.cmd" --recover
+in Command Prompt from the kit folder. Choose a preset in a fresh
+scenario and restart normally before opening your save.
 Click a name to toggle a mod. Ready shows what is loaded now.
 If a pack says Relaunch, quit Arma and open Omega Kit again. Restarting
 the mission keeps the same loaded packs. Click a green count to

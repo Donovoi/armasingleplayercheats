@@ -326,7 +326,7 @@ if '--validate-packs' in sys.argv:
             assert pos>=0 and struct.unpack_from('<Q',db,pos+4+len(token)+6)[0]==int(guid,16),path
         print(f'{addon.name}: {len(expected)} references verified.')
 # The optional lists contain Workshop IDs and resource references only.
-retired = {'6B2AD6725E657A37', 'A392BDBB82E3211F'}
+retired = {'6B2AD6725E657A37', 'A392BDBB82E3211F', '6AEB2761B0E507BD'}
 assert all(key in launcher and key in packs for key in retired)
 workshop={}
 for row in (root/'Workshop/OmegaWorkshop.txt').read_text(encoding='utf-8').splitlines():
@@ -342,13 +342,10 @@ assert '689EDED542F881AF' in workshop
 # The launcher and F8 use the same preset membership and WCS dependency flags.
 catalog = set(ids_enabled[:-1]) | set(workshop)
 sets = {code: set() for code in 'MRBVC'}
-space_core, listed, gear, arland = set(), set(), set(), set()
-for row in (root/'Workshop/OmegaSets337.txt').read_text(encoding='ascii').splitlines():
+space_core, listed, gear = set(), set(), set()
+for row in (root/'Workshop/OmegaSets338.txt').read_text(encoding='ascii').splitlines():
     key, flags, dependency = row.split('|')
     assert key in catalog and key not in listed and dependency in ('-', 'WCS'), row
-    if flags.endswith('A'):
-        arland.add(key)
-        flags = flags[:-1]
     if flags.endswith('G'):
         gear.add(key)
         flags = flags[:-1]
@@ -374,7 +371,7 @@ for code, selected in sets.items():
         key, _, deps, _ = row.split('|')
         if key in selected:
             assert (set(deps.split()) & catalog) <= selected, (code, key, deps)
-assert 'OmegaSets337.txt' in launcher and 'OmegaSets337.txt' in packs
+assert 'OmegaSets338.txt' in launcher and 'OmegaSets338.txt' in packs
 print('Verified presets', {code:len(ids) for code,ids in sets.items()})
 for row in (root/'Workshop/OmegaWorkshopItems.txt').read_text(encoding='utf-8').splitlines():
     key,kind,category,name,prefab,image=row.split('|')
@@ -394,10 +391,6 @@ while pending:
     gear_expected.update(missing)
     pending.extend(missing)
 assert gear == gear_expected, gear ^ gear_expected
-# The Arland filter can only extend Gear with choices from the tested B-2 selection.
-assert gear < arland <= gear | sets['B']
-for key in arland:
-    assert dependencies.get(key, set()) <= arland, key
 assert '-omegaPackFilter %OMEGA_FILTER%' in launcher and 'omegaPackFilter' in packs
 if '--validate-packs' in sys.argv:
     for key,resources in workshop.items():
@@ -442,7 +435,7 @@ if '--zip' in sys.argv:
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for doc in ('README.md','GUIDE.md','Controls.txt','TESTING.md'):
             archive.write(root/doc,release+'/'+doc)
-        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets337.txt'):
+        for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets338.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
         archive.write(root/'tools/omega_gpt.py',release+'/tools/omega_gpt.py')
         assets=[root/'Earth/SOURCES.txt']

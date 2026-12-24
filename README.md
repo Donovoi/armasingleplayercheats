@@ -1,20 +1,20 @@
-# Omega Kit 3.37
+# Omega Kit 3.38
 
 Single-player tools for Arma Reforger on Windows. Use the normal Steam launcher for multiplayer.
 
 ## Start
 
 1. Close Reforger. Extract the full download and run **Play Omega Kit.cmd**. If Steam is installed elsewhere, edit `GAME` in the launcher.
-2. Choose **1** for the Arma menu, **2** for Skywatch or **3** for Atlas. For Combat Ops Everon, choose **1 → Scenarios**.
+2. The Arma menu opens directly. Select **Scenarios** to play or resume **Conflict Arland**.
 3. Press **F8** or **Insert** after taking control of your soldier.
 
 ## Mods
 
-For **Conflict Arland**, choose **6** and resume from **Scenarios**. With the B-2 preset, this loads 137 mods and holds **MMHs Realistic Trees**. **5** is the lighter fallback. **1** keeps your full selection.
+Removed **MMHs Realistic Trees** after Arland loading issues. The B-2 preset now loads the same 137 mods as the previous Arland option.
 
-- **F8 → Mods → Presets** offers **Max** (146), **Creatures** (143), **B-2 bomber** (138), **Redline** (132) and **Classic** (107) on the tested installation. Redline keeps all of Classic. Max includes Disable Building, tripping and camera shake.
-- **Enable all** saves every eligible mod. On a conflict the launcher defaults to **T** for the Max subset. **Held** mods stay selected. **Undo bulk** restores your earlier selection.
-- Fully quit Arma and relaunch after changes. Use launcher option **4** to recover if startup fails.
+- **F8 → Mods → Presets** offers **Max** (145), **Creatures** (142), **B-2 bomber** (137), **Redline** (131) and **Classic** (107) on the tested installation. Redline keeps all of Classic. Max includes Disable Building, tripping and camera shake.
+- **Enable all** saves every eligible mod. On a known conflict the launcher automatically uses the Max subset. **Held** mods stay selected. **Undo bulk** restores your earlier selection.
+- Fully quit Arma and relaunch after changes. See [recovery](GUIDE.md#startup-and-recovery) if startup fails.
 
 ## Solo controls
 

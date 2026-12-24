@@ -4,15 +4,17 @@
 
 For **Bacon Robots** alongside RHS, choose the **Max** preset in [Mods](#mods).
 
-Choices 1 to 3 load your saved optional packs. The flight scenarios also require ACM F-35B and its dependencies. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again. Restarting a mission keeps the same mounted packs.
+## Startup and recovery
 
-For **Conflict Arland**, choose **6** and resume from **Scenarios**. With the B-2 bomber selection, this brings back 70 of the 71 packs held by Gear mode. It leaves out **MMHs Realistic Trees**. Counts depend on your installed and selected mods. If the loading screen stalls, try **5** for selected gear, vehicles, AI helicopter support and their dependencies. Both options show skipped choices as **Held** in **F8 → Mods**. Use **1** for saves that require held mods. **4** starts the kit alone.
+Double-click **Play Omega Kit.cmd** to open Arma with your saved mods. For Conflict Arland, resume from **Scenarios**. If **F8 → Mods** says **Relaunch**, fully quit Reforger and start Omega Kit again.
+
+If startup fails, open Command Prompt in the kit folder and run `"Play Omega Kit.cmd" --recover`. In a fresh solo scenario, select a preset or use **Undo bulk** in **F8 → Mods**. Quit and start normally before opening a modded save. If a stock map stalls, `"Play Omega Kit.cmd" --gear` loads selected gear, vehicles, AI helicopter support and dependencies for one session.
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
 
 ## Atlas · Earth flight range
 
-Choose **3 → Start speed run**. Reforger loads a solo world and seats you in an ACM F-35B at a fictional Pacific airfield. The launcher loads the same three ACM Workshop dependencies as Skywatch for this session. Your regular mod selection stays intact.
+Run `"Play Omega Kit.cmd" --atlas` from Command Prompt in the kit folder and choose **Start speed run**. Reforger loads a solo world and seats you in an ACM F-35B at a fictional Pacific airfield. The launcher loads the same three ACM Workshop dependencies as Skywatch for this session. Your regular mod selection stays intact.
 
 - **Start speed run** starts the engine, takes off vertically, transitions to forward flight and begins a supported climb to 2,100 m. Let the jet finish starting. The experiment accelerates to 4,520 mph. The pass counter advances when the jet crosses the date line during a run. The run temporarily raises short view distances to 6,500 m or the engine maximum, whichever is lower. Recovery restores the previous value unless you change it yourself.
 - **Z** brakes and starts recovery. **Left Ctrl** also throttles back. Allow time for the descent and wait for **Manual flight**. **F5** cancels an automatic departure before the speed run starts.
@@ -25,7 +27,7 @@ This is a flight range with a runway, lights, hangar, tower, vehicles and open t
 
 ### Flying the F-35B on other Arma maps
 
-1. Launch **2 → Skywatch → Fly route** for an automatic takeoff. Wait for forward flight with the nozzle straight, more than 30 m above the surface and over 35 m/s (68 kt). Press **F5** to take over. You can also fly manually in a local scenario with the ACM F-35B.
+1. Start [Skywatch](#skywatch--everon-air-patrol) and choose **Fly route** for an automatic takeoff. Wait for forward flight with the nozzle straight, more than 30 m above the surface and over 35 m/s (68 kt). Press **F5** to take over. You can also fly manually in a local scenario with the ACM F-35B.
 2. In the F8 pilot controls, **X-15** enables the speed run at full power. It starts enabled. **Earth** adds sustained cruise above 30,000 m and turns on X-15 if necessary. Earth starts off. Leave it off for the normal heat limit. Disabling X-15 restores ACM throttle behavior after recovery.
 3. Select **Nozzle 0** and turn off braking and taxi mode. Choose **F8 → Start X-15** at the bottom right to select full power and close the menu. If the run cannot start, the panel shows the reason. With **X-15** enabled, holding **Left Shift** to a displayed 100% also starts a run. Look for **BOOST** in the upper-left box. The kit retracts the gear, assists the climb and reduces steering authority as speed rises. The upper-left box shows speed, elapsed time, distance, heat and a local Mach estimate. Other add-ons can display different Mach numbers. The globe shows ground distance. A climb adds to the flight distance above the speed readout, so these numbers can differ.
 4. Hold **Left Ctrl** briefly to throttle back or use **Z** to brake. Wait for **Manual flight** before changing aircraft configuration. At peak speed allow time to descend. The heat limit can also initiate recovery. The jet may return over a different part of the local terrain.
@@ -35,6 +37,8 @@ On regular maps the globe starts at the scenario's configured weather coordinate
 The [X-15A-2 record](https://www.nasa.gov/wp-content/uploads/2023/04/sp-4518.pdf#page=60) supplies a speed of 4,520 mph (2,020.62 m/s) and a 140.7-second rocket burn. The mod uses that burn duration for a fictional acceleration curve and climb. The [real F-35B](https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/f35/documents/FG19-00608_002%20Product%20Card%20F-35B%20media.pdf#page=2) is rated at Mach 1.6. At extreme speed the kit advances the aircraft in short steps and restores the normal flight model during recovery. Heat is a game meter. The mix adjusts existing ACM wind and buffet signals and cues the external sonic boom in chase view. The sound, structural loads and flight envelope are approximations.
 
 ## Skywatch · Everon Air Patrol
+
+Run `"Play Omega Kit.cmd" --skywatch` from Command Prompt in the kit folder.
 
 A relief helicopter has gone missing. Take the F-35B from Saint-Philippe, follow the helicopter's last delivery route and find the crew. This solo scenario uses the built-in Everon map. The launcher needs [ACM F-35B](https://reforger.armaplatform.com/workshop/6A213917891BFA8E), ACM Flight CORE and ACM Strike Package installed in the Omega Kit profile or packs directory. These load alongside your saved selection without changing it.
 
@@ -311,15 +315,15 @@ Start with **RHS Status Quo** for modern infantry, squads, weapons and vehicles.
 
 | Preset | Tested count | Choose it for |
 | --- | ---: | --- |
-| Max | 146 | Largest tested mix, including WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
-| Creatures | 143 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
-| B-2 bomber | 138 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
-| Redline | 132 | All 107 Classic mods plus 25 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
+| Max | 145 | Largest tested mix, including WCS vehicles, RHS, Bacon Robots and the ACM F-35B |
+| Creatures | 142 | Max with COC Variety Creatures in place of the three Commotio packs and Aethyr Dynamic Weather |
+| B-2 bomber | 137 | Max with the ACM B-2 in place of nine vehicles that load WCS SpaceCore |
+| Redline | 131 | All 107 Classic mods plus 24 others. Keeps the UH-60, Dark Raider, 1st Ranger and 3rd Ranger vehicles |
 | Classic | 107 | The previous Everon preset, without the new gameplay changes |
 
 All four expanded presets include **Disable Building**, **Third Person Vehicle Only**, **Clumsy Characters**, extra damage and camera shake. Disable those rows if you want normal building, third person on foot or standard movement and effects. Loading a scenario pack makes it available in Scenarios. It does not run every mission at once.
 
-**Enable all** still saves the full eligible selection. If the two Copy Paste projects clash, the B-2 conflicts with WCS vehicles or the known selection exceeds Max's count, the launcher defaults to **T** after seven seconds. It loads the intersection of Max and your selection, leaving the others **Held**. **A** tries the entire selection, which can fail at startup. **4** launches recovery so you can change presets or use **Undo bulk** in a fresh scenario.
+**Enable all** saves every eligible pack. If the Copy Paste projects clash, the B-2 conflicts with WCS vehicles or the selection exceeds Max, the launcher automatically loads the selected packs in Max. The others stay selected and appear as **Held**.
 
 Use one Copy Paste project at a time. Try **Overthrow** separately with **Disable all** followed by its own toggle. Large mixes with Overthrow crashed in testing. The launcher cannot predict every script limit or gameplay interaction. See [test results](TESTING.md#334-mod-presets) for the combinations checked.
 
@@ -454,7 +458,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.37.zip
+python tools/build.py --zip Omega-Kit-3.38.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

@@ -64,7 +64,6 @@ D4A3CE0F93CC0D91|Everon Expanded by kex||Compositions
 6B12AC29F96008BB|NovernaZ-Assets||Vegetation
 627C289A75AFE852|Vietnam Jungle Asset Pack||Vegetation
 59E2BDCC35D61382|textures||Vegetation
-6AEB2761B0E507BD|MMHs Realistic Trees||Vegetation
 6AE154B835197EE7|GM Copy Paste||Vegetation
 5614E48153A5B50D|Sample Mod - New Prop||Props
 5141B9BD41DA43A2|FORTIX Patches||Props

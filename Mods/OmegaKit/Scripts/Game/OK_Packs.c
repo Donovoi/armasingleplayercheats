@@ -6,7 +6,7 @@ class OK_Packs
  static const string WORKSHOP="$profile:OmegaWorkshop.txt";
  static const string DARC="689EDED542F881AF";
  static const string AIR_CREW="72EF9596CA7BD829";
- static const string SETS="$profile:OmegaSets337.txt";
+ static const string SETS="$profile:OmegaSets338.txt";
  static const string SECOND_COPY="6AE154B835197EE7";
  static const string BOMBER="6BB5803AA1E87B9F";
  static const string UNDO="$profile:OmegaKitModsBeforeBulk.txt";
@@ -39,10 +39,10 @@ class OK_Packs
   return dlc && dlc.CanUseResource(user,prefab,true);
  }
 
- // Older profiles can still list the WIP helicopter and the crashing damage handler.
+ // Exclude retired packs even if older profiles still list them.
  protected bool Retired(string id)
  {
-  return id=="6B2AD6725E657A37" || id=="A392BDBB82E3211F";
+  return id=="6B2AD6725E657A37" || id=="A392BDBB82E3211F" || id=="6AEB2761B0E507BD";
  }
 
  protected bool WorkshopID(string id)
@@ -89,7 +89,7 @@ class OK_Packs
  void OK_Packs()
  {
   string mode;
-  if (System.GetCLIParam("omegaPackFilter",mode) && (mode=="A" || mode=="G")) launchFilter=mode;
+  if (System.GetCLIParam("omegaPackFilter",mode) && mode=="G") launchFilter=mode;
   LoadWorkshop();
   ReadPresets();
   array<string> previous={};

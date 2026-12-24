@@ -1,4 +1,4 @@
-"""Exercise each Windows launcher choice without opening Arma or accessing a player's saves."""
+"""Exercise direct startup and optional Windows launcher switches without opening Arma or accessing a player's saves."""
 import os
 from pathlib import Path
 import re
@@ -23,8 +23,10 @@ MATTOCK = "5B3ED33ADA805340"
 
 
 def run(home, mode, root=ROOT, *, try_all=False):
+    switches = {1: [], 2: ["--skywatch"], 3: ["--atlas"], 4: ["--recover"], 5: ["--gear"]}
+    args = ["--try-all"] if try_all else switches[mode]
     result = subprocess.run(
-        [os.environ["COMSPEC"], "/d", "/c", "call", "Play Omega Kit.cmd", "--check", str(mode), *(["all"] if try_all else [])],
+        [os.environ["COMSPEC"], "/d", "/c", "call", "Play Omega Kit.cmd", "--check", *args],
         cwd=root, env=dict(os.environ, USERPROFILE=str(home)),
         capture_output=True, text=True, timeout=45, check=True,
     )
@@ -34,8 +36,10 @@ def run(home, mode, root=ROOT, *, try_all=False):
     assert len(ids) == len(set(ids)), ids
     assert ("-omegaSkywatch " in values["EXTRA"]) == (mode in (2, 3))
     assert ("-omegaAtlas 1" in values["EXTRA"]) == (mode == 3)
-    if mode in (5, 6):
-        assert values["EXTRA"] == "-omegaPackFilter " + ("G" if mode == 5 else "A")
+    if mode == 5:
+        assert values["EXTRA"] == "-omegaPackFilter G"
+    elif mode in (1, 4):
+        assert values["EXTRA"] == ""
     else:
         assert "-omegaPackFilter" not in values["EXTRA"]
     return set(ids)
@@ -152,8 +156,8 @@ def test(home):
     choices.write_text(f"{duplicate}\n", encoding="ascii")
     assert run(home, 1) == {KIT, duplicate}
 
-    # A profile created before 3.35 may still have both retired mods installed.
-    retired = ("6B2AD6725E657A37", "A392BDBB82E3211F")
+    # A stale profile may still list retired mods, including Realistic Trees.
+    retired = ("6B2AD6725E657A37", "A392BDBB82E3211F", "6AEB2761B0E507BD")
     for key in retired:
         install(key)
     manifest.write_text("".join(f"{key}|Old title||Misc\n" for key in retired)
@@ -171,13 +175,14 @@ def test_presets(home):
     choices.parent.mkdir(parents=True)
     workshop = ROOT / "Workshop"
     shutil.copyfile(workshop / "OmegaWorkshop.txt", choices.with_name("OmegaWorkshop.txt"))
-    rows = [row.split("|") for row in (workshop / "OmegaSets337.txt").read_text().splitlines()]
+    rows = [row.split("|") for row in (workshop / "OmegaSets338.txt").read_text().splitlines()]
     catalog = {row[0] for row in rows}
     keys = set(catalog)
     for row in (workshop / "OmegaWorkshop.txt").read_text().splitlines():
         keys.update(row.split("|")[2].split())
     # Include transitive dependencies of the original catalog and DarcChopper.
     launcher = (ROOT / "Play Omega Kit.cmd").read_text()
+    assert not re.search(r"(?im)^\s*choice\b", launcher), "Unexpected startup prompt"
     for line in launcher.splitlines():
         if 'set "NEED=' in line:
             keys.update(re.findall(r'[A-F0-9]{16}', line))
@@ -209,15 +214,11 @@ def test_presets(home):
     verify(catalog, maximum & gear, 5)
     verify({RIS, "6BB5803AA1E87B9F", "60CC94C046837439"}, {RIS, "6BB5803AA1E87B9F"}, 5)
     verify(set(), set(), 5)
-    arland = {key for key, flags, dep in rows if "A" in flags}
-    assert gear < arland
-    assert presets["B"] - arland == {'6AEB2761B0E507BD'}
-    for selected in presets.values():
-        verify(selected, selected & arland, 6)
-    verify(catalog, maximum & arland, 6)
-    verify(set(), set(), 6)
-    # Changing modes must neither enable extra packs nor rewrite the user's list.
-    verify(presets["B"], presets["B"] & arland, 6)
+    assert {code: len(items) for code, items in presets.items()} == {
+        "M": 145, "R": 131, "B": 137, "V": 142, "C": 107,
+    }
+    # Normal launch now uses the full saved B-2 set without the tree pack.
+    verify(presets["B"], presets["B"])
     previous = choices.read_bytes()
     assert run(home, 5) & catalog == presets["B"] & gear
     assert run(home, 1) & catalog == presets["B"]
@@ -236,4 +237,4 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="Omega Kit launcher ") as folder:
         test(Path(folder))
         test_presets(Path(folder) / "preset checks")
-    print("Saved pack selection and flight dependencies passed for all launcher choices.")
+    print("Saved pack selection and flight dependencies passed for direct launch and optional switches.")
