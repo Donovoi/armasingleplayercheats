@@ -61,6 +61,26 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.43 Shutdown and terrain
+
+Conflict Arland, Windows 1.9.0.42. The original 3.41 shutdown save completed. Logging stopped 2.4 seconds later during world teardown. The working set rose from 14.56 to 36.55 GB over roughly 78 seconds. The final private memory reading was 41.66 GB. SDRC shutdown and missing resupply catalog warnings also occurred on successful exits. No allocation trace identified a culprit.
+
+Each regular client used an isolated profile and the current 132 packs plus 30 dependencies. The replay loaded a copy of the same Arland save. Each separate stress run deployed 29 six-person squads and left three active zones. The 3.43 run also opened F8 and lasted 102 game seconds. Earlier runs lasted 80 seconds. All six clients saved, returned to the menu and closed without a script VM exception.
+
+| Kit | Replay peak private GB | Stress peak private GB |
+|---|---:|---:|
+| 3.41 | 5.76 | 5.65 |
+| 3.42 | 5.72 | 5.60 |
+| 3.43 | 5.53 | 5.59 |
+
+The tests compressed the play session, used approximate marks and omitted three retired packs. They cannot attribute the original hang to a mod or prove a fix. Earlier parallel launches sometimes stalled during preload. The diagnostic executable also hit a graphics assertion in a control without Omega Kit. Final shutdown tests used the regular executable. The kit now pauses updates during transitions and releases previews, queued strikes, HUD widgets and scene references at game end.
+
+For a visual check, use a disposable profile. Place US and Soviet tents, canvas covers and a camouflage net with a command post near the Arland airfield. Place two more tents at 1.7 and 2.1 km. Use **F8 → Orders → Air support → Tsar nuclear**. Confirm, observe from above and check **F9**. Verify that **Clear radiation** ends the hazard and leaves the scorched ground.
+
+- The core processed 549 distinct cells in distance order. All 28 sampled shelter pieces lost visibility and collision. The command-post parent survived. The nearer tent disappeared during the core pass and the other during the island pass.
+- At 2000, 3000, 4000 and 4001 m the band and initial health fraction checks returned Core 25%, High 10%, Low 3% and Clear 0%. The test cleared all active zones. It did not wait ten minutes for expiry.
+- Captures showed the initial light, rising fireball, expanding cloud, ground dust and replacement surface. Old shadows and some terrain marks remain. In the isolated 1280 by 720 visual test, the core finished after 19.4 seconds and the island after 22.2 seconds. Six frame intervals reached 50 ms during the first 6.85 seconds, peaking at 86 ms with screenshot capture enabled. With other clients running both passes took about 35 seconds.
+
 ## 3.42 Catalog, search and air support
 
 The 2026 [i3D shooter study](https://web.cs.wpi.edu/~claypool/papers/frame-stutter-graphics-i3d-26/) found that longer frame spikes reduced smoothness and accuracy. [QoMEX](https://web.cs.wpi.edu/~claypool/papers/frame-stutter-qomex-25/) also found that timing mattered, especially during targeting. F8 therefore checks extra items only while browsing, between preview updates. Each pass stops after 48 rows or about 6 ms. A single engine request can take longer. All compatibility and entitlement checks remain in place.

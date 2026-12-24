@@ -84,62 +84,321 @@ class OK_Gunship
  }
 }
 
-// Fictional area effect. Timing is in game seconds and all state belongs
-// to this solo session. Damage respects the kit and mission protections.
+// A local surface follows the map's height field. It is generated in
+// strips and only displayed on the part of the terrain hit by the strike.
+class OK_AshTileClass : GenericEntityClass {}
+class OK_AshTile : GenericEntity
+{
+ static const string SOIL="{E09AFF976A98596C}Assets/Structures/Agriculture/Hotbed_01/Data/hotbed_soil.emat";
+
+ // Mesh creation is synchronous. Reuse one set of buffers across tiles
+ // without putting large arrays on the Enforce VM stack.
+ protected static vector verts[4225];
+ protected static float uv[8450];
+ protected static int faces[24576];
+ int key;
+ bool Build(vector centre)
+ {
+  BaseWorld world=GetWorld();
+  centre[1]=world.GetSurfaceY(centre[0],centre[2]);
+  SetOrigin(centre);
+  int ix,n;
+  for (int row=0;row<=64;row++)
+  {
+   for (int col=0;col<=64;col++)
+   {
+    float x=centre[0]+col*2.5-80;
+    float z=centre[2]+row*2.5-80;
+    // Warp shared edges in world space so adjacent patches still meet.
+    x+=13*Math.Sin(z*0.034)+4*Math.Sin(z*0.079);
+    z+=14*Math.Sin(x*0.039)+4*Math.Sin(x*0.083);
+    float y=world.GetSurfaceY(x,z);
+    verts[ix]=Vector(x-centre[0],y-centre[1]+0.24,z-centre[2]);
+    // Mirror in the 0..1 UV range. The runtime mesh clamps larger values.
+    float u=Math.AbsInt((col & 15)-8)*0.125;
+    float v=Math.AbsInt((row & 15)-8)*0.125;
+    // A continuous warp breaks up the repeated pattern across tile edges.
+    uv[ix*2]=u+u*(1-u)*0.55*Math.Sin(z*0.26+x*0.12);
+    uv[ix*2+1]=v+v*(1-v)*0.55*Math.Sin(x*0.31-z*0.09);
+    if (row && col)
+    {
+     faces[n++]=ix-66;
+     faces[n++]=ix-1;
+     faces[n++]=ix;
+     faces[n++]=ix;
+     faces[n++]=ix-65;
+     faces[n++]=ix-66;
+    }
+    ix++;
+   }
+  }
+  int vc[]={ix};
+  int ic[]={n};
+  string materials[]={SOIL};
+  Resource res=MeshObject.Create(1,vc,ic,materials,MeshObjectFlags.DUMMY_TANGENTS);
+  if (!res || !res.IsValid()) return false;
+  MeshObject mesh=res.GetResource().ToMeshObject();
+  if (!mesh) return false;
+  mesh.UpdateVerts(0,verts,uv);
+  mesh.UpdateIndices(0,faces);
+  SetObject(mesh,"");
+  SetVComponentFlags(VCFlags.CLUTTER_MASK | VCFlags.NOSHADOW);
+  SetFlags(EntityFlags.VISIBLE);
+  Update();
+  return true;
+ }
+}
+
+// Both the generated surface and projected ash obey a fixed per-world
+// limit. Coordinates are snapped to the same grid on overlapping strikes.
+class OK_Scorch
+{
+ protected ref array<Decal> marks={};
+ protected ref array<OK_AshTile> skin={};
+ protected ref map<int,OK_AshTile> active=new map<int,OK_AshTile>();
+ protected World scene;
+ protected int next,retire;
+ protected static const string CHARRED="{085CF0243B09A2CF}Assets/Decals/Miscellaneous/Damage/Damage_Burnt_01.emat";
+
+ void Paint(vector ground,int tile)
+ {
+  World world=GetGame().GetWorld();
+  if (!world) return;
+  scene=world;
+  ground[1]=world.GetSurfaceY(ground[0],ground[2]);
+  if (ground[1]<-3 && world.GetSurfaceY(ground[0]+70,ground[2])<0 && world.GetSurfaceY(ground[0]-70,ground[2])<0 &&
+      world.GetSurfaceY(ground[0],ground[2]+70)<0 && world.GetSurfaceY(ground[0],ground[2]-70)<0) return;
+  int x=Math.Round(ground[0]/160);
+  int z=Math.Round(ground[2]/160);
+  int key=x*65536+z;
+  if (!active.Contains(key))
+  {
+   OK_AshTile patch=OK_AshTile.Cast(GetGame().SpawnEntity(OK_AshTile));
+   if (patch && patch.Build(ground))
+   {
+    patch.key=key;
+    active.Set(key,patch);
+    if (skin.Count()<640) skin.Insert(patch);
+    else
+    {
+     OK_AshTile old=skin[retire];
+     if (old)
+     {
+      active.Remove(old.key);
+      SCR_EntityHelper.DeleteEntityAndChildren(old);
+     }
+     skin[retire]=patch;
+     retire++;
+     if (retire>=skin.Count()) retire=0;
+    }
+   }
+   else if (patch) SCR_EntityHelper.DeleteEntityAndChildren(patch);
+  }
+  if ((x & 1)!=0 || (z & 1)!=0) return;
+  TraceParam ray=new TraceParam();
+  ray.Start=ground+vector.Up*190;
+  ray.End=ground-vector.Up*190;
+  ray.Flags=TraceFlags.WORLD;
+  world.TraceMove(ray,null);
+  if (!ray.TraceEnt) return;
+  Decal mark=world.CreateDecal(ray.TraceEnt,ray.Start,"0 -1 0",0,380,tile*2.39996,540,1,CHARRED,0,0xCC847972);
+  if (!mark) return;
+  if (marks.Count()<384) {marks.Insert(mark);return;}
+  if (marks[next]) world.RemoveDecal(marks[next]);
+  marks[next]=mark;
+  next++;
+  if (next>=marks.Count()) next=0;
+ }
+
+ void EndWorld()
+ {
+  if (scene && scene==GetGame().GetWorld())
+   foreach (Decal mark : marks) if (mark) scene.RemoveDecal(mark);
+  // The engine reclaims scene entities when the scenario ends.
+  active.Clear();
+  skin.Clear();
+  marks.Clear();
+  scene=null;
+  next=0;
+  retire=0;
+ }
+}
+
+// Fictional solo encounter. All distances, health fractions and timers
+// are gameplay settings. No yield or physical exposure model.
 class OK_Fallout
 {
- static const float BLAST=500;
- static const float RANGE=650;
+ static const float BLAST=2000;
+ static const float INNER=3000;
+ static const float RANGE=4000;
  static const float DURATION=600;
+ protected static const int HALF=80;
  vector origin;
  float remaining=DURATION;
  protected float pulse=2;
  protected ref array<IEntity> affected={};
- protected int cursor;
+ protected ref array<IEntity> scenery={};
  protected ChimeraCharacter caller;
  protected ref array<vector> cells={};
  protected int cellIndex,plumeStep;
- protected float plumeDelay;
+ protected float plumeDelay,impactDelay=0.8;
  protected static const string SMOKE="{B0D882F853DE2783}Particles/Enviroment/Building_Explosion_Smoke.ptc";
  protected static const string FIRE="{69766E33781FC23F}Particles/Logistics/Explosion/Fuel/Explosion_Fuel_Large.ptc";
 
- // Conflict command posts can be parented compositions with disabled
- // building damage. Only collapse the matching fabric and frame meshes.
- // Leave their floors, services, capture areas and flags in the world.
- protected bool Shelter(IEntity entity)
+ static string Band(float metres)
  {
-  VObject model=entity.GetVObject();
-  if (!model) return false;
-  ResourceName asset=model.GetResourceName();
-  if (asset.IsEmpty()) return false;
-  string path=asset.GetPath();
-  if (!path.StartsWith("Assets/Structures/Military/")) return false;
-  if (path.Contains("/Dst/") || path.Contains("Folded") || path.Contains("AssemblyKit")) return false;
-  if (path.Contains("/CamoNets/") || path.Contains("/Camps/Canvas_Cover/")) return true;
-  return path.Contains("/Camps/Tent") && !path.Contains("Floor") && !path.Contains("floor");
+  if (metres<=BLAST) return "CORE";
+  if (metres<=INNER) return "HIGH";
+  if (metres<=RANGE) return "LOW";
+  return "CLEAR";
  }
 
- protected void Impact(IEntity entity)
+ static float Drain(float metres)
  {
-  if (Shelter(entity))
-  {
-   Physics body=entity.GetPhysics();
-   if (body && !body.IsDynamic()) body.ChangeSimulationState(SimulationState.NONE);
-   entity.ClearFlags(EntityFlags.VISIBLE | EntityFlags.TRACEABLE);
-   return;
-  }
-  Damage(entity,1);
+  if (metres<=BLAST) return 0.25;
+  if (metres<=INNER) return 0.10;
+  if (metres<=RANGE) return 0.03;
+  return 0;
+ }
+
+ // Only remove scenery meshes. Do not delete compositions, world
+ // controllers, carried items or occupied vehicles from the simulation.
+ protected bool Scenery(IEntity entity)
+ {
+  if (BaseTree.Cast(entity)) return true;
+  if (EnvironmentProbeEntity.Cast(entity)) return entity.GetParent()!=null;
+  if (RiverEntity.Cast(entity) || RiverPartEntity.Cast(entity) || OK_AshTile.Cast(entity)) return false;
+  VObject model=entity.GetVObject();
+  if (!model) return false;
+  string path=model.GetResourceName();
+  if (path.Contains("Assets/Vegetation/")) return true;
+  if (!path.Contains("Assets/Structures/") && !path.Contains("Assets/Props/")) return false;
+  if (path.Contains("Bridge") || path.Contains("/Flags/") || path.Contains("FlagPole") || path.Contains("Pontoon")) return false;
+  IEntity root=entity.GetRootParent();
+  return !Vehicle.Cast(root) && !ChimeraCharacter.Cast(root);
  }
 
  protected bool Collect(IEntity entity)
  {
-  if (!entity || entity.IsDeleted() || SCR_ChimeraCharacter.Cast(entity)) return true;
+  if (!entity || entity.IsDeleted() || ChimeraCharacter.Cast(entity)) return true;
   vector pos=entity.GetOrigin();
-  if (vector.DistanceSq(origin,pos)>BLAST*BLAST) return true;
-  // A building's bounds may touch several cells. Only its pivot owns it.
-  vector cellOffset=pos-cells[cellIndex];
-  if (cellOffset[0]<-72 || cellOffset[0]>=72 || cellOffset[2]<-72 || cellOffset[2]>=72) return true;
-  if ((!entity.GetParent() && entity.FindComponent(DamageManagerComponent)) || Shelter(entity)) affected.Insert(entity);
+  vector delta=pos-cells[cellIndex];
+  if (delta[0]<-HALF || delta[0]>=HALF || delta[2]<-HALF || delta[2]>=HALF) return true;
+  if (vector.DistanceXZ(origin,pos)>BLAST) return true;
+  if (((entity.GetFlags() & (EntityFlags.VISIBLE | EntityFlags.TRACEABLE)) || EnvironmentProbeEntity.Cast(entity)) && Scenery(entity))
+  {
+   Physics body=entity.GetPhysics();
+   if (!body || !body.IsDynamic()) {scenery.Insert(entity);return true;}
+  }
+  if (!entity.GetParent() && entity.FindComponent(DamageManagerComponent) && vector.DistanceSq(origin,pos)<=BLAST*BLAST)
+   affected.Insert(entity);
+  return true;
+ }
+
+ // After the core passes, give the rest of the terrain one pass for
+ // buildings. Generate each cell on demand, including on large maps.
+ protected bool outlying;
+ protected vector islandMin,islandMax,tileCentre;
+ protected int column,row;
+
+ void BeginIsland()
+ {
+  outlying=true;
+  affected.Clear();
+  scenery.Clear();
+  cells.Clear();
+  GenericTerrainEntity terrain=GetGame().GetWorldEntity().GetTerrain(0,0);
+  if (terrain) terrain.GetTerrainBoundBox(islandMin,islandMax);
+ }
+
+ protected bool NextBlock()
+ {
+  float east=islandMin[0]+column*240;
+  float north=islandMin[2]+row*240;
+  if (north>=islandMax[2] || islandMin[0]>=islandMax[0]) return false;
+  tileCentre=Vector(east+120,origin[1],north+120);
+  column++;
+  if (east+240>=islandMax[0]) {column=0;row++;}
+  if (vector.DistanceXZ(origin,tileCentre)<=BLAST-170) return true;
+  vector extent=Vector(120,5000,120);
+  GetGame().GetWorld().QueryEntitiesByAABB(tileCentre-extent,tileCentre+extent,Buildings);
+  return true;
+ }
+
+ protected bool Buildings(IEntity entity)
+ {
+  if (!entity || entity.IsDeleted() || BaseTree.Cast(entity) || OK_AshTile.Cast(entity)) return true;
+  if (!(entity.GetFlags() & (EntityFlags.VISIBLE | EntityFlags.TRACEABLE))) return true;
+  vector pos=entity.GetOrigin();
+  vector delta=pos-tileCentre;
+  if (delta[0]<-120 || delta[0]>=120 || delta[2]<-120 || delta[2]>=120 || vector.DistanceXZ(origin,pos)<=BLAST) return true;
+  if (Vehicle.Cast(entity) || ChimeraCharacter.Cast(entity)) return true;
+  VObject model=entity.GetVObject();
+  if (!model) return true;
+  string path=model.GetResourceName();
+  if (!path.Contains("Assets/Structures/") || path.Contains("Bridge") || path.Contains("Pontoon") || path.Contains("Flag")) return true;
+  if (path.Contains("Floor") || path.Contains("Foundation") || path.Contains("/Infrastructure/Roads/")) return true;
+  Physics body=entity.GetPhysics();
+  if (body && body.IsDynamic()) return true;
+  if (!entity.GetParent() && BaseBuilding.Cast(entity))
+  {
+   DamageManagerComponent dm=DamageManagerComponent.Cast(entity.FindComponent(DamageManagerComponent));
+   if (dm && dm.IsDamageHandlingEnabled() && !dm.IsDestroyed()) {affected.Insert(entity);return true;}
+  }
+  scenery.Insert(entity);
+  return true;
+ }
+
+ // Keep one tile in flight and apply all changes outside the physics query.
+ // Use both count and elapsed-time limits so a forest cannot fill a backlog.
+ bool Sweep(OK_Scorch scars,int start,float dt)
+ {
+  // The leading light reaches the scene before the visible ground effects.
+  if (impactDelay>0) {impactDelay-=dt;return false;}
+  int scans,cleared,hits;
+  while (true)
+  {
+   while (!affected.IsEmpty() && hits<5)
+   {
+    IEntity target=affected[affected.Count()-1];
+    affected.Remove(affected.Count()-1);
+    if (target && !target.IsDeleted() && (outlying || vector.DistanceSq(origin,target.GetOrigin())<=BLAST*BLAST)) Damage(target,1);
+    hits++;
+   }
+   if (!affected.IsEmpty()) return false;
+   while (!scenery.IsEmpty())
+   {
+    IEntity obj=scenery[scenery.Count()-1];
+    scenery.Remove(scenery.Count()-1);
+    if (obj && !obj.IsDeleted())
+    {
+     EnvironmentProbeEntity probe=EnvironmentProbeEntity.Cast(obj);
+     if (probe)
+      for (int v=0;v<probe.GetVolumesCount();v++) probe.EnableVolume(v,false);
+     Physics body=obj.GetPhysics();
+     if (body && !body.IsDynamic()) body.ChangeSimulationState(SimulationState.NONE);
+     if (!probe) obj.SetVComponentFlags(VCFlags.NOSHADOW | VCFlags.NO_FAR_SHADOW);
+     obj.ClearFlags(EntityFlags.VISIBLE | EntityFlags.TRACEABLE);
+    }
+    cleared++;
+    if (cleared>=192 || ((cleared & 15)==0 && System.GetTickCount(start)>=2)) return false;
+   }
+   if (outlying)
+   {
+    if (scans>=2 || System.GetTickCount(start)>=2) return false;
+    if (!NextBlock()) return true;
+    scans++;
+    continue;
+   }
+   if (cellIndex>=cells.Count()) return true;
+   if (scans>=2 || (scans>0 && System.GetTickCount(start)>=2)) return false;
+   vector extent=Vector(HALF,BLAST,HALF);
+   vector centre=cells[cellIndex];
+   GetGame().GetWorld().QueryEntitiesByAABB(centre-extent,centre+extent,Collect);
+   if (vector.DistanceXZ(centre,origin)<=BLAST) scars.Paint(centre,cellIndex);
+   cellIndex++;
+   scans++;
+  }
   return true;
  }
 
@@ -161,11 +420,11 @@ class OK_Fallout
   if (effect==SMOKE) particles.MultParam(-1,EmitterParam.EMITTING_TIME,0.16);
  }
 
- // All three effects are finite with automatic deletion. At most one new
+ // All effects are finite with automatic deletion. At most one new
  // emitter group per update, even after a frame hitch or a long pause.
  protected void GrowCloud(float dt)
  {
-  if (plumeStep>=28) return;
+  if (plumeStep>=40) return;
   plumeDelay-=dt;
   if (plumeDelay>0) return;
   int step=plumeStep;
@@ -173,29 +432,40 @@ class OK_Fallout
   plumeDelay=0.12;
   if (step<3)
   {
-   Cloud(FIRE,origin+vector.Up*(8+step*17),4.2-step*0.4);
+   plumeDelay=0.29;
+   Cloud(FIRE,origin+vector.Up*(147+step*55),18+step*2);
    return;
   }
   if (step<11)
   {
    int layer=step-3;
    plumeDelay=0.22;
-   Cloud(SMOKE,origin+vector.Up*(5+layer*22),2.3+Math.AbsInt(layer-3)*0.25);
+   Cloud(SMOKE,origin+vector.Up*(12+layer*78),8+Math.AbsInt(layer-3)*0.95);
    return;
   }
   if (step==11)
   {
-   Cloud(SMOKE,origin+vector.Up*194,4.6);
+   Cloud(SMOKE,origin+vector.Up*692,16);
+   return;
+  }
+  if (step>=28)
+  {
+   // A low skirt of rolling dust below the cap, in staggered arcs.
+   float azimuth=(step-28)*2.39996;
+   float spread=285+(step-28)*25;
+   vector low=origin+Vector(Math.Cos(azimuth)*spread,0,Math.Sin(azimuth)*spread);
+   low[1]=GetGame().GetWorld().GetSurfaceY(low[0],low[2]);
+   if (low[1]>0) Cloud(SMOKE,low,7.5);
    return;
   }
   // Stagger the lobes around the crown, then curl the wider rim down.
   int lobe=step-12;
   float angle=lobe*2.39996;
-  float radius=36;
-  float height=183;
-  if (lobe>=6) {radius=80;height=164;}
-  vector offset=Vector(Math.Cos(angle)*radius,height+Math.Sin(angle*3)*6,Math.Sin(angle)*radius);
-  Cloud(SMOKE,origin+offset,3.8);
+  float radius=132;
+  float height=650;
+  if (lobe>=6) {radius=287+Math.Sin(angle*5)*25;height=589;}
+  vector offset=Vector(Math.Cos(angle)*radius,height+Math.Sin(angle*3)*30,Math.Sin(angle)*radius);
+  Cloud(SMOKE,origin+offset,14.2+Math.Sin(angle*2)*2.1);
  }
 
  void Begin(vector centre,ChimeraCharacter player)
@@ -204,14 +474,28 @@ class OK_Fallout
   caller=player;
   // Cover the gameplay radius from the centre out. Spread expensive
   // scenery queries across frames, including in dense towns.
-  for (int ring=0;ring<=3;ring++)
-   for (int x=-ring;x<=ring;x++)
-    for (int z=-ring;z<=ring;z++)
-     if (Math.AbsInt(x)==ring || Math.AbsInt(z)==ring)
-      cells.Insert(origin+Vector(144*x,0,144*z));
+  vector grid=Vector(Math.Round(origin[0]/160)*160,origin[1],Math.Round(origin[2]/160)*160);
+  int rings=Math.Ceil(BLAST/(HALF*2))+1;
+  // Sort by actual distance from the mark, independent of the grid.
+  // Keep the original coordinates. Ten low bits hold a stable index
+  // into the 29 by 29 grid, the remaining bits hold the radial order.
+  array<vector> points={};
+  array<int> order={};
+  for (int x=-rings;x<=rings;x++)
+   for (int z=-rings;z<=rings;z++)
+   {
+    vector p=grid+Vector(2*HALF*x,0,2*HALF*z);
+    float radius=vector.DistanceXZ(origin,p);
+    if (radius>BLAST+1.415*HALF) continue;
+    order.Insert(Math.Round(radius)*1024+points.Count());
+    points.Insert(p);
+   }
+  order.Sort();
+  foreach (int entry : order) cells.Insert(points[entry & 1023]);
   // Include vehicle occupants and avoid counting them again in Collect.
   foreach (SCR_ChimeraCharacter unit : OK_Support.soldiers)
    if (unit && !unit.IsDeleted() && vector.DistanceSq(origin,unit.GetOrigin())<=BLAST*BLAST) affected.Insert(unit);
+  Cloud("{19DBAB9CD5444F83}Particles/OK_Dawn.ptc",origin+vector.Up*155);
   Cloud("{79ED2EDBC38185AB}Particles/Logistics/Explosion/TNT/Explosion_TNT_Large.ptc",origin);
  }
 
@@ -228,22 +512,6 @@ class OK_Fallout
  {
   remaining-=dt;
   GrowCloud(dt);
-  if (cellIndex<cells.Count())
-  {
-   vector extent=Vector(72,BLAST,72);
-   vector centre=cells[cellIndex];
-   GetGame().GetWorld().QueryEntitiesByAABB(centre-extent,centre+extent,Collect);
-   cellIndex++;
-   if (cellIndex==cells.Count()) cells.Clear();
-  }
-  // Never damage or delete entities from inside the world query.
-  int end=Math.Min(cursor+4,affected.Count());
-  while (cursor<end)
-  {
-   IEntity entity=affected[cursor++];
-   if (entity && !entity.IsDeleted() && vector.DistanceSq(origin,entity.GetOrigin())<=BLAST*BLAST) Impact(entity);
-  }
-  if (cursor>0 && cursor==affected.Count()) {affected.Clear();cursor=0;}
   pulse-=dt;
   if (pulse>0 || remaining<=0) return;
   pulse=2;
@@ -252,7 +520,7 @@ class OK_Fallout
    if (!unit || unit.IsDeleted()) continue;
    float distance=vector.Distance(origin,unit.GetOrigin());
    if (distance>RANGE) continue;
-   float exposure=(1-distance/RANGE)*0.14+0.035;
+   float exposure=Drain(distance);
    Damage(unit,exposure*(0.35+0.65*remaining/DURATION));
   }
  }
@@ -359,6 +627,21 @@ class OK_AirSupport
  float countdown;
  protected int remaining;
  protected BaseWorld zoneWorld;
+ protected ref OK_Scorch scars=new OK_Scorch();
+ protected ref OK_Fallout island;
+ protected ref array<ref OK_Fallout> sweeps={};
+
+ void EndWorld()
+ {
+  island=null;
+  sweeps.Clear();
+  zones.Clear();
+  scars.EndWorld();
+  zoneWorld=null;
+  request=null;
+  preview=null;
+  sightMark=null;
+ }
  // The map only picks a mark. Orders are issued on the support page.
  bool picking,closingMap,cursorValid,groundPick;
  vector cursor;
@@ -475,7 +758,7 @@ class OK_AirSupport
   preview=null;
   request=null;
   confirm=false;
-  if (Replication.IsRunning() || RplSession.Mode()!=RplMode.None) zones.Clear();
+  if (Replication.IsRunning() || RplSession.Mode()!=RplMode.None) EndWorld();
  }
 
  void Aim(OK_Kit kit)
@@ -524,7 +807,7 @@ class OK_AirSupport
   if (request)
   {
    string type="HE";
-   if (nuclear) type="NUCLEAR";
+   if (nuclear) type="TSAR";
    return string.Format("%1    /    %2 s    /    %3 m",type,Math.Ceil(countdown),Math.Round(vector.Distance(player.GetOrigin(),request.point)));
   }
   OK_Fallout nearest;
@@ -538,7 +821,7 @@ class OK_AirSupport
   }
   if (!nearest) return "";
   if (best<=OK_Fallout.RANGE)
-   return string.Format("RADIATION    /    %1 m to exit    /    %2 s",Math.Ceil(OK_Fallout.RANGE-best),Math.Ceil(nearest.remaining));
+   return string.Format("RADIATION   %1    /    %2 m to exit    /    %3 s",OK_Fallout.Band(best),Math.Ceil(OK_Fallout.RANGE-best),Math.Ceil(nearest.remaining));
   return string.Format("Fallout    /    %1 m away    /    %2 s",Math.Round(best-OK_Fallout.RANGE),Math.Ceil(nearest.remaining));
  }
 
@@ -620,6 +903,7 @@ class OK_AirSupport
   if (action!=676 && action!=677) return;
   if (request) {kit.Notice("Cancel the current strike first");return;}
   if (!Valid(kit,preview,action==677)) {kit.Notice("Invalid mark, friendly or too close");return;}
+  if (action==677 && sweeps.Count()>=3) {kit.Notice("Wait for the current blast to finish");return;}
   if (action==677 && zones.Count()>=3) {kit.Notice("Clear a radiation zone first");return;}
   if (action==677 && !accepted)
   {
@@ -640,8 +924,22 @@ class OK_AirSupport
  // Keep the timer running across local respawns in this world only.
  void UpdateZones(float dt)
  {
-  if (zones.IsEmpty()) return;
-  if (!zoneWorld || zoneWorld!=GetGame().GetWorld()) {zones.Clear();return;}
+  if (zones.IsEmpty() && sweeps.IsEmpty() && !island) return;
+  if (!zoneWorld || zoneWorld!=GetGame().GetWorld()) {EndWorld();return;}
+  // Clearing radiation must not stop a blast halfway across the map.
+  if (!sweeps.IsEmpty())
+  {
+   if (sweeps[0].Sweep(scars,System.GetTickCount(),dt))
+   {
+    if (!island)
+    {
+     island=sweeps[0];
+     island.BeginIsland();
+    }
+    sweeps.Remove(0);
+   }
+  }
+  else if (island && island.Sweep(scars,System.GetTickCount(),dt)) island=null;
   for (int i=zones.Count()-1;i>=0;i--)
   {
    zones[i].Update(dt);
@@ -672,6 +970,7 @@ class OK_AirSupport
   {
    OK_Fallout zone=new OK_Fallout();
    zones.Insert(zone);
+   sweeps.Insert(zone);
    zoneWorld=kit.player.GetWorld();
    zone.Begin(point,kit.player);
   }

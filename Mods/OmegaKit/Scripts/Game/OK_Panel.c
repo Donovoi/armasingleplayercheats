@@ -11,6 +11,11 @@ class OK_Panel
 
  void Clear()
  {
+  if (previewManager)
+   foreach (ItemPreviewWidget item : livePreviews)
+    if (item) previewManager.SetPreviewItem(item,null);
+  livePreviews.Clear();
+  previewManager=null;
   previewNames.Clear();
   previewSlots.Clear();
   previewIndex=0;
@@ -114,7 +119,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.42",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.43",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -521,10 +526,11 @@ class OK_Panel
   airTarget=Line("",1078,ControlY(3),308,20,PAPER,true);
   if (air.confirm)
   {
-   Line("CONFIRM NUCLEAR STRIKE",1078,ControlY(5),308,21,ACCENT,true);
+   Line("TSAR   /   NUCLEAR STRIKE",1078,ControlY(5),308,21,ACCENT,true);
    Line(string.Format("%1 m blast    /    All sides at risk",Math.Round(OK_Fallout.BLAST)),1078,ControlY(6),308,19,PAPER);
    Line(string.Format("%1 m radiation    /    10 min",Math.Round(OK_Fallout.RANGE)),1078,ControlY(7),308,19,PAPER);
-   Line("May destroy mission objectives.",1078,ControlY(8),308,18,ACCENT,true);
+   Line("Map-wide building damage",1078,ControlY(8),308,19,ACCENT,true);
+   Line("May destroy mission objectives.",1078,ControlY(9),308,18,ACCENT,true);
    Choice(10,680,false,"Cancel",1078,308);
    Choice(12,677,true,"Confirm strike    /    8 sec",1078,308);
   }
@@ -536,7 +542,7 @@ class OK_Panel
    else Line("Strike pending",1078,ControlY(5),308,17,MUTED);
    Line("AIR STRIKE",1078,ControlY(6),308,19,GREEN,true);
    Choice(7,676,false,"HE strike",1078,152);
-   Choice(7,677,false,"Nuclear...",1233,153);
+   Choice(7,677,false,"Tsar nuclear...",1233,153);
    Choice(8,678,air.request!=null,"Abort strike",1078,308);
    airCrew=Line("",1078,ControlY(9),308,18,GREEN,true);
    Choice(10,673,false,"Cover mark",1078,152);
@@ -651,6 +657,8 @@ class OK_Panel
 
  // Prefab previews construct entities. Defer them until scrolling settles
  // and discard every pending request when its page is cleared.
+ protected ItemPreviewManagerEntity previewManager;
+ protected ref array<ItemPreviewWidget> livePreviews={};
  protected ref array<ResourceName> previewNames={};
  protected ref array<vector> previewSlots={};
  protected int previewIndex,previewStart;
@@ -746,6 +754,8 @@ class OK_Panel
   if (!preview) return;
   preview.SetOpacity(1);
   manager.SetPreviewItemFromPrefab(preview,name,null,false,5000);
+  previewManager=manager;
+  livePreviews.Insert(preview);
  }
 
  protected static const int BOOK=901;
@@ -1117,7 +1127,7 @@ class OK_Panel
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
-  Line("3.42     /     SOLO",32,55,208,17,GREEN,true);
+  Line("3.43     /     SOLO",32,55,208,17,GREEN,true);
   Tile(290,24,660,54,0,TILE);
   if (list.query.IsEmpty() && list.packFilter>=0) Line("Search this pack    /    Clear returns to all entries",308,32,612,21,MUTED);
   else if (list.query.IsEmpty()) Line("Type to search all " + list.items.Count().ToString() + " entries",308,32,612,23,MUTED);

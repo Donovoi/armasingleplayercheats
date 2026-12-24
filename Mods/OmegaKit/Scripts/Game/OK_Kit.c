@@ -2,6 +2,26 @@
 modded class SCR_PlayerController
 {
  protected ref OK_Kit m_OK_Kit;
+ protected SCR_BaseGameMode m_OK_Mode;
+ protected bool m_OK_Leaving;
+
+ // Respawn keeps world effects. Scenario exit drops queued work without
+ // issuing orders or modifying entities being torn down by the engine.
+ protected void OK_EndWorld()
+ {
+  m_OK_Leaving=true;
+  if (m_OK_Mode) m_OK_Mode.GetOnGameEnd().Remove(OK_EndWorld);
+  m_OK_Mode=null;
+  if (m_OK_Kit)
+  {
+   m_OK_Kit.air.EndWorld();
+   m_OK_Kit.panel.Clear();
+   m_OK_Kit.hud.Clear();
+   m_OK_Kit=null;
+  }
+  OK_Support.soldiers.Clear();
+  OK_Support.vehicles.Clear();
+ }
 
  OK_Kit OK_LocalVisionKit()
  {
@@ -18,7 +38,8 @@ modded class SCR_PlayerController
  override void OnUpdate(float timeSlice)
  {
   super.OnUpdate(timeSlice);
-  if (this != GetGame().GetPlayerController()) return;
+  if (this != GetGame().GetPlayerController() || m_OK_Leaving) return;
+  if (GameStateTransitions.IsTransitionRequestedOrInProgress()) return;
   if (RplSession.Mode() != RplMode.None || Replication.IsRunning())
   {
    if (m_OK_Kit)
@@ -39,13 +60,18 @@ modded class SCR_PlayerController
    }
    return;
   }
+  if (!m_OK_Mode)
+  {
+   m_OK_Mode=SCR_BaseGameMode.Cast(GetGame().GetGameMode());
+   if (m_OK_Mode) m_OK_Mode.GetOnGameEnd().Insert(OK_EndWorld);
+  }
   if (!m_OK_Kit) m_OK_Kit = new OK_Kit();
   m_OK_Kit.Tick(soldier, timeSlice);
  }
 
  override void OnControlledEntityChanged(IEntity from, IEntity to)
  {
-  if (m_OK_Kit && from != to) m_OK_Kit.Release();
+  if (m_OK_Kit && from != to && !GameStateTransitions.IsTransitionRequestedOrInProgress()) m_OK_Kit.Release();
   super.OnControlledEntityChanged(from,to);
  }
 }

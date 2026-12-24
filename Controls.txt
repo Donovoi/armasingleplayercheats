@@ -1,4 +1,4 @@
-OMEGA KIT 3.42    /    Arma Reforger for Windows
+OMEGA KIT 3.43    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -425,8 +425,8 @@ A vehicle with a passenger aboard stays in the world.
 AIR SUPPORT
 
 F8 > Orders > Air support opens the map. In the F-35B open Item menu
-first. Click a location or press F9. Green shows HE clearance, red the
-nuclear blast and amber the radiation area. Review the coordinates and
+first. Click a location or press F9. Green shows HE clearance. Red,
+orange and yellow show fallout bands. Review the coordinates and
 choose a strike or Cover mark. Choose on map lets you pick again.
 While marking, F6 selects your saved pin, F7 the prior aim or F10 lock
 and F8 the controls. Picking a mark never fires or teleports you.
@@ -444,11 +444,14 @@ radio reply and one flyby. Save before testing near mission objectives.
                      This requires DarcChopper 689EDED542F881AF and
                      DarcCore 631EE12D448D7FCC. US crews fly the UH-1H.
                      FIA and USSR crews fly Mi-8s. Allow time to board.
-  Nuclear            Confirm, then allow 8 seconds. Abort before impact.
-                     F9 shows the 500 m blast and 650 m radiation zone.
-                     Tents and nets clear while the cloud rises.
-                     All sides are at risk. God mode still applies.
-  Clear radiation    End all zones early. Otherwise each lasts 10 minutes.
+  Tsar nuclear       Save first. Damages buildings across the map.
+                     Confirm, then allow 8 seconds. Abort before impact.
+                     F9 shows three fictional zones. Core reaches 2 km,
+                     High 3 km and Low 4 km. The core replaces scenery
+                     with an ash surface. All sides are at risk.
+                     God mode still applies.
+  Clear radiation    End all zones before the 10-minute timer expires.
+                     The blast continues and the ash remains.
 
 On regular speed runs the globe starts at the scenario's weather
 coordinates. The closer chart has a moving route and a 10 km grid.

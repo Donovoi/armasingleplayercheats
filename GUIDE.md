@@ -258,7 +258,7 @@ Check the area for friendlies before firing. **Cease fire** stops pending rounds
 
 ### Air support
 
-Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. When no strike is pending, this opens the game map. Pan and zoom, then **click** or press **F9** to mark a fixed location. The green ring shows the 35 m HE exclusion distance, red the 500 m nuclear blast and amber the 650 m radiation zone. Marking a point opens the orders page. Choose a strike or **Cover mark** there. Use **Choose on map** to adjust the mark.
+Open **F8 → Orders → Air support**. In the F-35B, choose **Item menu** on the pilot panel first. When no strike is pending, this opens the game map. Pan and zoom, then **click** or press **F9** to mark a fixed location. Green marks the 35 m HE exclusion distance. Red, orange and yellow show the Tsar fallout bands. Marking a point opens the orders page. Choose a strike or **Cover mark** there. Use **Choose on map** to adjust the mark.
 
 While picking, **F6** selects the saved pin, **F7** selects the pre-map aim point or confirmed F10 lock and **F8** goes straight to the controls. These keys leave travel, the saved pin and the pilot's orbit unchanged. Use **Aim / F10** to track a moving person, vehicle or object. An active request opens the orders page directly for **Abort strike**.
 
@@ -267,9 +267,23 @@ The radio acknowledges an order or cancellation. One aircraft pass plays on fina
 - **HE strike** sends three explosive rounds from overhead after three seconds. The release point follows a moving mark. The rounds can hit cover. A friendly mark or a mark within 35 m is refused. **Abort strike** cancels pending releases.
 - **Cover mark** sends an armed AI helicopter to the selected area. **Cover me** lets the same helicopter follow you. **Recall helicopter** dismisses that flight. Patrols are independent. Turn **Friendly** or **Hostile** on to fly over the mark or the current area. Turn one off or use **Recall both patrols**.
 - Select **AI helicopter crew** under **F8 → Mods**, then relaunch. This requires [DarcChopper](https://reforger.armaplatform.com/workshop/689EDED542F881AF) and [DarcCore](https://reforger.armaplatform.com/workshop/631EE12D448D7FCC). The launcher adds OmegaAirCrew automatically. US units use armed UH-1Hs. FIA and USSR units use armed Mi-8s. The scenario must define a matching friendly or hostile faction. Allow a few seconds for pilots and gunners to board. DarcChopper controls flight, and the crew and vehicle weapons engage contacts. Visibility, geometry, ammo and faction relations affect firing.
-- **Nuclear** produces a large, stylized mushroom cloud and requires a second click to confirm. You have eight seconds to abort. **F9** shows a red 500 m blast circle and an amber 650 m radiation zone. The blast can destroy damageable units, vehicles and mission objects on any side. The strike clears standard US, Soviet and FIA field tent frames, fabric, canvas covers and camouflage nets for the current session. It leaves their floors and the parent command post in place. Other scenery and custom shelters may survive. Radiation damages unprotected characters every two seconds for ten minutes of game time. God mode and faction protection still apply. Up to three zones can be active. **Clear radiation** ends all active zones. Zones are local to this session.
+- **Tsar nuclear** damages structures across the playable map and can break objectives. Save first. Click **Confirm strike** to start the eight-second countdown or **Abort strike** before impact.
 
-These are fictional effects for offline scenarios. A strike can fail a mission. Save before testing it near objectives.
+### Tsar nuclear
+
+One bright flash fades as the fireball rises. Ground damage follows, then the cloud spreads into a broad cap above rolling dust. Scenery clears outward in small batches. Within 2 km the kit hides supported trees, props and structures, disables their static collision and lays a scorched surface over the existing hills and roads. The surface follows the height field. Collision and AI navigation still use the underlying map. Some grass, painted markings, rocks, foundation shadows, bridges and modded objects can remain. The next pass targets stock structures across the terrain. On large maps this can take several minutes. Mission controllers stay in place.
+
+**F9** shows the bands. These values are fictional game settings. Unprotected characters lose a fraction of maximum health every two seconds. Each pulse fades linearly to 35% of its initial strength over ten minutes of game time.
+
+| Band | Distance from mark | Initial health loss |
+|---|---|---|
+| Core, red | Up to 2 km | 25% |
+| High, orange | Beyond 2 km through 3 km | 10% |
+| Low, yellow | Beyond 3 km through 4 km | 3% |
+
+The initial core hit can destroy units and vehicles. God mode and faction protection apply. Up to three zones can overlap. The HUD shows the nearest zone. **Clear radiation** stops all pulses. It does not undo the strike. The surface cache holds 640 tiles and 384 burn marks, replacing the oldest as needed. Scenery effects are session-local. Saved damage to game entities may persist.
+
+The sequence draws on the [test footage commentary](https://www.youtube.com/watch?v=ColFoVzc444&t=323s) and [Smithsonian's account of the 1961 film](https://www.smithsonianmag.com/smart-news/russia-declassifies-video-1961-largest-hydrogen-bomb-ever-detonated-180975669/). Timing and dimensions are compressed for play. The concentric rings represent a game hazard. They cannot predict real fallout.
 
 ### AI orders
 
@@ -473,7 +487,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.42.zip
+python tools/build.py --zip Omega-Kit-3.43.zip
 ```
 
 The native map is checked in, including the hidden `Mods/OmegaAtlas/Worlds/Atlas/.Data` directory. Keep that directory when copying manually. To regenerate the terrain from the repository’s geographic source data, use Python 3.11+, NumPy, Pillow and ispc_texcomp 1.0.1, then run `python tools/terrain.py` followed by the build. Checks cover the height seams, texture dimensions and inclusion of every streamed tile in the ZIP.

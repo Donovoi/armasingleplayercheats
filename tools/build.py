@@ -5,6 +5,7 @@ root=Path(__file__).resolve().parents[1]
 mod=root/'Mods/OmegaKit'
 src=mod/'Scripts/Game'
 ids={'':0,'Scripts':0x5BE22D4A02273A1F,'Scripts/Game':0xB92491157EA3E4AD,
+     'Particles':0x1A3471E086F90BC1,'Particles/OK_Dawn.ptc':0x19DBAB9CD5444F83,
      'Prefabs':0xC502C0D612FB13CE,
      'Prefabs/Weapons':0x2C3B9D928B8D2D19,
      'Prefabs/Weapons/Core':0xD29A185912D9EBF4,
@@ -29,7 +30,7 @@ sight_ids={'':0,'Scripts':ids['Scripts'],'Scripts/Game':ids['Scripts/Game'],'Pre
     optic_path:0x09D1A9DFB1455DEA}
 
 def build_index(mod, ids):
-    names=['']+sorted((p.relative_to(mod).as_posix() for p in mod.rglob('*') if p.is_dir() and p.name!='.Data' or p.suffix in ('.conf','.c','.et','.terr','.ent','.layer') or p.name=='AtlasChart.edds'),key=str.lower)
+    names=['']+sorted((p.relative_to(mod).as_posix() for p in mod.rglob('*') if p.is_dir() and p.name!='.Data' or p.suffix in ('.conf','.c','.et','.ptc','.terr','.ent','.layer') or p.name=='AtlasChart.edds'),key=str.lower)
     binary=bytearray(struct.pack('<II',0,len(names)))
     for n in names:
         path=(n+'\0').encode()
@@ -276,6 +277,15 @@ if '--validate-game' in sys.argv:
     support=(src/'OK_AirSupport.c').read_text(encoding='utf-8')
     effects=re.findall(r'"\{([A-F0-9]{16})\}((?:Particles|Prefabs)/[^"]+\.(?:et|ptc))"',support)
     assert effects and len(effects)==support.count('.ptc"')+support.count('.et"')
+    surfaces=re.findall(r'"\{([A-F0-9]{16})\}(Assets/[^"]+\.emat)"',support)
+    assert len(surfaces)==support.count('.emat"')==2
+    effects.extend(surfaces)
+    burst='Particles/OK_Dawn.ptc'
+    effects.remove((f'{ids[burst]:016X}',burst))
+    particle=(mod/burst).read_text(encoding='utf-8')
+    emitters=re.findall(r'"\{([A-F0-9]{16})\}(Particles/[^"]+\.emat)"',particle)
+    assert len(emitters)==particle.count('EmitterDef ')==particle.count('Repeat 0')>0
+    effects.extend(set(emitters))
     audio=re.findall(r'"\{([A-F0-9]{16})\}(Sounds/[^"]+\.(?:acp|wav))"',support)
     assert len(audio)==5
     effects.extend((guid,path) for guid,path in audio if path.startswith(('Sounds/RadioProtocol/','Sounds/CinematicScenes/')))
@@ -464,7 +474,7 @@ if '--zip' in sys.argv:
         for asset in assets:
             archive.write(asset,release+'/Earth/'+asset.name)
         for f in [root/'Play Omega Kit.cmd',root/'Read me.txt',*sorted(mod.rglob('*')),*sorted(sight.rglob('*')),*sorted(campaign.rglob('*')),*sorted(barrett.rglob('*')),*sorted(flight.rglob('*')),*sorted(rescue.rglob('*')),*sorted(aircrew.rglob('*')),*sorted(atlas.rglob('*'))]:
-            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,release+'/'+f.relative_to(root).as_posix())
+            if f.is_file() and f.suffix in {'.cmd','.txt','.gproj','.meta','.ptc','.conf','.et','.c','.rdb','.ent','.layer','.terr','.ttile','.edds'}: archive.write(f,release+'/'+f.relative_to(root).as_posix())
     with zipfile.ZipFile(dest) as archive:
         assert archive.testzip() is None
         assert archive.read(release+'/tools/resolve_mods.ps1')==(root/'tools/resolve_mods.ps1').read_bytes()

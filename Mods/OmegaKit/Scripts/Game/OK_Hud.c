@@ -39,6 +39,7 @@ class OK_Hud
   root = null;
   ring=null;
   airMap=null;
+  afterglow=null;
   airLines.Clear();
   ringSize=-1;
   ringLines.Clear();
@@ -99,6 +100,8 @@ class OK_Hud
   root=space.CreateWidget(WidgetType.FrameWidgetTypeID,FLAGS,Color.White,10020);
   FrameSlot.SetPos(root,0,0);
   FrameSlot.SetSize(root,width,height);
+  afterglow=Rect(0,0,width,height,0xFFFFE1AE);
+  afterglow.SetVisible(false);
   flightBox=Rect(32,95,448,70,DARK);
   navigationTape=Text(430,20,GREEN);
   altitudeTape=Text(430,19,WHITE);
@@ -129,7 +132,7 @@ class OK_Hud
  }
 
  protected CanvasWidget airMap;
- protected Widget airBackdrop;
+ protected Widget airBackdrop,afterglow;
  protected TextWidget airNotice,armourPin,samPin,groundPin,impactPin;
  protected ref array<ref CanvasWidgetCommand> airLines={};
 
@@ -149,6 +152,13 @@ class OK_Hud
   airLines.Insert(circle);
  }
 
+ protected void FalloutRings(SCR_MapEntity mapUI,vector point)
+ {
+  AirCircle(mapUI,point,OK_Fallout.BLAST,RED);
+  AirCircle(mapUI,point,OK_Fallout.INNER,ORANGE);
+  AirCircle(mapUI,point,OK_Fallout.RANGE,0xFFFFE693);
+ }
+
  protected void SupportPin(SCR_MapEntity mapUI,TextWidget label,vector point,string title,int offset,int color)
  {
   if (point==vector.Zero) return;
@@ -156,9 +166,33 @@ class OK_Hud
   if (InView(pos)) At(label,pos[0],pos[1]+offset,title,color);
  }
 
+ // One low-opacity fade. Turning away reduces glare. Never stack flashes.
+ protected void StrikeLight(OK_AirSupport air,SCR_MapEntity mapUI)
+ {
+  float glow;
+  if (!mapUI)
+  {
+   foreach (OK_Fallout zone : air.zones)
+   {
+    float age=OK_Fallout.DURATION-zone.remaining;
+    if (age>=4) continue;
+    vector camera[4];
+    BaseWorld world=GetGame().GetWorld();
+    world.GetCamera(world.GetCurrentCameraId(),camera);
+    vector delta=zone.origin+vector.Up*155-camera[3];
+    float facing=Math.Max(0,vector.Dot(camera[2],delta.Normalized()));
+    float t=1-age*0.25;
+    glow=Math.Max(glow,t*t*(0.08+0.29*facing));
+   }
+  }
+  if (glow>0) afterglow.SetOpacity(glow);
+  if (afterglow.IsVisible()!=(glow>0)) afterglow.SetVisible(glow>0);
+ }
+
  protected void AirOverlay(OK_Kit kit,SCR_MapEntity mapUI)
  {
   OK_AirSupport air=kit.air;
+  StrikeLight(air,mapUI);
   if (airMap) airMap.SetVisible(false);
   airNotice.SetVisible(false);
   airBackdrop.SetVisible(false);
@@ -185,7 +219,7 @@ class OK_Hud
   {
    caption="AIR SUPPORT    /    Outside map";
    if (air.cursorValid)
-    caption=string.Format("AIR SUPPORT     E %1   N %2     /     HE 35 m    NUC %3 m    Fallout %4 m",Math.Round(air.cursor[0]),Math.Round(air.cursor[2]),Math.Round(OK_Fallout.BLAST),Math.Round(OK_Fallout.RANGE));
+    caption=string.Format("E %1   N %2    /    HE 35 m    /    TSAR   %3 m    %4 m    %5 m",Math.Round(air.cursor[0]),Math.Round(air.cursor[2]),Math.Round(OK_Fallout.BLAST),Math.Round(OK_Fallout.INNER),Math.Round(OK_Fallout.RANGE));
    if (air.groundPick)
    {
     caption="GROUND SUPPORT    /    Outside map";
@@ -220,17 +254,12 @@ class OK_Hud
   else if (air.picking && air.cursorValid)
   {
    AirCircle(mapUI,air.cursor,35,GREEN);
-   AirCircle(mapUI,air.cursor,OK_Fallout.BLAST,RED);
-   AirCircle(mapUI,air.cursor,OK_Fallout.RANGE,ORANGE);
+   FalloutRings(mapUI,air.cursor);
   }
-  foreach (OK_Fallout zone : air.zones) AirCircle(mapUI,zone.origin,OK_Fallout.RANGE,ORANGE);
+  foreach (OK_Fallout zone : air.zones) FalloutRings(mapUI,zone.origin);
   if (air.request)
   {
-   if (air.nuclear)
-   {
-    AirCircle(mapUI,air.request.point,OK_Fallout.BLAST,RED);
-    AirCircle(mapUI,air.request.point,OK_Fallout.RANGE,ORANGE);
-   }
+   if (air.nuclear) FalloutRings(mapUI,air.request.point);
    else AirCircle(mapUI,air.request.point,35,RED);
   }
   airMap.SetDrawCommands(airLines);
