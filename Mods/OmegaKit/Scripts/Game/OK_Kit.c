@@ -69,7 +69,9 @@ modded class SCR_PlayerController
    if (m_OK_Mode) m_OK_Mode.GetOnGameEnd().Insert(OK_EndWorld);
   }
   if (!m_OK_Kit) m_OK_Kit = new OK_Kit();
+  int tickStart=System.GetTickCount();
   m_OK_Kit.Tick(soldier, timeSlice);
+  if (m_OK_Kit && !m_OK_Leaving) m_OK_Kit.frames.Sample(m_OK_Kit,tickStart);
  }
 
  override void OnControlledEntityChanged(IEntity from, IEntity to)
@@ -111,6 +113,7 @@ class OK_Kit
  bool protectedByKit;
  ChimeraCharacter player;
  ref OK_Memory memory=new OK_Memory();
+ ref OK_Frames frames=new OK_Frames();
  ref OK_Stock stock;
  ref OK_Panel panel;
  ref OK_Keys keys;
@@ -265,6 +268,7 @@ class OK_Kit
   skill.Release();
   disposable.Release();
   delivery.Clear();
+  frames.Pause();
   batch.Clear();
   carry.Release();
   team.Release();
@@ -298,6 +302,7 @@ class OK_Kit
   {
    stock = new OK_Stock();
    stock.Load();
+   frames.Event("F8 open","Initial catalogue");
   }
   lockOn.Reset();
   if (Local()) lockOn.BlockClick(player);
@@ -531,8 +536,8 @@ class OK_Kit
   if (!open) return;
   input.ActivateContext("BlockInputContext");
   keys.Handle(this);
-  if (!open || panel.PumpPreviews() || panel.ShowingInfo() || !stock.Loading()) return;
-  if (stock.Step())
+  if (!open || panel.PumpPreviews(this) || panel.ShowingInfo() || !stock.Loading()) return;
+  if (stock.Step(frames))
   {
    panel.CancelClick();
    panel.Draw(this);
@@ -758,6 +763,8 @@ class OK_Kit
  {
   if (stock.matches.IsEmpty()) return;
   int entry = stock.matches[stock.selected];
+  frames.Catalog(stock,entry);
+  frames.Event("F8 add",stock.labels[entry]);
   if (UnsafeLoadout(stock.items[entry])) {Notice("Load Omega Sight before using the Javelin");return;}
   if (stock.kinds[entry] > 0)
   {

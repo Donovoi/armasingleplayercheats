@@ -74,6 +74,7 @@ class OK_Carry
 class OK_BagReceipt : ScriptedInventoryOperationCallback
 {
  ResourceName prefab;
+ int catalogEntry=-1;
  IEntity granted;
  bool nearby;
 
@@ -154,6 +155,7 @@ class OK_BagFill
    if (!seen.Insert(id)) {existing.Insert(id);continue;}
    OK_BagReceipt receipt=new OK_BagReceipt();
    receipt.prefab=prefab;
+   receipt.catalogEntry=entry;
    pending.Insert(receipt);
   }
   if (!Active()) {Finish(kit);return;}
@@ -276,6 +278,8 @@ class OK_BagFill
     request.nearby=vector.Distance(kit.player.GetOrigin(),request.granted.GetOrigin())<3;
    return;
   }
+  kit.frames.Catalog(kit.stock,request.catalogEntry);
+  kit.frames.Event("Bulk add",FilePath.StripPath(request.prefab.GetPath()));
   ResourceName name=request.prefab;
   Resource resource=Resource.Load(name);
   if (!resource || !resource.IsValid() || !resource.GetResource()) return;

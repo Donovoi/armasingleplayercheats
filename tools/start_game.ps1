@@ -10,4 +10,20 @@ try {
 } catch {
     Write-Warning "Native memory monitor unavailable. F8 will use the engine counter where available."
 }
+# Local report only. The HUD and raw trace also work without Python.
+try {
+    $report = Join-Path $PSScriptRoot 'omega_report.py'
+    $python = Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-runtime\dependencies\python\pythonw.exe'
+    $prefix = ''
+    if (!(Test-Path -LiteralPath $python)) {
+        $python = (Get-Command pyw.exe -CommandType Application -ErrorAction Stop).Source
+        $prefix = '-3 '
+    }
+    if (Test-Path -LiteralPath $report) {
+        $argsReport = $prefix + ('-I -B "{0}" {1} "{2}" "{3}" {4}' -f $report, $client.Id, $target, $env:GAME, $session)
+        Start-Process -FilePath $python -ArgumentList $argsReport -WindowStyle Hidden
+    }
+} catch {
+    Write-Warning 'HTML report unavailable. Use F8 > Mods > FPS and OmegaFrames.txt.'
+}
 exit 0

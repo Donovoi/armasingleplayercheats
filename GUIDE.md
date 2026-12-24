@@ -12,6 +12,18 @@ If startup fails, open Command Prompt in the kit folder and run `"Play Omega Kit
 
 The launcher reuses the separate local profile from previous versions of Omega Kit. Use the normal Steam launch for multiplayer. The controller only runs the kit for a locally controlled character in a non-replicating session.
 
+## Performance
+
+Open **F8 > Mods > FPS**. **Recent drops** keeps the last 12 flagged windows. **All mods** lists every [mounted add-on](https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/interfaceGameProject.html) outside the base game, including dependencies and compatibility patches. Each row shows flagged windows divided by windows with observed activity. **Live FPS HUD** starts off each scenario.
+
+Open `Documents\My Games\ArmaReforger-OmegaKit\profile\OmegaPerformance.html` locally. Change the timeline between FPS, controller gaps, kit time and memory. Select a drop or a 100 m area to see the player coordinates, activity and equipment at the longest gap. Filter by mod, then click its **F8 peak** to inspect the slowest measured Workshop permission check or 3D preview request. These times cover the synchronous call. Rendering may continue later. The **Kit peak** is the longest Omega controller update in the window.
+
+- Every two seconds the kit records the [engine FPS](https://community.bistudio.com/wikidata/external-data/arma-reforger/EnfusionScriptAPIPublic/interfaceSystem.html) averaged over the last ten frames, available engine counters, and the 95th percentile and maximum time between controller updates. Each window counts gaps of at least 50 ms. Menus outside the kit, gaps over five seconds and time without a controlled soldier are excluded.
+- A flag means a gap reached 100 ms, the 95th percentile reached both 50 ms and 1.6 times the recent baseline, or the mean increased by at least 35% and 5 ms. The baseline starts at the median and adapts during play.
+- An observed mod supplied or changed a held item, vehicle, preview, spawn or other tracked action. Character contributions are marked separately. Unseen mods may still run scripts. A shared window or log reference cannot establish causation. Compare repeat runs on the same route with the suspected pack enabled and disabled.
+
+The optional offline report uses Python 3.10+ via the local Codex runtime or the Windows Python launcher. Refresh the file for new samples about every 30 seconds. On game exit it checks the first 32 MiB of the matching console log for file references, including startup and previous scenarios in that launch. Named engine settings errors can also identify a mod. Overlapping references stay ambiguous. Expand a mod name to see counts of scripts, prefabs and worlds in its local resource index. No report data is uploaded. The profile keeps the current and previous HTML reports. The raw `OmegaFrames.txt` starts over on scenario change or after 3,600 windows. F8 and raw recording work without Python.
+
 ## Memory
 
 **F8 > Mods > Memory** shows Arma's private committed memory, its resident working set, available physical RAM and the remaining system commit budget. A dash means the reading is unavailable. **Live memory HUD** lasts for this scenario. Warnings appear automatically. Save your progress if a warning persists and restart Arma if usage keeps climbing. Large loads can resemble a leak.
@@ -505,7 +517,7 @@ The Windows build used for development was 1.9.0.42. The launcher and add-on are
 python tools/test_launcher.py
 python tools/build.py --check
 python tools/build.py --check --validate-game "C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
-python tools/build.py --zip Omega-Kit-3.44.zip
+python tools/build.py --zip Omega-Kit-3.45.zip
 ```
 
 To rebuild the included unsigned monitor with Zig 0.14.1, run the following from the repository root. The self-test exercises the growth windows, single spikes, recovery and Windows counters.

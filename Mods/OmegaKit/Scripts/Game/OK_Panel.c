@@ -17,6 +17,7 @@ class OK_Panel
   livePreviews.Clear();
   previewManager=null;
   previewNames.Clear();
+  previewEntries.Clear();
   previewSlots.Clear();
   previewIndex=0;
  }
@@ -26,6 +27,8 @@ class OK_Panel
   DropPreviews();
   memoryBadge=null;
   memoryRows.Clear();
+  frameRows.Clear();
+  frameNotes.Clear();
   groundMark=null;
   tankState=null;
   samState=null;
@@ -126,7 +129,7 @@ class OK_Panel
  void Toast(OK_Kit kit)
  {
   if (!Start(706,66,0,76)) return;
-  Line("OMEGA KIT   /   3.44",22,16,192,23,ACCENT,true);
+  Line("OMEGA KIT   /   3.45",22,16,192,23,ACCENT,true);
   Line("God " + State(kit.god) + "     /     Ammo " + State(kit.ammo),222,16,270,21,PAPER,true);
   Line("F8   Open kit",482,16,202,22,GREEN,true,true);
  }
@@ -323,6 +326,13 @@ class OK_Panel
  static const int MEMORY_PAGE=727;
  static const int MEMORY_HUD=728;
  static const int MEMORY_TRIM=729;
+ static const int PERFORMANCE=730;
+ static const int LIVE_FRAMES=731;
+ static const int FRAME_VIEW=732;
+ bool framePage;
+ protected bool recentFrames=true;
+ protected int frameIndex;
+ protected ref array<TextWidget> frameRows={},frameNotes={};
  bool memoryPage,previewsPaused;
  protected bool released;
  protected TextWidget memoryBadge;
@@ -339,6 +349,13 @@ class OK_Panel
 
  protected void ChangePage(OK_Kit kit,int delta)
  {
+  if (framePage)
+  {
+   int pages=FramePages(kit.frames);
+   frameIndex=(frameIndex+delta+pages)%pages;
+   RefreshFrames(kit.frames);
+   return;
+  }
   if (presetPage || memoryPage) return;
   if (loadingPage)
   {
@@ -415,11 +432,89 @@ class OK_Panel
   return value.ToString()+" MiB";
  }
 
+ protected int FramePages(OK_Frames stats)
+ {
+  int n=stats.ids.Count();
+  if (recentFrames) n=stats.recent.Count();
+  return Math.Max(1,(n+7)/8);
+ }
+
+ void RefreshFrames(OK_Frames stats)
+ {
+  if (frameRows.Count()!=13 || frameNotes.Count()!=8) return;
+  string rate=stats.hudText;
+  if (rate.IsEmpty()) rate="Measuring frame times...";
+  frameRows[0].SetText(rate);
+  string load=string.Format("Kit peak %1 ms",stats.kitPeak);
+  if (stats.gpu>0) load+=string.Format("    GPU %1 ms",stats.gpu);
+  if (stats.sim>0) load+=string.Format("    Sim %1 ms",stats.sim);
+  frameRows[1].SetText(load);
+  frameRows[2].SetText(string.Format("%1 mods    /    Flagged %2 of %3 windows",stats.ids.Count(),stats.totalDrops,stats.windows));
+  frameRows[3].SetText(string.Format("%1 / %2",frameIndex+1,FramePages(stats)));
+  for (int row=0;row<8;row++)
+  {
+   int offset=frameIndex*8+row;
+   string value="",note="";
+   if (recentFrames)
+   {
+    int eventIndex=stats.recent.Count()-offset-1;
+    if (eventIndex>=0)
+    {
+     value=stats.recent[eventIndex];
+     note=stats.details[eventIndex];
+    }
+    else if (offset==0) value="No drops recorded yet";
+   }
+   else if (stats.ids.IsIndexValid(offset))
+   {
+    value=string.Format("%1 / %2    %3",stats.dropCount[offset],stats.activeCount[offset],stats.titles[offset]);
+    int peak=stats.longestTask[offset];
+    if (peak>0) note=string.Format("F8 peak %1 ms   ",peak);
+    if (peak==0) note="F8 peak <1 ms   ";
+    if (stats.playerMods.Contains(stats.ids[offset])) note+="Player prefab";
+   }
+   frameNotes[row].SetText(note);
+   frameNotes[row].ElideText(1,1.0);
+   frameRows[4+row].SetText(value);
+   frameRows[4+row].ElideText(1,1.0);
+  }
+  string trace="Profile   /   OmegaFrames.txt";
+  if (!stats.recording) trace="Frame trace unavailable";
+  frameRows[12].SetText(trace);
+ }
+
+ protected void DrawFrames(OK_Frames stats)
+ {
+  Choice(1,PERFORMANCE,false,"<   Back to mods",1078,308);
+  frameRows.Insert(Line("",1078,ControlY(2),308,18,GREEN,true));
+  frameRows.Insert(Line("",1078,ControlY(3),308,16,PAPER));
+  frameRows.Insert(Line("",1078,ControlY(4),308,17,PAPER));
+  Choice(5,LIVE_FRAMES,stats.live,"Live FPS HUD    "+State(stats.live),1078,308);
+  Choice(6,FRAME_VIEW,recentFrames,"Recent drops",1078,151);
+  Choice(6,FRAME_VIEW+1,!recentFrames,"All mods",1232,154);
+  Choice(7,690,false,"<",1078,48);
+  frameRows.Insert(Line("",1128,ControlY(7),208,18,GREEN,true,false,true));
+  Choice(7,691,false,">",1338,48);
+  string header="Time    Peak    Activity    X / Z";
+  if (!recentFrames) header="Drops / observed windows    Mod";
+  Line(header,1078,ControlY(8),308,17,GREEN,true);
+  for (int row=0;row<8;row++)
+  {
+   int y=ControlY(9+row);
+   Box(1078,y,308,36,TILE);
+   frameRows.Insert(Line("",1084,y,296,16,PAPER,false,false,false,19,1));
+   frameNotes.Insert(Line("",1084,y+19,296,14,GREEN,false,false,false,17,1));
+  }
+  Line("Activity can coincide with unrelated drops.",1078,ControlY(17),308,16,ACCENT);
+  frameRows.Insert(Line("",1078,ControlY(18),308,16,MUTED));
+  RefreshFrames(stats);
+ }
+
  void RefreshMemory(OK_Memory mem)
  {
   if (!memoryBadge) return;
   int tint=GREEN;
-  string badge="3.44     /     SOLO";
+  string badge="3.45     /     SOLO";
   if (mem.level>0)
   {
    tint=ACCENT;
@@ -479,6 +574,7 @@ class OK_Panel
  {
   OK_Stock stock=kit.stock;
   OK_Packs packs=stock.packs;
+  if (framePage) {DrawFrames(kit.frames);return;}
   if (memoryPage) {DrawMemory(kit.memory);return;}
   if (loadingPage) {Loading(packs);return;}
   if (presetPage) {Presets(packs);return;}
@@ -528,7 +624,8 @@ class OK_Panel
   int loaded=0;
   for (int j=0;j<packs.ids.Count();j++)
    if (packs.Visible(j)) loaded++;
-  Line(string.Format("%1/%2 on   /   %3 ready",packs.enabled.Count(),packs.ids.Count(),loaded),1078,ControlY(15),198,17,PAPER,true);
+  Line(string.Format("%1 on / %2 ready",packs.enabled.Count(),loaded),1078,ControlY(15),123,16,PAPER,true);
+  Choice(15,PERFORMANCE,false,"FPS",1204,73);
   Choice(15,MEMORY_PAGE,kit.memory.level>0,"Memory",1280,106);
   Choice(16,PACK_PRESETS,false,"Presets",1078,94);
   Choice(16,PACK_LOADING,false,"Loading",1176,100);
@@ -742,6 +839,7 @@ class OK_Panel
  protected ItemPreviewManagerEntity previewManager;
  protected ref array<ItemPreviewWidget> livePreviews={};
  protected ref array<ResourceName> previewNames={};
+ protected ref array<int> previewEntries={};
  protected ref array<vector> previewSlots={};
  protected int previewIndex,previewStart;
 
@@ -802,10 +900,11 @@ class OK_Panel
   if (OK_Kit.UnsafeLoadout(name)) return;
   if (previewNames.IsEmpty()) previewStart=System.GetTickCount();
   previewNames.Insert(name);
+  previewEntries.Insert(entry);
   previewSlots.Insert(Vector(x,y,scale));
  }
 
- bool PumpPreviews()
+ bool PumpPreviews(OK_Kit kit)
  {
   if (!root || previewIndex>=previewNames.Count() || System.GetTickCount(previewStart)<90) return false;
   for (int i=0;i<2 && previewIndex<previewNames.Count();i++)
@@ -813,7 +912,17 @@ class OK_Panel
    int slot=previewIndex;
    previewIndex++;
    vector pos=previewSlots[slot];
+   int started=System.GetTickCount();
    RenderPreview(previewNames[slot],Math.Round(pos[0]),Math.Round(pos[1]),Math.Round(pos[2]));
+   int elapsed=System.GetTickCount(started);
+   if (previewEntries.IsIndexValid(slot))
+   {
+    int entry=previewEntries[slot];
+    int pack=kit.stock.packIDs[entry];
+    if (kit.stock.packs.ids.IsIndexValid(pack))
+     kit.frames.Work(kit.stock.packs.ids[pack],"preview",kit.stock.labels[entry],elapsed);
+    else if (elapsed>=8) kit.frames.Event("F8 preview",kit.stock.labels[entry]);
+   }
   }
   return true;
  }
@@ -1214,6 +1323,7 @@ class OK_Panel
   if (kit.tab!=3 || !memoryPage) released=false;
   OK_Stock list = kit.stock;
   if (ShowingInfo()) {DrawInfo(kit);return;}
+  if (!previewsPaused && !released) kit.frames.Page(list);
   Line("OMEGA KIT",30,21,222,33,PAPER,true);
   memoryBadge=Line("",32,55,226,17,GREEN,true);
   RefreshMemory(kit.memory);
@@ -1512,10 +1622,20 @@ class OK_Panel
    presetPage=false;
    loadingPage=false;
    memoryPage=false;
+   framePage=false;
    kit.tab=action-30;
    if (action==46) kit.tab=4;
    if (kit.tab==2) kit.orders.Refresh(kit.player);
    kit.messageTime=0;
+   Draw(kit);
+   return;
+  }
+  if (action>=PERFORMANCE && action<=FRAME_VIEW+1)
+  {
+   if (action==PERFORMANCE) framePage=!framePage;
+   if (action==LIVE_FRAMES) kit.frames.live=!kit.frames.live;
+   if (action>=FRAME_VIEW) recentFrames=action==FRAME_VIEW;
+   frameIndex=0;
    Draw(kit);
    return;
   }

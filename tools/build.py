@@ -470,7 +470,8 @@ if '--zip' in sys.argv:
             archive.write(root/doc,release+'/'+doc)
         for index in ('OmegaWorkshop.txt','OmegaWorkshopItems.txt','OmegaSets342.txt'):
             archive.write(root/'Workshop'/index, release+'/Workshop/'+index)
-        for script in ('omega_gpt.py', 'resolve_mods.ps1', 'start_game.ps1', 'omega_memory.cpp', 'omega_memory.exe'):
+        for script in ('omega_gpt.py', 'resolve_mods.ps1', 'start_game.ps1', 'omega_memory.cpp', 'omega_memory.exe',
+                       'omega_report.py', 'omega_dashboard.py', 'omega_log.py'):
             archive.write(root/'tools'/script,release+'/tools/'+script)
         assets=[root/'Earth/SOURCES.txt']
         for asset in assets:

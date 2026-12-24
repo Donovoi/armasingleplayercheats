@@ -192,7 +192,10 @@ class OK_Field
   }
   pos[1] = Math.Max(pos[1],ground) + 0.10;
   if (SCR_Global.TeleportPlayer(GetGame().GetPlayerController().GetPlayerId(),pos))
+  {
+   kit.frames.Event("Travel",string.Format("To %1 / %2",Math.Round(pos[0]),Math.Round(pos[2])));
    kit.Notice(string.Format("Moved to    E %1    N %2",Math.Round(pos[0]),Math.Round(pos[2])));
+  }
   else kit.Notice("Travel unavailable here");
  }
 

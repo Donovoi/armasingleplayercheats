@@ -158,8 +158,9 @@ class OK_Stock
   foreach (int id : categories) counts[id]=counts[id]+1;
  }
 
- protected bool Approve(int row)
+ protected bool Approve(int row,OK_Frames monitor)
  {
+  string id,label;
   string item=queued[row];
   if (row<workshopRows)
   {
@@ -170,12 +171,18 @@ class OK_Stock
    if (index<packs.catalogCount || !packs.Visible(index)) return false;
    int category=fields[1].ToInt();
    if (category<0 || category>10 || fields[2].IsEmpty()) return false;
+   id=fields[0];
+   label=fields[3];
    item=fields[4];
   }
   if (!item.StartsWith("{") || item.IndexOf("}")!=17 || !item.EndsWith(".et") || item.Contains("..") || item.Contains(":")) return false;
   if (compatibility.Held(item)) return false;
   ResourceName prefab=item;
-  return prefab.Length()>=18 && !guide.Registered(prefab) && OK_Packs.Permitted(null,prefab);
+  if (prefab.Length()<18 || guide.Registered(prefab)) return false;
+  int start=System.GetTickCount();
+  bool permitted=OK_Packs.Permitted(null,prefab);
+  if (monitor && !id.IsEmpty()) monitor.Work(id,"check",label,System.GetTickCount(start));
+  return permitted;
  }
 
  // Publish once in file order. The displayed grid and the indices used
@@ -244,19 +251,21 @@ class OK_Stock
   }
  }
 
- bool Step()
+ bool Step(OK_Frames monitor=null)
  {
   if (!Loading()) return false;
   int start=System.GetTickCount();
   int end=Math.Min(queued.Count(),checkedRows+48);
   while (checkedRows<end)
   {
-   if (Approve(checkedRows)) approved.Insert(checkedRows);
+   if (Approve(checkedRows,monitor)) approved.Insert(checkedRows);
    checkedRows++;
    if (System.GetTickCount(start)>=6) break;
   }
   if (Loading()) return false;
+  int added=approved.Count();
   Publish();
+  if (monitor) monitor.Event("F8 index",string.Format("Finalising %1 rows",added));
   return true;
  }
 

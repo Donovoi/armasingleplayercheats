@@ -1,4 +1,4 @@
-OMEGA KIT 3.44    /    Arma Reforger for Windows
+OMEGA KIT 3.45    /    Arma Reforger for Windows
 Operation Omega and other offline solo scenarios
 
 START PLAYING
@@ -12,6 +12,15 @@ START PLAYING
    For the campaign, open Campaign > Operation Omega.
    Wait until you control your soldier. Open the kit with F8 or Insert.
    Laptop keyboards may need Fn. The mission keeps running.
+
+FRAME DROPS
+
+F8 > Mods > FPS opens Recent drops. Times are seconds since the first
+player update. X / Z is the player position at the longest update gap.
+Select All mods and use the arrows or wheel to see each loaded add-on.
+Live FPS HUD shows sampled FPS, the 95th percentile and the peak gap.
+Open OmegaPerformance.html in the kit profile to inspect the timeline
+and jump to a pack's longest measured F8 check or 3D preview request.
 
 MEMORY
 

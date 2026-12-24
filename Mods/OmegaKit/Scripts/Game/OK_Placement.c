@@ -230,6 +230,7 @@ class OK_Site
   if (kind==4) OK_Reinforcements.MakeRoom(1);
   IEntity obj=GetGame().SpawnEntityPrefab(res,GetGame().GetWorld(),params);
   if (!obj) {kit.Notice("Could not load this entry");return true;}
+  kit.frames.Spawned(obj,label);
   kit.spawnDelay=0.55;
   Vehicle vehicle=Vehicle.Cast(obj);
   if (vehicle)

@@ -1,4 +1,4 @@
-# Omega Kit 3.44
+# Omega Kit 3.45
 
 Single-player tools for Arma Reforger on Windows. Launch multiplayer from Steam.
 
@@ -10,10 +10,11 @@ Single-player tools for Arma Reforger on Windows. Launch multiplayer from Steam.
 
 ## Mods
 
-- **F8 → Mods → Loading** shows dependencies, warnings and skipped packs. Use **Skip extra maps** for stock terrain. Old saves may need retired packs.
-- Bulk add resumes after checks.
-- **Enable all** selects installed packs. Known conflicts load the Max subset. **Held** packs stay selected. **Undo bulk** restores choices.
-- Relaunch after changes. See [recovery](GUIDE.md#startup-and-recovery) for startup issues.
+- **F8 → Mods → [FPS](GUIDE.md#performance)** shows recent drops, positions and all loaded mods. Toggle **Live FPS HUD** or inspect `OmegaPerformance.html` in the kit profile.
+- **[Memory](GUIDE.md#memory)** warns about sustained growth, logs shutdown and releases kit caches on request.
+- **Loading** lists dependencies and skipped packs. **Skip extra maps** keeps stock terrain. Old saves may need retired packs.
+- **Enable all** selects installed packs. Conflicts load the Max subset. **Held** packs stay selected. **Undo bulk** restores choices.
+- Relaunch after changes. See [recovery](GUIDE.md#startup-and-recovery).
 
 ## F8 equipment
 
@@ -27,7 +28,5 @@ Single-player tools for Arma Reforger on Windows. Launch multiplayer from Steam.
 - **Team → Walk speed** boosts scoped walking and uses fast climb on ladders. **Team** also has Unlimited supplies and Instant build.
 - **Orders → Air support → Tsar nuclear** adds a rising fireball, a 2 km scorched core, map-wide building damage and three fallout bands. Save first. **F9** shows the rings.
 - **Orders → Ground support** removes the minimum distance for the 82 mm barrage.
-
-**F8 → Mods → [Memory](GUIDE.md#memory)** shows live counters and releases kit caches. The C++ monitor warns about sustained growth and logs shutdown.
 
 [Controls](Controls.txt) · [Mod choices](GUIDE.md#mods) · [Test results](TESTING.md)

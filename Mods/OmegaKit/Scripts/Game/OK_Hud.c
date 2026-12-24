@@ -11,6 +11,8 @@ class OK_Hud
  protected CanvasWidget ring;
  protected ref array<ref CanvasWidgetCommand> ringLines={};
  protected int ringSize=-1;
+ protected Widget fpsBox;
+ protected TextWidget fpsLine;
  protected Widget ramBox;
  protected TextWidget ramLine;
  protected Widget flightBox;
@@ -104,6 +106,8 @@ class OK_Hud
   FrameSlot.SetSize(root,width,height);
   afterglow=Rect(0,0,width,height,0xFFFFE1AE);
   afterglow.SetVisible(false);
+  fpsBox=Rect(32,63,448,30,DARK);
+  fpsLine=Text(430,17,WHITE);
   ramBox=Rect(32,25,448,36,DARK);
   ramLine=Text(430,18,WHITE);
   flightBox=Rect(32,95,448,70,DARK);
@@ -608,7 +612,7 @@ class OK_Hud
   bool flying=!mapUI && !kit.open && kit.flight.Update(kit.player,dt);
   bool showRapid=!mapUI && !flying && kit.lockOn.rapidFire && kit.lockOn.showCount>0;
   bool support=kit.air.request || !kit.air.zones.IsEmpty() || kit.orders.ground.guns.Active();
-  if (kit.open || (!kit.memory.ShowHud() && !support && !showRapid && !flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
+  if (kit.open || (!kit.frames.live && !kit.memory.ShowHud() && !support && !showRapid && !flying && kit.launcherNote.IsEmpty() && !showRadius && !mapUI && !kit.enemies && !kit.guide && !kit.lockOn.active && !kit.route && !kit.meter && kit.messageTime<=0))
   {
    Hide();
    return;
@@ -625,6 +629,10 @@ class OK_Hud
   height=h;
   if (!root) Build();
   if (!root.IsVisible()) root.SetVisible(true);
+  bool showFrames=kit.frames.live && !kit.frames.hudText.IsEmpty();
+  fpsBox.SetVisible(showFrames);
+  fpsLine.SetVisible(showFrames);
+  if (showFrames) At(fpsLine,256,78,kit.frames.hudText,WHITE);
   bool showRAM=kit.memory.ShowHud();
   ramBox.SetVisible(showRAM);
   ramLine.SetVisible(showRAM);

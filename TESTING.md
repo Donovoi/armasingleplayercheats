@@ -61,6 +61,13 @@ The catalog checks verify resource references. Use in-game sampling for appearan
 - Set US to Expert and USSR to Beginner. Inspect individual combat components, including newly spawned AI. Reopen settings, switch sides and reset. Confirm that restoring the mission preserves different ratings within a faction.
 - Place two vehicles at the same requested point. Confirm they occupy separate ground. In overhead view, pan and rotate over a building. Check redirection to clear land, placement, cancellation, camera restoration and control after closing the menu. Repeat with gear, a helicopter, a soldier and a structure. Test water, uneven ground and map edges.
 
+## 3.45 Mod activity and frame drops
+
+- Conflict Arland, retail 1.9.0.42, separate test desktop and profiles, 1600 by 900, 54 FPS limit. The final run recorded 42 windows across three positions. It loaded 132 selections, 30 dependencies, seven kit add-ons and a temporary test add-on. The exit scan indexed every regular add-on. Of those, 119 contained scripts. This does not show whether the scripts ran.
+- Two launches timed 668 Workshop checks each. At the first F8 open, the HMAS Adelaide permission check took 105 and 101 ms in windows with 133 and 157 ms maximum update gaps. The final run flagged another window at 66 seconds following travel. The kit peaked at 1 ms in that window. No cause was assigned. Retail GPU times were unavailable. An earlier isolated preload stalled before the player monitor started. Subsequent full runs finished.
+- Verified 5,267 catalogue entries, WCS and Can-Am filters, a vehicle spawn, the live HUD, drop details, mod pagination, exit cleanup and automatic HTML output. The console still had resource warnings, settings conflicts and an intermittent invalid random range. No script VM exceptions occurred in the final run.
+- Run `python -B tools/test_omega_report.py`, `python -B tools/test_omega_log.py` and `python -B tools/test_launcher.py`. Browser checks at two viewport sizes covered all five metric views, filters, sorting and jumps by area, drop and F8 peak. These checks cover instrumentation and specific interactions. They do not benchmark every pack separately.
+
 ## 3.44 Memory monitoring
 
 Tested on Reforger 1.9.0.42 with separate local profiles.
